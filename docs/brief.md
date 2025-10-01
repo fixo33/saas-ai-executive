@@ -161,10 +161,11 @@ Transformar cómo las PYMEs toman decisiones estratégicas democratizando el acc
   - Mostrar el progreso de la carga y el estado del procesamiento.
 
 - **Chat Estratégico Impulsado por RAG:**
-  - Interfaz conversacional usando componentes de shadcn/ui.
+  - Interfaz conversacional usando **AI SDK Elements** (componentes especializados para chat de IA: `useChat`, streaming, markdown rendering) construidos sobre shadcn/ui
   - Recuperación de contexto desde los embeddings de documentos específicos de la empresa.
   - El LLM genera respuestas estructuradas (Opciones + Recomendación + Plan de Acción).
-  - **Citas de documentos** mostradas con cada respuesta (referencias clicables).
+  - **Citas de documentos** mostradas con cada respuesta (referencias clicables) - usar componentes de AI Elements para display optimizado
+  - Streaming de respuestas en tiempo real (AI SDK maneja chunks del LLM)
   - Persistencia del historial de chat por sesión de usuario.
 
 - **Soporte Multi-idioma:**
