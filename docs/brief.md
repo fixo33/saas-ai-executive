@@ -2,484 +2,535 @@
 
 ---
 
-## Executive Summary
+## Resumen Ejecutivo
 
-**Asistente Ejecutivo de IA para PYMEs** is a SaaS platform that provides strategic reasoning and decision-making support to small and medium enterprises (SMEs) through an AI-powered conversational interface. The platform analyzes company-specific documents to deliver contextualized strategic insights, recommendations, and action plans.
+**Asistente Ejecutivo de IA para PYMEs** es una plataforma SaaS que proporciona razonamiento estratégico y apoyo en la toma de decisiones a pequeñas y medianas empresas (PYMEs) a través de una interfaz conversacional impulsada por IA. La plataforma analiza documentos específicos de la empresa para ofrecer perspectivas estratégicas contextualizadas, recomendaciones y planes de acción.
 
-**Problem:** Spanish SMEs lack access to affordable executive-level strategic advisory that understands their specific business context and documents.
+**Problema:** Las PYMEs españolas carecen de acceso a asesoramiento estratégico a nivel ejecutivo que sea asequible y que entienda el contexto y los documentos específicos de su negocio.
 
-**Target Market:** Spanish-speaking SMEs (PYMEs) seeking strategic decision support without hiring expensive consultants.
+**Mercado Objetivo:** PYMEs de habla hispana que buscan apoyo en la toma de decisiones estratégicas sin contratar consultores caros.
 
-**Value Proposition:** RAG-powered AI assistant that provides strategic reasoning grounded in the company's own internal documents, delivering structured responses with options, recommendations, and actionable mini-plans.
-
----
-
-## Problem Statement
-
-### Current State and Pain Points
-
-Spanish SMEs face significant challenges in strategic decision-making:
-
-- **Lack of affordable strategic advisory:** Hiring management consultants or executive advisors is cost-prohibitive for most SMEs
-- **Limited context awareness:** Generic AI tools cannot provide recommendations tailored to specific company circumstances, culture, or historical decisions
-- **Information fragmentation:** Critical business information is scattered across PDFs, spreadsheets, and documents without centralized intelligence
-- **Decision paralysis:** Business owners struggle to synthesize multiple data points and perspectives when making strategic choices
-
-### Impact of the Problem
-
-Without proper strategic support, SMEs experience:
-- Missed growth opportunities due to reactive vs. proactive decision-making
-- Inconsistent strategy execution across the organization
-- Difficulty validating business hypotheses before resource commitment
-- Lost time searching through historical documents for relevant precedents
-
-### Why Existing Solutions Fall Short
-
-Current solutions are inadequate:
-- **Generic AI chatbots** lack company-specific context and cannot reference internal documents
-- **Business intelligence tools** focus on data visualization but don't provide strategic reasoning
-- **Document management systems** store files but don't extract actionable insights
-- **Consulting services** are expensive, slow, and don't scale for ongoing decision support
-
-### Urgency and Importance
-
-Post-pandemic digital transformation has created urgency:
-- SMEs must make faster strategic decisions in volatile markets
-- AI adoption is accelerating among competitors
-- Early movers in AI-assisted strategy gain competitive advantages
-- The technology foundation (LLMs, RAG) is mature enough for production use
+**Propuesta de Valor:** Un asistente de IA impulsado por RAG que proporciona razonamiento estratégico basado en los propios documentos internos de la empresa, ofreciendo respuestas estructuradas con opciones, recomendaciones y mini-planes accionables.
 
 ---
 
-## Proposed Solution
+## Planteamiento del Problema
 
-### Core Concept
+### Estado Actual y Puntos de Dolor
 
-An **AI Executive Assistant** that acts as an always-available strategic advisor, deeply familiar with the company's internal context through RAG (Retrieval-Augmented Generation) technology.
+Las PYMEs españolas enfrentan desafíos significativos en la toma de decisiones estratégicas:
 
-### How It Works
+- **Falta de asesoramiento estratégico asequible:** Contratar consultores de gestión o asesores ejecutivos es prohibitivo en costos para la mayoría de las PYMEs.
+- **Conciencia de contexto limitada:** Las herramientas de IA genéricas no pueden proporcionar recomendaciones adaptadas a las circunstancias, cultura o decisiones históricas específicas de la empresa.
+- **Fragmentación de la información:** La información crítica del negocio está dispersa en PDFs, hojas de cálculo y documentos sin una inteligencia centralizada.
+- **Parálisis en la toma de decisiones:** Los dueños de negocios luchan por sintetizar múltiples puntos de datos y perspectivas al tomar decisiones estratégicas.
 
-1. **Document Intelligence:** Companies upload their internal documents (business plans, financial reports, strategy documents, meeting notes)
-2. **Contextual RAG:** Python-based AI engine processes documents into embeddings, enabling semantic search across company knowledge
-3. **Strategic Reasoning:** LLM analyzes retrieved context and applies strategic frameworks to generate insights
-4. **Structured Responses:** Every answer includes:
-   - Multiple strategic options with trade-offs
-   - Clear recommendation with rationale
-   - Actionable mini-plan with next steps
-   - **Citations to source documents** that support the reasoning
+### Impacto del Problema
 
-### Key Differentiators
+Sin un apoyo estratégico adecuado, las PYMEs experimentan:
+- Oportunidades de crecimiento perdidas debido a una toma de decisiones reactiva en lugar de proactiva.
+- Ejecución de estrategia inconsistente en toda la organización.
+- Dificultad para validar hipótesis de negocio antes de comprometer recursos.
+- Pérdida de tiempo buscando en documentos históricos precedentes relevantes.
 
-- **Document-grounded reasoning:** Unlike generic AI, answers are backed by company's actual documents with verifiable citations
-- **SME-optimized prompting:** Specialized prompt engineering designed for small business strategic challenges
-- **Tenant isolation architecture:** Secure multi-tenant design ensuring complete data separation between companies
-- **Hybrid microservices:** Python for AI speed + NestJS for web robustness, architected for future multi-agent expansion
+### Por Qué las Soluciones Existentes no son Suficientes
 
-### Why This Will Succeed
+Las soluciones actuales son inadecuadas:
+- **Chatbots de IA genéricos** carecen de contexto específico de la empresa y no pueden hacer referencia a documentos internos.
+- **Herramientas de inteligencia de negocio** se centran en la visualización de datos pero no proporcionan razonamiento estratégico.
+- **Sistemas de gestión de documentos** almacenan archivos pero no extraen conocimientos accionables.
+- **Servicios de consultoría** son caros, lentos y no escalan para un apoyo continuo en la toma de decisiones.
 
-1. **Technology timing:** LLMs + RAG have reached production maturity
-2. **Market gap:** No existing solution combines strategic reasoning + document grounding + SME affordability
-3. **Rapid validation:** 4-week MVP timeline enables fast market feedback
-4. **Scalable architecture:** Built for future expansion (multi-agent systems, advanced workflows)
-5. **Developer acceleration:** Leveraging Claude Code, LangChain, and shadcn/ui for maximum velocity
+### Urgencia e Importancia
 
-### High-Level Vision
-
-Transform how SMEs make strategic decisions by democratizing access to AI-powered executive reasoning that "knows" the company as well as a veteran advisor would.
-
----
-
-## Target Users
-
-### Primary User Segment: SME Business Owners & Executives (Spanish Market)
-
-**Demographic/Firmographic Profile:**
-- **Company size:** 10-250 employees
-- **Geography:** Spain (initial market)
-- **Industries:** Professional services, tech, retail, manufacturing
-- **Decision-makers:** CEOs, Founders, General Managers, Strategy Directors
-- **Language:** Spanish primary, English secondary
-- **Tech savviness:** Comfortable with SaaS tools, curious about AI
-
-**Current Behaviors and Workflows:**
-- Make strategic decisions based on experience, intuition, and limited data analysis
-- Maintain business information across Google Drive, Dropbox, local files
-- Occasionally hire consultants for major decisions (expensive, infrequent)
-- Use ChatGPT or similar for general questions but can't feed company context
-- Struggle to get team alignment on strategic direction
-
-**Specific Needs and Pain Points:**
-- "I need a second opinion on this strategy, but consultants are too expensive"
-- "I know we discussed this 6 months ago, but where is that document?"
-- "I want AI to help, but it doesn't know anything about MY company"
-- "I need to see the evidence behind recommendations, not just blind trust"
-
-**Goals They're Trying to Achieve:**
-- Make better strategic decisions faster
-- Validate business hypotheses before committing resources
-- Surface insights from historical documents and decisions
-- Get structured analysis of complex business situations
-- Build institutional memory that survives employee turnover
+La transformación digital post-pandemia ha creado una urgencia:
+- Las PYMEs deben tomar decisiones estratégicas más rápidas en mercados volátiles.
+- La adopción de IA se está acelerando entre los competidores.
+- Los primeros en adoptar estrategias asistidas por IA obtienen ventajas competitivas.
+- La base tecnológica (LLMs, RAG) está lo suficientemente madura para su uso en producción.
 
 ---
 
-## Goals & Success Metrics
+## Solución Propuesta
 
-### Business Objectives
+### Concepto Central
 
-- **MVP Validation (4 weeks):** Launch functional RAG + Chat interface demonstrating core value proposition
-- **Early Adopter Acquisition (Week 5-8):** Onboard 3-5 Spanish SMEs for pilot testing
-- **Value Proposition Proof (Week 9-12):** Achieve 60%+ user satisfaction that AI recommendations are "useful" or "very useful"
-- **Revenue Validation (Month 4):** Convert 2+ pilot users to paying customers with manual subscription activation
+Un **Asistente Ejecutivo de IA** que actúa como un asesor estratégico siempre disponible, profundamente familiarizado con el contexto interno de la empresa a través de la tecnología RAG (Generación Aumentada por Recuperación).
 
-### User Success Metrics
+### Cómo Funciona
 
-- **Engagement:** Users ask average 10+ strategic questions per week
-- **Document coverage:** Average company uploads 15+ documents within first month
-- **Citation trust:** Users click through to source documents 40%+ of the time
-- **Return usage:** 70%+ weekly active usage among onboarded companies
-- **Recommendation quality:** 3.5+ star rating (out of 5) on response usefulness
+1. **Inteligencia de Documentos:** Las empresas suben sus documentos internos (planes de negocio, informes financieros, documentos de estrategia, actas de reuniones).
+2. **RAG Contextual:** Un motor de IA basado en Python procesa los documentos en embeddings, permitiendo la búsqueda semántica en el conocimiento de la empresa.
+3. **Razonamiento Estratégico:** El LLM analiza el contexto recuperado y aplica marcos estratégicos para generar perspectivas.
+4. **Respuestas Estructuradas:** Cada respuesta incluye:
+   - Múltiples opciones estratégicas con sus ventajas y desventajas.
+   - Una recomendación clara con su justificación.
+   - Un mini-plan de acción con los siguientes pasos.
+   - **Citas a los documentos fuente** que respaldan el razonamiento.
 
-### Key Performance Indicators (KPIs)
+### Diferenciadores Clave
 
-- **RAG Quality Score:** Retrieval precision >70% (relevant chunks in top 5 results)
-- **Response Time:** Chat responses generated in <8 seconds (p95)
-- **System Uptime:** 99%+ availability during business hours
-- **Document Processing:** PDF/DOCX ingestion completes in <2 minutes per document
-- **Data Isolation:** Zero cross-tenant data leakage incidents (security critical)
+- **Razonamiento basado en documentos:** A diferencia de la IA genérica, las respuestas están respaldadas por los documentos reales de la empresa con citas verificables.
+- **Prompting optimizado para PYMEs:** Ingeniería de prompts especializada y diseñada para los desafíos estratégicos de las pequeñas empresas.
+- **Arquitectura de aislamiento de inquilinos (tenant isolation):** Diseño multi-inquilino seguro que garantiza una separación completa de los datos entre empresas.
+- **Microservicios híbridos:** Python para la velocidad de la IA + NestJS para la robustez de la web, diseñado para una futura expansión multi-agente.
 
----
+### Por Qué Esto Tendrá Éxito
 
-## MVP Scope
+1. **Momento tecnológico:** Los LLMs + RAG han alcanzado la madurez para producción.
+2. **Brecha de mercado:** Ninguna solución existente combina razonamiento estratégico + fundamentación en documentos + asequibilidad para PYMEs.
+3. **Validación rápida:** Un cronograma de MVP de 4 semanas permite una retroalimentación rápida del mercado.
+4. **Arquitectura escalable:** Construida para una futura expansión (sistemas multi-agente, flujos de trabajo avanzados).
+5. **Aceleración del desarrollo:** Aprovechando Claude Code, LangChain y shadcn/ui para una máxima velocidad.
 
-### Core Features (Must Have)
+### Visión de Alto Nivel
 
-- **Document Upload & Processing:**
-  - Accept PDF, XLSX, DOCX file formats via web interface
-  - Python worker processes documents (chunking, embeddings)
-  - Store in PostgreSQL + pgvector with strict tenant isolation (`tenant_id`)
-  - Display upload progress and processing status
-
-- **RAG-Powered Strategic Chat:**
-  - Conversational interface using shadcn/ui components
-  - Context retrieval from company-specific document embeddings
-  - LLM generates structured responses (Options + Recommendation + Action Plan)
-  - **Document citations** displayed with each response (clickable references)
-  - Chat history persistence per user session
-
-- **Multi-Language Support:**
-  - Spanish and English UI using Next.js i18n
-  - Language toggle in interface
-  - LLM responds in user's selected language
-
-- **Authentication & User Management:**
-  - Email/password registration and login
-  - Basic user profile management
-  - Session management and JWT tokens
-  - Company/tenant assignment during registration
-
-- **Manual Subscription Management:**
-  - Database field `subscription_status` (active/inactive)
-  - Admin API endpoints to activate/deactivate accounts
-  - Access control: block chat for inactive subscriptions
-  - *No payment gateway integration in MVP*
-
-- **Landing Page:**
-  - Professional design using shadcn/ui (Lovable-tier quality)
-  - Multi-language (ES/EN)
-  - Clear value proposition and CTA
-  - Demo video or screenshots
-
-### Out of Scope for MVP
-
-- Competitor benchmarking module (data complexity risk)
-- Admin dashboard/panel (use API endpoints manually)
-- Payment gateway integration (Stripe webhooks)
-- Advanced multi-agent orchestration (LangGraph)
-- Mobile native apps
-- API for third-party integrations
-- Advanced analytics dashboard
-- Real-time collaborative features
-- Document versioning and change tracking
-
-### MVP Success Criteria
-
-**The MVP is successful if:**
-1. A Spanish SME can register, upload 10 documents, and receive strategic recommendations grounded in those documents within 30 minutes
-2. Responses include verifiable citations to source material
-3. The system maintains complete data isolation (no cross-tenant leakage)
-4. 3+ pilot users confirm "this is more useful than generic ChatGPT for my business"
-5. Technical foundation supports expansion to multi-agent architecture in Phase 2
+Transformar cómo las PYMEs toman decisiones estratégicas democratizando el acceso a un razonamiento ejecutivo impulsado por IA que "conoce" la empresa tan bien como lo haría un asesor veterano.
 
 ---
 
-## Post-MVP Vision
+## Usuarios Objetivo
 
-### Phase 2 Features (Weeks 5-12)
+### Segmento de Usuario Principal: Propietarios y Ejecutivos de PYMEs (Mercado Español)
 
-- **Automated Payment Integration:** Stripe integration with webhook handling for subscription lifecycle
-- **Admin Panel:** Web-based dashboard to manage users, view usage analytics, and moderate content
-- **Competitor Benchmarking:** Integration with Spanish Registro Mercantil data for competitive context
-- **Enhanced Document Types:** Support for emails, Slack exports, CRM exports
-- **Advanced Retrieval:** Hybrid search (semantic + keyword), re-ranking, query expansion
-- **Conversation Memory:** Multi-session context retention and follow-up question handling
+**Perfil Demográfico/Firmográfico:**
+- **Tamaño de la empresa:** 10-250 empleados
+- **Geografía:** España (mercado inicial)
+- **Industrias:** Servicios profesionales, tecnología, retail, manufactura
+- **Tomadores de decisiones:** CEOs, Fundadores, Gerentes Generales, Directores de Estrategia
+- **Idioma:** Español principal, Inglés secundario
+- **Conocimiento tecnológico:** Cómodos con herramientas SaaS, curiosos sobre la IA
 
-### Long-Term Vision (6-12 months)
+**Comportamientos y Flujos de Trabajo Actuales:**
+- Toman decisiones estratégicas basadas en la experiencia, la intuición y un análisis de datos limitado.
+- Mantienen la información del negocio en Google Drive, Dropbox, archivos locales.
+- Ocasionalmente contratan consultores para decisiones importantes (caro, infrecuente).
+- Usan ChatGPT o similar para preguntas generales pero no pueden alimentar el contexto de la empresa.
+- Luchan por conseguir la alineación del equipo en la dirección estratégica.
 
-- **Multi-Agent Orchestration:** LangGraph-based agent system for complex workflows:
-  - Market research agent
-  - Financial analysis agent
-  - Strategic planning agent
-  - Execution tracking agent
-- **Proactive Insights:** AI surfaces recommendations without explicit queries
-- **Integration Ecosystem:** Connect to Google Drive, Notion, Slack, accounting software
-- **White-Label Capability:** Consultancies can deploy branded versions for clients
-- **Industry Specialization:** Vertical-specific prompting and frameworks (tech startups, retail, professional services)
+**Necesidades y Puntos de Dolor Específicos:**
+- "Necesito una segunda opinión sobre esta estrategia, pero los consultores son demasiado caros".
+- "Sé que discutimos esto hace 6 meses, pero ¿dónde está ese documento?".
+- "Quiero que la IA me ayude, pero no sabe nada sobre MI empresa".
+- "Necesito ver la evidencia detrás de las recomendaciones, no solo confiar ciegamente".
 
-### Expansion Opportunities
-
-- **Geographic:** Expand to LATAM Spanish-speaking markets (Mexico, Argentina, Colombia)
-- **Enterprise Tier:** Larger companies (250-1000 employees) with advanced security/compliance
-- **Partner Channel:** Reseller partnerships with business consultants and accelerators
-- **API Product:** Embed strategic reasoning in other business software
-- **Training/Workshops:** "AI-Assisted Strategy" courses for SME executives
+**Metas que Intentan Alcanzar:**
+- Tomar mejores decisiones estratégicas más rápido.
+- Validar hipótesis de negocio antes de comprometer recursos.
+- Extraer conocimientos de documentos y decisiones históricas.
+- Obtener un análisis estructurado de situaciones de negocio complejas.
+- Construir una memoria institucional que sobreviva a la rotación de empleados.
 
 ---
 
-## Technical Considerations
+## Metas y Métricas de Éxito
 
-### Platform Requirements
+### Objetivos de Negocio
 
-- **Target Platforms:** Web (responsive desktop and tablet, mobile-friendly)
-- **Browser/OS Support:** Modern browsers (Chrome, Firefox, Safari, Edge) - last 2 versions
-- **Performance Requirements:**
-  - Page load: <2s (First Contentful Paint)
-  - Chat response: <8s (p95)
-  - Document processing: <2min per PDF/DOCX
-  - Concurrent users: Support 50+ simultaneous chat sessions
+- **Validación del MVP (4 semanas):** Lanzar una interfaz funcional de RAG + Chat que demuestre la propuesta de valor central.
+- **Adquisición de Primeros Adoptantes (Semanas 5-8):** Incorporar a 3-5 PYMEs españolas para pruebas piloto.
+- **Prueba de Propuesta de Valor (Semanas 9-12):** Alcanzar una satisfacción del usuario del 60%+ de que las recomendaciones de la IA son "útiles" o "muy útiles".
+- **Validación de Ingresos (Mes 4):** Convertir a 2+ usuarios piloto en clientes de pago con activación manual de la suscripción.
 
-### Technology Preferences
+### Métricas de Éxito del Usuario
+
+- **Compromiso:** Los usuarios hacen un promedio de 10+ preguntas estratégicas por semana.
+- **Cobertura de documentos:** La empresa promedio sube 15+ documentos en el primer mes.
+- **Confianza en las citas:** Los usuarios hacen clic en los documentos fuente más del 40% de las veces.
+- **Uso recurrente:** 70%+ de uso activo semanal entre las empresas incorporadas.
+- **Calidad de la recomendación:** Calificación de 3.5+ estrellas (de 5) sobre la utilidad de la respuesta.
+
+### Indicadores Clave de Rendimiento (KPIs)
+
+- **Puntuación de Calidad de RAG:** Precisión de recuperación >70% (fragmentos relevantes en los 5 primeros resultados).
+- **Tiempo de Respuesta:** Respuestas del chat generadas en <8 segundos (p95).
+- **Disponibilidad del Sistema:** 99%+ de disponibilidad durante el horario comercial.
+- **Procesamiento de Documentos:** La ingesta de PDF/DOCX se completa en <2 minutos por documento.
+- **Aislamiento de Datos:** Cero incidentes de fuga de datos entre inquilinos (crítico para la seguridad).
+
+---
+
+## Alcance del MVP
+
+### Características Principales (Imprescindibles)
+
+- **Carga y Procesamiento de Documentos:**
+  - Aceptar formatos de archivo PDF, XLSX, DOCX a través de la interfaz web.
+  - Un worker de Python procesa los documentos (fragmentación, embeddings).
+  - Almacenar en PostgreSQL + pgvector con estricto aislamiento de inquilinos (`tenant_id`).
+  - Mostrar el progreso de la carga y el estado del procesamiento.
+
+- **Chat Estratégico Impulsado por RAG:**
+  - Interfaz conversacional usando componentes de shadcn/ui.
+  - Recuperación de contexto desde los embeddings de documentos específicos de la empresa.
+  - El LLM genera respuestas estructuradas (Opciones + Recomendación + Plan de Acción).
+  - **Citas de documentos** mostradas con cada respuesta (referencias clicables).
+  - Persistencia del historial de chat por sesión de usuario.
+
+- **Soporte Multi-idioma:**
+  - Interfaz de usuario en español e inglés usando i18n de Next.js.
+  - Selector de idioma en la interfaz.
+  - El LLM responde en el idioma seleccionado por el usuario.
+
+- **Autenticación y Gestión de Usuarios:**
+  - Registro e inicio de sesión con correo electrónico/contraseña.
+  - Gestión básica del perfil de usuario.
+  - Gestión de sesiones y tokens JWT.
+  - Asignación de empresa/inquilino durante el registro.
+
+- **Gestión Manual de Suscripciones:**
+  - Campo en la base de datos `subscription_status` (activo/inactivo).
+  - Endpoints de API de administrador para activar/desactivar cuentas.
+  - Control de acceso: bloquear el chat para suscripciones inactivas.
+  - *Sin integración de pasarela de pago en el MVP*.
+
+- **Página de Aterrizaje (Landing Page):**
+  - Diseño profesional usando shadcn/ui (calidad tipo Lovable).
+  - Multi-idioma (ES/EN).
+  - Propuesta de valor clara y llamada a la acción (CTA).
+  - Vídeo de demostración o capturas de pantalla.
+
+### Fuera del Alcance del MVP
+
+- Módulo de benchmarking de competidores (riesgo de complejidad de datos).
+- Panel de administración (usar endpoints de API manualmente).
+- Integración de pasarela de pago (webhooks de Stripe).
+- Orquestación avanzada multi-agente (LangGraph).
+- Aplicaciones nativas móviles.
+- API para integraciones de terceros.
+- Panel de análisis avanzado.
+- Funciones de colaboración en tiempo real.
+- Versionado de documentos y seguimiento de cambios.
+
+### Criterios de Éxito del MVP
+
+**El MVP es exitoso si:**
+1. Una PYME española puede registrarse, subir 10 documentos y recibir recomendaciones estratégicas basadas en esos documentos en 30 minutos.
+2. Las respuestas incluyen citas verificables al material fuente.
+3. El sistema mantiene un aislamiento completo de los datos (sin fugas entre inquilinos).
+4. 3+ usuarios piloto confirman que "esto es más útil que ChatGPT genérico para mi negocio".
+5. La base técnica soporta la expansión a una arquitectura multi-agente en la Fase 2.
+
+---
+
+## Visión Post-MVP
+
+### Características de la Fase 2 (Semanas 5-12)
+
+- **Integración de Pago Automatizada:** Integración con Stripe con manejo de webhooks para el ciclo de vida de la suscripción.
+- **Panel de Administración:** Panel basado en web para gestionar usuarios, ver análisis de uso y moderar contenido.
+- **Benchmarking de Competidores:** Integración con datos del Registro Mercantil español para contexto competitivo.
+- **Tipos de Documentos Mejorados:** Soporte para correos electrónicos, exportaciones de Slack, exportaciones de CRM.
+- **Recuperación Avanzada:** Búsqueda híbrida (semántica + por palabra clave), re-ranking, expansión de consultas.
+- **Memoria de Conversación:** Retención de contexto multi-sesión y manejo de preguntas de seguimiento.
+
+### Visión a Largo Plazo (6-12 meses)
+
+- **Orquestación Multi-Agente:** Sistema de agentes basado en LangGraph para flujos de trabajo complejos:
+  - Agente de investigación de mercado.
+  - Agente de análisis financiero.
+  - Agente de planificación estratégica.
+  - Agente de seguimiento de la ejecución.
+- **Perspectivas Proactivas:** La IA presenta recomendaciones sin consultas explícitas.
+- **Ecosistema de Integración:** Conectar con Google Drive, Notion, Slack, software de contabilidad.
+- **Capacidad de Marca Blanca (White-Label):** Las consultorías pueden desplegar versiones con su propia marca para clientes.
+- **Especialización por Industria:** Prompting y marcos específicos para verticales (startups tecnológicas, retail, servicios profesionales).
+
+### Oportunidades de Expansión
+
+- **Geográfica:** Expandirse a mercados de habla hispana en LATAM (México, Argentina, Colombia).
+- **Nivel Empresarial (Enterprise):** Empresas más grandes (250-1000 empleados) con seguridad/cumplimiento avanzados.
+- **Canal de Socios:** Asociaciones de reventa con consultores de negocio y aceleradoras.
+- **Producto API:** Incrustar el razonamiento estratégico en otro software empresarial.
+- **Formación/Talleres:** Cursos de "Estrategia Asistida por IA" para ejecutivos de PYMEs.
+
+---
+
+## Consideraciones Técnicas
+
+### Requisitos de la Plataforma
+
+- **Plataformas Objetivo:** Web (escritorio y tableta responsivos, amigable para móviles).
+- **Soporte de Navegador/SO:** Navegadores modernos (Chrome, Firefox, Safari, Edge) - últimas 2 versiones.
+- **Requisitos de Rendimiento:**
+  - Carga de página: <2s (First Contentful Paint).
+  - Respuesta del chat: <8s (p95).
+  - Procesamiento de documentos: <2min por PDF/DOCX.
+  - Usuarios concurrentes: Soportar 50+ sesiones de chat simultáneas.
+
+### Preferencias Tecnológicas
+
+> **Nota para Arquitecto y Desarrollador:** Consultar documentación oficial usando los Context7 IDs proporcionados. Utilizar los CLIs oficiales de cada framework para scaffolding de proyectos y generación de componentes (ej: `npx create-next-app`, `nest generate`, `shadcn-ui add`).
 
 **Frontend:**
-- **Framework:** Next.js 14+ (App Router)
-- **UI Components:** shadcn/ui (Radix UI primitives)
-- **Utilities:** AI Elements library for AI-specific UI patterns
-- **Styling:** Tailwind CSS
-- **State Management:** React Context + Server Components
-- **i18n:** next-intl or next-i18next
+- **Framework:** Next.js 15+ (App Router)
+  - **Context7 ID:** `websites/nextjs`
+  - **CLI:** `npx create-next-app@latest` para inicialización del proyecto
+- **Componentes de UI:** shadcn/ui (primitivas de Radix UI)
+  - **Context7 ID:** `websites/ui_shadcn`
+  - **CLI:** `npx shadcn-ui@latest init` y `npx shadcn-ui@latest add [component]`
+- **Utilidades:** AI SDK Elements para patrones de UI específicos de IA
+  - **Context7 ID:** `websites/ai-sdk_dev_elements`
+  - **Uso:** Componentes pre-construidos para chat streams, markdown rendering, citation displays
+- **Estilos:** Tailwind CSS (incluido con Next.js y shadcn/ui)
+- **Gestión de Estado:** React Context + Server Components
+- **i18n:** next-intl o next-i18next
 
 **Backend:**
 - **API Gateway:** NestJS + TypeScript
-- **Architecture:** Modular microservices (API layer + Python AI worker)
-- **Authentication:** JWT tokens, Passport.js
-- **Real-time:** WebSockets or Server-Sent Events for chat streaming
-- **API Design:** RESTful + GraphQL consideration for future
+  - **Context7 ID:** `websites/nestjs`
+  - **CLI:** `npm i -g @nestjs/cli` y `nest new [project]`, `nest generate module/controller/service`
+- **Arquitectura:** Microservicios modulares (capa de API + worker de IA en Python)
+- **Autenticación:** Tokens JWT, Passport.js
+- **Tiempo Real:** WebSockets o Server-Sent Events para streaming del chat
+- **Diseño de API:** RESTful + consideración de GraphQL para el futuro
 
-**AI Engine (Python Microservice):**
-- **RAG Framework:** LangChain (loaders, splitters, retrievers)
-- **LLM Provider:** OpenAI GPT-4 (initial), Gemini (future consideration)
-- **Embeddings:** OpenAI text-embedding-3 or Gemini embeddings
-- **Agent Framework:** LangChain agents (basic), LangGraph (Phase 2)
+**Motor de IA (Microservicio en Python):**
+- **Framework RAG:** LangChain
+  - **Context7 ID:** `websites/python_langchain`
+  - **Uso:** Document loaders, text splitters, vector store integrations, retrievers
+- **Proveedor de LLM:** OpenAI GPT-5 (modelo lanzado en septiembre 2025)
+  - **Modelo:** `gpt-5` (última versión estable)
+  - **Uso:** Razonamiento estratégico y generación de respuestas estructuradas
+- **Embeddings:** OpenAI Embeddings
+  - **Modelo:** `text-embedding-3-large` (mayor precisión para documentos de negocio en español)
+  - **Dimensiones:** 3072 (configurable a 1536 para optimización)
+- **Framework de Agentes:** LangChain Agents (básico), LangGraph (Fase 2)
 
-**Database:**
-- **Primary:** PostgreSQL 15+
-- **Vector Store:** pgvector extension (same PostgreSQL instance)
-- **ORM:** Prisma (NestJS) + SQLAlchemy (Python)
-- **Caching:** Redis (future consideration for session/query cache)
+**Base de Datos:**
+- **Primaria:** PostgreSQL 15+.
+- **Almacén de Vectores:** Extensión pgvector (en la misma instancia de PostgreSQL).
+- **ORM:** Prisma (NestJS) + SQLAlchemy (Python).
+- **Caché:** Redis (consideración futura para caché de sesión/consultas).
 
-**Hosting/Infrastructure:**
-- **Deployment:** Docker containers, orchestrated via Docker Compose (MVP) or Kubernetes (future)
-- **Cloud Provider:** DigitalOcean, AWS, or Vercel (Next.js) + Railway (backend) for rapid deployment
-- **CI/CD:** GitHub Actions
-- **Monitoring:** Basic logging initially, Sentry for error tracking
+**Alojamiento/Infraestructura:**
+- **Despliegue:** Contenedores Docker, orquestados a través de Docker Compose (MVP) o Kubernetes (futuro).
+- **Proveedor de Nube:** DigitalOcean, AWS, o Vercel (Next.js) + Railway (backend) para un despliegue rápido.
+- **CI/CD:** GitHub Actions.
+- **Monitorización:** Registro básico inicialmente, Sentry para seguimiento de errores.
 
-### Architecture Considerations
+### Consideraciones de Arquitectura
 
-**Repository Structure:**
-- **Monorepo** with separate packages:
-  - `/apps/web` - Next.js frontend
-  - `/apps/api` - NestJS backend
-  - `/apps/ai-worker` - Python RAG engine
-  - `/packages/shared` - Shared types, utilities
+**Estructura del Repositorio:**
+- **Monorepo** con paquetes separados:
+  - `/apps/web` - Frontend de Next.js.
+  - `/apps/api` - Backend de NestJS.
+  - `/apps/ai-worker` - Motor RAG en Python.
+  - `/packages/shared` - Tipos y utilidades compartidas.
 
-**Service Architecture:**
-- **Hybrid Microservices:**
-  - NestJS handles HTTP requests, auth, session management
-  - Python worker handles document processing and RAG queries
-  - Communication via REST API or message queue (RabbitMQ/BullMQ future)
-- **Tenant Isolation:** Every database query filtered by `tenant_id` at ORM level
-- **Scalability Path:** Current architecture supports future transition to full microservices + event-driven
+**Arquitectura de Servicios:**
+- **Microservicios Híbridos:**
+  - NestJS maneja las solicitudes HTTP, autenticación, gestión de sesiones.
+  - El worker de Python maneja el procesamiento de documentos y las consultas RAG.
+  - Comunicación a través de API REST o cola de mensajes (RabbitMQ/BullMQ en el futuro).
+- **Aislamiento de Inquilinos:** Cada consulta a la base de datos filtrada por `tenant_id` a nivel de ORM.
+- **Ruta de Escalabilidad:** La arquitectura actual soporta una futura transición a microservicios completos + arquitectura orientada a eventos.
 
-**Integration Requirements:**
-- Document storage: Local filesystem (MVP) or S3-compatible storage (future)
-- LLM API: OpenAI REST API
-- Email: SendGrid or AWS SES for transactional emails (registration, password reset)
+**Requisitos de Integración:**
+- Almacenamiento de documentos: Sistema de archivos local (MVP) o almacenamiento compatible con S3 (futuro).
+- API de LLM: API REST de OpenAI.
+- Correo electrónico: SendGrid o AWS SES para correos transaccionales (registro, restablecimiento de contraseña).
 
-**Security/Compliance:**
-- **Data Isolation:** CRITICAL - pgvector + row-level security by `tenant_id`
-- **Authentication:** Secure password hashing (bcrypt), JWT with expiration
-- **HTTPS:** Required for all production traffic
-- **Input Validation:** Strict file upload validation (type, size limits)
-- **GDPR Readiness:** User data deletion capability, privacy policy
-- **API Rate Limiting:** Prevent abuse of chat and upload endpoints
-
----
-
-## Constraints & Assumptions
-
-### Constraints
-
-**Budget:**
-- Limited to free/low-cost development tools
-- OpenAI API credits available for initial testing
-- Hosting budget: <$100/month for MVP phase
-- No budget for paid design resources (use shadcn/ui templates)
-
-**Timeline:**
-- **Hard deadline:** 4 weeks to functional MVP
-- **Development time:** 4-6 hours/day = 20-30 hours/week
-- **Total available hours:** 80-120 hours
-- **Risk buffer:** Minimal - timeline is extremely tight
-
-**Resources:**
-- **Team:** Solo developer (you) + Claude Code for acceleration
-- **Existing assets:** Initial brief, strategic clarity, technical knowledge
-- **Dependencies:** Reliance on Claude Code, LangChain, and pre-built UI components for velocity
-
-**Technical:**
-- Must use PostgreSQL + pgvector (no separate vector database)
-- Must support Spanish language from day one
-- Must maintain architecture that supports future multi-agent expansion
-- Cannot compromise on tenant isolation security
-
-### Key Assumptions
-
-- Claude Code will successfully generate 60-70% of boilerplate and integration code
-- LangChain's RAG components are production-ready and stable
-- OpenAI API will remain accessible and pricing won't change dramatically
-- shadcn/ui components will cover 90%+ of UI needs without custom design
-- Spanish SMEs are willing to upload sensitive documents to a new platform (trust building required)
-- Basic prompt engineering will deliver "good enough" strategic reasoning for MVP validation
-- Manual subscription management is acceptable for first 5-10 pilot customers
-- PostgreSQL + pgvector will handle MVP scale (<1000 documents per tenant)
-- Next.js + NestJS knowledge transfer is minimal (both TypeScript-based)
+**Seguridad/Cumplimiento:**
+- **Aislamiento de Datos:** CRÍTICO - pgvector + seguridad a nivel de fila por `tenant_id`.
+- **Autenticación:** Hashing seguro de contraseñas (bcrypt), JWT con expiración.
+- **HTTPS:** Requerido para todo el tráfico de producción.
+- **Validación de Entradas:** Validación estricta de la carga de archivos (tipo, límites de tamaño).
+- **Preparación para GDPR:** Capacidad de eliminación de datos de usuario, política de privacidad.
+- **Limitación de Tasa de API (Rate Limiting):** Prevenir el abuso de los endpoints de chat y carga.
 
 ---
 
-## Risks & Open Questions
+## Restricciones y Supuestos
 
-### Key Risks
+### Restricciones
 
-- **Timeline Risk:** 4 weeks is extremely aggressive; any blocker (API issues, architecture refactor) could derail launch. **Mitigation:** Use Claude Code maximally, ruthlessly cut scope if needed, focus on core RAG functionality only.
+**Presupuesto:**
+- Limitado a herramientas de desarrollo gratuitas o de bajo costo.
+- Créditos de API de OpenAI disponibles para pruebas iniciales.
+- Presupuesto de alojamiento: <$100/mes para la fase de MVP.
+- Sin presupuesto para recursos de diseño pagados (usar plantillas de shadcn/ui).
 
-- **Data Security Risk:** Cross-tenant data leakage would be catastrophic for SME trust. **Mitigation:** Implement tenant_id filtering at ORM level, comprehensive security testing, code review focused on isolation.
+**Cronograma:**
+- **Fecha límite estricta:** 4 semanas para un MVP funcional.
+- **Tiempo de desarrollo:** 4-6 horas/día = 20-30 horas/semana.
+- **Total de horas disponibles:** 80-120 horas.
+- **Margen de riesgo:** Mínimo - el cronograma es extremadamente ajustado.
 
-- **LLM Quality Risk:** Strategic reasoning quality may not meet user expectations without extensive prompt tuning. **Mitigation:** Start with simple prompts, iterate based on pilot feedback, prepare fallback to simpler "document Q&A" positioning if needed.
+**Recursos:**
+- **Equipo:** Un solo desarrollador (tú) + Claude Code para aceleración.
+- **Activos existentes:** Brief inicial, claridad estratégica, conocimiento técnico.
+- **Dependencias:** Confianza en Claude Code, LangChain y componentes de UI pre-construidos para la velocidad.
 
-- **User Adoption Risk:** SMEs may not trust uploading sensitive documents to MVP platform. **Mitigation:** Clear privacy policy, local deployment option for early adopters, transparent data handling explanations.
+**Técnicas:**
+- Debe usar PostgreSQL + pgvector (sin base de datos de vectores separada).
+- Debe soportar el idioma español desde el primer día.
+- Debe mantener una arquitectura que soporte una futura expansión multi-agente.
+- No se puede comprometer la seguridad del aislamiento de inquilinos.
 
-- **Technical Complexity Risk:** RAG + multi-language + tenant isolation is complex for solo dev in 4 weeks. **Mitigation:** Lean heavily on proven libraries (LangChain), avoid custom implementations, defer optimizations to Phase 2.
+### Supuestos Clave
 
-### Open Questions
-
-- Which LLM provider (OpenAI vs. Gemini) offers better cost/performance for strategic reasoning with Spanish language?
-- What is the optimal chunking strategy for business documents (page-based, semantic, fixed-size)?
-- How do we quantify "strategic reasoning quality" for MVP validation?
-- Should we support document updates/versioning in MVP, or only allow upload-once?
-- What is the minimum number of documents needed for valuable RAG responses?
-- How do we handle multilingual documents (Spanish + English mixed)?
-- What authentication flow: email/password only, or add social login (Google)?
-
-### Areas Needing Further Research
-
-- **Spanish SME document types:** What formats do they actually use most? (PDF, DOCX, Google Docs exports?)
-- **Prompt engineering benchmarks:** Test 3-5 prompt structures for strategic reasoning quality before finalizing
-- **pgvector performance:** Load test with realistic document volumes (100, 500, 1000 docs per tenant)
-- **Competitor validation:** Confirm no direct competitor has launched similar solution in Spanish market
-- **Embedding model selection:** Compare OpenAI vs. Gemini embeddings for Spanish business text
-- **UI/UX research:** Review 2-3 AI chat interfaces (Perplexity, Claude, ChatGPT) for citation display patterns
-
----
-
-## Appendices
-
-### A. Research Summary
-
-**Initial Brief Analysis (brief-inicial.md):**
-- Comprehensive technical stack decision documented
-- Hybrid architecture (Python AI + NestJS web) validated for velocity + scalability
-- Clear module prioritization: RAG core + Chat UI + Auth only for MVP
-- Explicit exclusions defined: benchmarking, admin panel, payments, advanced agents
-
-**Technology Validation:**
-- **LangChain:** Mature RAG capabilities, proven in production
-- **pgvector:** Production-ready, simpler DevOps than separate vector DB
-- **shadcn/ui:** High-quality components, rapid UI development
-- **Next.js + NestJS:** TypeScript consistency, team knowledge leverage
-
-**Market Context:**
-- Spanish SME market underserved by AI strategic tools
-- Generic AI (ChatGPT) lacks document grounding capability
-- Timing advantage: LLM technology mature but market still early
-
-### B. Stakeholder Input
-
-**Developer (You) - Key Constraints:**
-- 4-6 hours/day available for development
-- Strong preference for TypeScript (NestJS, Next.js)
-- Python expertise for AI/ML workflows
-- Requirement: Architecture must support future multi-agent expansion
-
-**Target Users (Assumed):**
-- Spanish business owners want strategic help but distrust "black box" AI
-- Need to see evidence (citations) behind recommendations
-- Value speed and accessibility over consultant-level depth
-
-### C. References
-
-**Technical Documentation:**
-- LangChain RAG Guide: https://python.langchain.com/docs/use_cases/question_answering/
-- pgvector GitHub: https://github.com/pgvector/pgvector
-- shadcn/ui: https://ui.shadcn.com/
-- Next.js i18n: https://nextjs.org/docs/app/building-your-application/routing/internationalization
-
-**Strategic Context:**
-- Initial project brief: `docs/brief-inicial.md`
+- Claude Code generará con éxito el 60-70% del código boilerplate y de integración.
+- Los componentes RAG de LangChain están listos para producción y son estables.
+- La API de OpenAI seguirá siendo accesible y los precios no cambiarán drásticamente.
+- Los componentes de shadcn/ui cubrirán más del 90% de las necesidades de la UI sin diseño personalizado.
+- Las PYMEs españolas están dispuestas a subir documentos sensibles a una nueva plataforma (se requiere construir confianza).
+- La ingeniería de prompts básica ofrecerá un razonamiento estratégico "suficientemente bueno" para la validación del MVP.
+- La gestión manual de suscripciones es aceptable para los primeros 5-10 clientes piloto.
+- PostgreSQL + pgvector manejará la escala del MVP (<1000 documentos por inquilino).
+- La transferencia de conocimiento entre Next.js y NestJS es mínima (ambos basados en TypeScript).
 
 ---
 
-## Next Steps
+## Riesgos y Preguntas Abiertas
 
-### Immediate Actions
+### Riesgos Clave
 
-1. **Review and approve this brief** - Confirm all sections accurately reflect the project vision
-2. **Set up development environment** - Initialize monorepo structure, install dependencies (Next.js, NestJS, Python)
-3. **Create architecture diagram** - Visual representation of hybrid microservices architecture
-4. **Spike RAG implementation** - 4-hour prototype to validate LangChain + pgvector + OpenAI pipeline
-5. **Define tenant isolation strategy** - Document exact implementation of `tenant_id` filtering across all database queries
-6. **Initialize project repositories** - GitHub repo with folder structure (`/apps/web`, `/apps/api`, `/apps/ai-worker`)
-7. **Select and configure UI foundation** - Set up Next.js + shadcn/ui + i18n boilerplate
+- **Riesgo de Cronograma:** 4 semanas es extremadamente agresivo; cualquier bloqueo (problemas de API, refactorización de la arquitectura) podría descarrilar el lanzamiento. **Mitigación:** Usar Claude Code al máximo, recortar el alcance sin piedad si es necesario, centrarse solo en la funcionalidad RAG principal.
 
-### PM Handoff
+- **Riesgo de Seguridad de Datos:** Una fuga de datos entre inquilinos sería catastrófica para la confianza de las PYMEs. **Mitigación:** Implementar el filtrado por `tenant_id` a nivel de ORM, pruebas de seguridad exhaustivas, revisión de código centrada en el aislamiento.
 
-This Project Brief provides the full context for **Asistente Ejecutivo de IA para PYMEs**.
+- **Riesgo de Calidad del LLM:** La calidad del razonamiento estratégico puede no cumplir con las expectativas del usuario sin un ajuste exhaustivo de los prompts. **Mitigación:** Empezar con prompts simples, iterar en base a la retroalimentación del piloto, preparar un posicionamiento de respaldo más simple de "Preguntas y Respuestas sobre documentos" si es necesario.
 
-**For the Product Manager (Next Agent):**
-Please review this brief thoroughly and begin PRD (Product Requirements Document) creation. The PRD should translate this strategic brief into detailed functional specifications, user stories, and acceptance criteria for the development team.
+- **Riesgo de Adopción del Usuario:** Las PYMEs pueden no confiar en subir documentos sensibles a la plataforma MVP. **Mitigación:** Política de privacidad clara, opción de despliegue local para los primeros adoptantes, explicaciones transparentes sobre el manejo de datos.
 
-**Key areas for PRD focus:**
-- Detailed user flows (registration → document upload → chat interaction)
-- RAG quality requirements and testing criteria
-- UI/UX specifications for chat interface and citation display
-- Security requirements for tenant isolation (critical)
-- API contracts between NestJS and Python services
-- Multi-language behavior specifications
+- **Riesgo de Complejidad Técnica:** RAG + multi-idioma + aislamiento de inquilinos es complejo para un solo desarrollador en 4 semanas. **Mitigación:** Apoyarse fuertemente en bibliotecas probadas (LangChain), evitar implementaciones personalizadas, aplazar las optimizaciones a la Fase 2.
 
-Work through the PRD template section by section, asking for clarification or suggesting improvements as needed.
+### Preguntas Abiertas
+
+- ¿Qué proveedor de LLM (OpenAI vs. Gemini) ofrece una mejor relación costo/rendimiento para el razonamiento estratégico en español?
+- ¿Cuál es la estrategia de fragmentación (chunking) óptima para documentos de negocio (basada en páginas, semántica, tamaño fijo)?
+- ¿Cómo cuantificamos la "calidad del razonamiento estratégico" para la validación del MVP?
+- ¿Deberíamos soportar actualizaciones/versionado de documentos en el MVP, o solo permitir la carga única?
+- ¿Cuál es el número mínimo de documentos necesarios para obtener respuestas RAG valiosas?
+- ¿Cómo manejamos documentos multilingües (mezcla de español e inglés)?
+- ¿Qué flujo de autenticación: solo correo/contraseña, o añadir inicio de sesión social (Google)?
+
+### Áreas que Necesitan Más Investigación
+
+- **Tipos de documentos de las PYMEs españolas:** ¿Qué formatos usan realmente más? (¿PDF, DOCX, exportaciones de Google Docs?)
+- **Benchmarks de ingeniería de prompts:** Probar 3-5 estructuras de prompts para la calidad del razonamiento estratégico antes de finalizar.
+- **Rendimiento de pgvector:** Pruebas de carga con volúmenes de documentos realistas (100, 500, 1000 documentos por inquilino).
+- **Validación de competidores:** Confirmar que ningún competidor directo ha lanzado una solución similar en el mercado español.
+- **Selección del modelo de embedding:** Comparar embeddings de OpenAI vs. Gemini para texto de negocios en español.
+- **Investigación de UI/UX:** Revisar 2-3 interfaces de chat de IA (Perplexity, Claude, ChatGPT) para patrones de visualización de citas.
 
 ---
 
-**Document Version:** 1.0
-**Last Updated:** 2025-09-30
-**Author:** Mary (Business Analyst Agent) + Developer
-**Status:** Draft for Review
+## Apéndices
+
+### A. Resumen de la Investigación
+
+**Análisis del Brief Inicial (brief-inicial.md):**
+- Decisión documentada sobre la pila tecnológica completa.
+- Arquitectura híbrida (IA en Python + web en NestJS) validada por velocidad + escalabilidad.
+- Priorización clara de módulos: núcleo RAG + UI de Chat + Autenticación solo para el MVP.
+- Exclusiones explícitas definidas: benchmarking, panel de administración, pagos, agentes avanzados.
+
+**Validación Tecnológica:**
+- **LangChain:** Capacidades RAG maduras, probadas en producción.
+- **pgvector:** Listo para producción, DevOps más simple que una BD de vectores separada.
+- **shadcn/ui:** Componentes de alta calidad, desarrollo rápido de UI.
+- **Next.js + NestJS:** Consistencia en TypeScript, aprovechamiento del conocimiento del equipo.
+
+**Contexto de Mercado:**
+- El mercado de PYMEs españolas está desatendido por herramientas estratégicas de IA.
+- La IA genérica (ChatGPT) carece de la capacidad de basarse en documentos.
+- Ventaja de tiempo: la tecnología LLM está madura pero el mercado aún es temprano.
+
+### B. Aportes de los Interesados (Stakeholders)
+
+**Desarrollador (Tú) - Restricciones Clave:**
+- 4-6 horas/día disponibles para el desarrollo.
+- Fuerte preferencia por TypeScript (NestJS, Next.js).
+- Experiencia en Python para flujos de trabajo de IA/ML.
+- Requisito: La arquitectura debe soportar una futura expansión multi-agente.
+
+**Usuarios Objetivo (Supuestos):**
+- Los dueños de negocios españoles quieren ayuda estratégica pero desconfían de la IA de "caja negra".
+- Necesitan ver evidencia (citas) detrás de las recomendaciones.
+- Valoran la velocidad y la accesibilidad por encima de la profundidad a nivel de consultor.
+
+### C. Referencias
+
+**Documentación Técnica (Context7 IDs para Consulta):**
+
+*Para arquitecto y desarrollador: Usar estos IDs con Context7 para obtener documentación oficial actualizada*
+
+**Frontend:**
+- **Next.js:** Context7 ID `websites/nextjs`
+  - Documentación oficial: https://nextjs.org/docs
+  - CLI: `npx create-next-app@latest`
+- **shadcn/ui:** Context7 ID `websites/ui_shadcn`
+  - Documentación oficial: https://ui.shadcn.com/
+  - CLI: `npx shadcn-ui@latest add [component]`
+- **AI SDK Elements:** Context7 ID `websites/ai-sdk_dev_elements`
+  - Documentación oficial: https://sdk.vercel.ai/docs/ai-sdk-ui/overview
+  - Componentes para chat UI, streaming, markdown
+
+**Backend:**
+- **NestJS:** Context7 ID `websites/nestjs`
+  - Documentación oficial: https://docs.nestjs.com/
+  - CLI: `nest new [project]`, `nest generate [schematic]`
+
+**AI/ML Stack:**
+- **LangChain (Python):** Context7 ID `websites/python_langchain`
+  - Documentación oficial: https://python.langchain.com/docs/
+  - Guía RAG: https://python.langchain.com/docs/use_cases/question_answering/
+- **OpenAI API:**
+  - Modelo LLM: `gpt-5` (septiembre 2025)
+  - Modelo Embeddings: `text-embedding-3-large`
+  - Documentación: https://platform.openai.com/docs/
+
+**Infraestructura:**
+- **pgvector:** https://github.com/pgvector/pgvector
+- **PostgreSQL:** https://www.postgresql.org/docs/
+
+**Otros Recursos:**
+- i18n de Next.js: https://nextjs.org/docs/app/building-your-application/routing/internationalization
+
+**Contexto Estratégico:**
+- Brief inicial del proyecto: `docs/brief-inicial.md`
+
+---
+
+## Próximos Pasos
+
+### Acciones Inmediatas
+
+1. **Revisar y aprobar este brief** - Confirmar que todas las secciones reflejan con precisión la visión del proyecto.
+2. **Consultar documentación oficial** - El arquitecto y desarrollador deben usar los Context7 IDs proporcionados en la sección de Referencias (C) para obtener documentación actualizada de Next.js, NestJS, LangChain, shadcn/ui y AI SDK Elements.
+3. **Configurar el entorno de desarrollo** - Inicializar la estructura del monorepo usando los CLIs oficiales:
+   - `npx create-next-app@latest` para el frontend
+   - `nest new [project]` para el backend
+   - Configurar entorno Python con LangChain para el AI worker
+4. **Crear un diagrama de arquitectura** - Representación visual de la arquitectura de microservicios híbridos.
+5. **Hacer una prueba de concepto (spike) de la implementación de RAG** - Prototipo de 4 horas para validar el pipeline de LangChain + pgvector + OpenAI GPT-5 + text-embedding-3-large.
+6. **Definir la estrategia de aislamiento de inquilinos** - Documentar la implementación exacta del filtrado por `tenant_id` en todas las consultas a la base de datos.
+7. **Inicializar los repositorios del proyecto** - Repositorio de GitHub con la estructura de carpetas (`/apps/web`, `/apps/api`, `/apps/ai-worker`).
+8. **Configurar la base de la UI** - Configurar boilerplate de Next.js + shadcn/ui (`npx shadcn-ui@latest init`) + AI SDK Elements + i18n.
+
+### Traspaso al PM (Product Manager)
+
+Este Project Brief proporciona el contexto completo para **Asistente Ejecutivo de IA para PYMEs**.
+
+**Para el Product Manager (Siguiente Agente):**
+Por favor, revisa este brief a fondo y comienza la creación del PRD (Documento de Requisitos del Producto). El PRD debe traducir este brief estratégico en especificaciones funcionales detalladas, historias de usuario y criterios de aceptación para el equipo de desarrollo.
+
+**Áreas clave para el enfoque del PRD:**
+- Flujos de usuario detallados (registro → carga de documentos → interacción en el chat).
+- Requisitos de calidad de RAG y criterios de prueba.
+- Especificaciones de UI/UX para la interfaz de chat y la visualización de citas.
+- **Nota técnica:** Familiarízate con los Context7 IDs en la sección de Referencias (C) - el arquitecto y desarrollador consultarán estas tecnologías para implementación.
+- Requisitos de seguridad para el aislamiento de inquilinos (crítico).
+- Contratos de API entre los servicios de NestJS y Python.
+- Especificaciones de comportamiento multi-idioma.
+
+Trabaja a través de la plantilla del PRD sección por sección, pidiendo aclaraciones o sugiriendo mejoras según sea necesario.
+
+---
+
+**Versión del Documento:** 1.0
+**Última Actualización:** 2025-09-30
+**Autor:** Mary (Agente Analista de Negocios) + Desarrollador
+**Estado:** Borrador para Revisión
