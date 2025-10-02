@@ -1,23 +1,24 @@
-# Asistente Ejecutivo de IA para PYMEs - Product Requirements Document (PRD)
+# Asistente Ejecutivo de IA para PYMEs - Documento de Requisitos del Producto (PRD)
 
 ---
 
-## Goals and Background Context
+## Objetivos y Contexto General
 
-### Goals
+### Objetivos
 
-- Deliver a functional RAG-powered AI strategic assistant that Spanish SMEs can use to get contextualized business recommendations based on their internal documents
-- Enable SMEs to upload and process business documents (PDF, XLSX, DOCX) for AI-powered analysis within 30 minutes of registration
-- Provide structured strategic responses with verifiable citations to source documents, building user trust in AI recommendations
-- Validate product-market fit with 3-5 Spanish SME pilot users achieving 60%+ satisfaction that recommendations are "useful" or "very useful"
-- Establish a scalable technical foundation supporting future multi-agent architecture expansion
-- Launch MVP within 4 weeks to rapidly validate market assumptions and gather user feedback
+- Entregar un asistente estratégico de IA funcional basado en RAG que las PYMEs españolas puedan utilizar para obtener recomendaciones empresariales contextualizadas a partir de sus documentos internos.
+- Permitir que las PYMEs suban y procesen documentos empresariales (PDF, XLSX, DOCX) para análisis con IA en menos de 30 minutos tras el registro.
+- Proporcionar respuestas estratégicas estructuradas con citas verificables a los documentos fuente, generando confianza en las recomendaciones de la IA.
+- Validar el encaje producto-mercado con 3-5 PYMEs piloto españolas logrando una satisfacción del 60% o más indicando que las recomendaciones son "útiles" o "muy útiles".
+- Establecer una base técnica escalable que permita la futura expansión hacia una arquitectura multi-agente.
+- Lanzar el MVP en 4 semanas para validar rápidamente las hipótesis de mercado y recopilar feedback de usuarios.
 
-### Background Context
+### Contexto General
 
-Spanish SMEs lack access to affordable, context-aware strategic advisory services. While generic AI tools like ChatGPT exist, they cannot reference company-specific internal documents, making their recommendations too generic for real business decision-making. Traditional management consultants are prohibitively expensive for most SMEs (10-250 employees).
 
-This PRD defines an AI Executive Assistant SaaS platform that bridges this gap using RAG (Retrieval Augmented Generation) technology. The platform ingests company documents, processes them into embeddings, and generates strategic recommendations grounded in the company's actual context—complete with verifiable citations. The hybrid microservices architecture (Python AI engine + NestJS API + Next.js frontend) is designed for rapid MVP delivery while maintaining a clear path to future multi-agent orchestration capabilities.
+Las pymes españolas carecen de servicios de asesoría estratégica asequibles y contextualizados. Aunque existen herramientas de IA genéricas como ChatGPT, estas no pueden consultar documentos internos de la empresa, lo que hace que sus recomendaciones sean demasiado genéricas para la toma de decisiones empresariales reales. Los consultores de gestión tradicionales resultan prohibitivamente caros para la mayoría de las pymes (10-250 empleados).
+
+Este PRD define una plataforma SaaS de Asistente Ejecutivo de IA que cubre esta necesidad utilizando tecnología RAG (Retrieval Augmented Generation). La plataforma ingiere documentos de la empresa, los procesa en embeddings y genera recomendaciones estratégicas fundamentadas en el contexto real de la compañía, incluyendo citas verificables. La arquitectura híbrida de microservicios (motor de IA en Python + API NestJS + frontend Next.js) está diseñada para entregar un MVP rápidamente, manteniendo una vía clara hacia capacidades futuras de orquestación multi-agente.
 
 ### Change Log
 
@@ -31,156 +32,156 @@ This PRD defines an AI Executive Assistant SaaS platform that bridges this gap u
 
 ### Functional
 
-- FR1: The system shall accept document uploads in PDF, XLSX, and DOCX formats through the web interface
-- FR2: The system shall process uploaded documents into text embeddings using OpenAI's text-embedding-3-large model within 2 minutes per document
-- FR3: The system shall store document embeddings in PostgreSQL with pgvector extension, isolated by tenant_id
-- FR4: The system shall display upload progress and processing status to users in real-time
-- FR5: The system shall provide a conversational chat interface using AI SDK Elements for RAG-powered strategic queries
-- FR6: The system shall retrieve relevant document context using semantic search before generating AI responses
-- FR7: The system shall generate structured responses containing: Options (multiple strategic choices), Recommendation (with rationale), and Action Plan (next steps)
-- FR8: The system shall display verifiable citations with clickable references to source documents for each AI response
-- FR9: The system shall stream AI responses in real-time using AI SDK's streaming capabilities
-- FR10: The system shall persist chat history per user session with tenant isolation
-- FR11: The system shall support Spanish and English UI languages with user-selectable language switcher
-- FR12: The system shall generate LLM responses in the user's selected language
-- FR13: The system shall allow users to register with email/password authentication
-- FR14: The system shall provide basic user profile management (name, email, company info)
-- FR15: The system shall implement JWT-based session management with secure token handling
-- FR16: The system shall assign tenant/company ID during registration for multi-tenant isolation
-- FR17: The system shall enforce subscription_status field (active/inactive) to control chat access
-- FR18: The system shall provide admin API endpoints to manually activate/deactivate user subscriptions
-- FR19: The system shall block chat access for users with inactive subscription status
-- FR20: The system shall display a professional landing page with clear value proposition in Spanish and English
-- FR21: The system shall include demo video or screenshots on landing page
-- FR22: The system shall provide clear call-to-action for user registration on landing page
+- FR1: El sistema deberá aceptar la carga de documentos en formatos PDF, XLSX y DOCX a través de la interfaz web.
+- FR2: El sistema deberá procesar los documentos cargados en embeddings de texto utilizando el modelo text-embedding-3-large de OpenAI en menos de 2 minutos por documento.
+- FR3: El sistema deberá almacenar los embeddings de documentos en PostgreSQL con la extensión pgvector, aislados por tenant_id.
+- FR4: El sistema deberá mostrar el progreso de carga y el estado de procesamiento a los usuarios en tiempo real.
+- FR5: El sistema deberá proporcionar una interfaz de chat conversacional utilizando AI SDK Elements para consultas estratégicas basadas en RAG.
+- FR6: El sistema deberá recuperar el contexto relevante de los documentos mediante búsqueda semántica antes de generar respuestas de IA.
+- FR7: El sistema deberá generar respuestas estructuradas que contengan: Opciones (múltiples alternativas estratégicas), Recomendación (con justificación) y Plan de Acción (próximos pasos).
+- FR8: El sistema deberá mostrar citas verificables con referencias clicables a los documentos fuente en cada respuesta de IA.
+- FR9: El sistema deberá transmitir las respuestas de IA en tiempo real utilizando las capacidades de streaming de AI SDK.
+- FR10: El sistema deberá persistir el historial de chat por sesión de usuario con aislamiento por tenant.
+- FR11: El sistema deberá soportar los idiomas de interfaz español e inglés, con selector de idioma configurable por el usuario.
+- FR12: El sistema deberá generar respuestas del LLM en el idioma seleccionado por el usuario.
+- FR13: El sistema deberá permitir el registro de usuarios con autenticación por correo electrónico y contraseña.
+- FR14: El sistema deberá proporcionar gestión básica de perfil de usuario (nombre, correo electrónico, información de la empresa).
+- FR15: El sistema deberá implementar gestión de sesión basada en JWT con manejo seguro de tokens.
+- FR16: El sistema deberá asignar un ID de tenant/empresa durante el registro para garantizar el aislamiento multi-tenant.
+- FR17: El sistema deberá aplicar el campo subscription_status (activo/inactivo) para controlar el acceso al chat.
+- FR18: El sistema deberá proporcionar endpoints de API para administradores que permitan activar/desactivar manualmente las suscripciones de usuarios.
+- FR19: El sistema deberá bloquear el acceso al chat para usuarios con estado de suscripción inactivo.
+- FR20: El sistema deberá mostrar una landing page profesional con propuesta de valor clara en español e inglés.
+- FR21: El sistema deberá incluir un video demo o capturas de pantalla en la landing page.
+- FR22: El sistema deberá proporcionar un llamado a la acción claro para el registro de usuarios en la landing page.
 
 ### Non Functional
 
-- NFR1: The system shall render First Contentful Paint in under 2 seconds on modern browsers
-- NFR2: The system shall generate chat responses in under 8 seconds at p95 latency
-- NFR3: The system shall complete document processing in under 2 minutes per PDF/DOCX file
-- NFR4: The system shall support 50+ concurrent chat sessions without performance degradation
-- NFR5: The system shall maintain 99%+ uptime during business hours (9 AM - 6 PM CET)
-- NFR6: The system shall enforce strict tenant isolation - all database queries must filter by tenant_id at ORM level
-- NFR7: The system shall implement bcrypt password hashing with secure JWT token expiration
-- NFR8: The system shall serve all production traffic over HTTPS only
-- NFR9: The system shall validate file uploads with strict type checking and size limits (max 10MB per file)
-- NFR10: The system shall implement rate limiting on chat and upload endpoints to prevent abuse
-- NFR11: The system shall support GDPR compliance with user data deletion capability
-- NFR12: The system shall be compatible with latest 2 versions of Chrome, Firefox, Safari, and Edge browsers
-- NFR13: The system shall be responsive on desktop and tablet devices, mobile-friendly
-- NFR14: The system shall achieve RAG retrieval precision >70% (relevant chunks in top 5 results)
-- NFR15: The system shall maintain hosting costs under $100/month during MVP phase
-- NFR16: The system shall use only free-tier AWS services where feasible
+- NFR1: El sistema deberá mostrar el primer renderizado de contenido (First Contentful Paint) en menos de 2 segundos en navegadores modernos.
+- NFR2: El sistema deberá generar respuestas de chat en menos de 8 segundos en el percentil 95 de latencia.
+- NFR3: El sistema deberá completar el procesamiento de documentos en menos de 2 minutos por archivo PDF/DOCX.
+- NFR4: El sistema deberá soportar más de 50 sesiones de chat concurrentes sin degradación del rendimiento.
+- NFR5: El sistema deberá mantener una disponibilidad superior al 99% durante el horario laboral (9:00 a 18:00 CET).
+- NFR6: El sistema deberá aplicar un aislamiento estricto por tenant: todas las consultas a la base de datos deben filtrar por tenant_id a nivel de ORM.
+- NFR7: El sistema deberá implementar hash de contraseñas con bcrypt y expiración segura de tokens JWT.
+- NFR8: El sistema deberá servir todo el tráfico de producción únicamente a través de HTTPS.
+- NFR9: El sistema deberá validar las cargas de archivos con comprobación estricta de tipo y límite de tamaño (máximo 10MB por archivo).
+- NFR10: El sistema deberá implementar limitación de tasa (rate limiting) en los endpoints de chat y carga de archivos para prevenir abusos.
+- NFR11: El sistema deberá cumplir con GDPR, incluyendo la capacidad de eliminación de datos de usuario.
+- NFR12: El sistema deberá ser compatible con las 2 últimas versiones de los navegadores Chrome, Firefox, Safari y Edge.
+- NFR13: El sistema deberá ser responsivo en dispositivos de escritorio y tablet, y amigable para móviles.
+- NFR14: El sistema deberá lograr una precisión de recuperación RAG superior al 70% (fragmentos relevantes en el top 5 de resultados).
+- NFR15: El sistema deberá mantener los costes de hosting por debajo de $100/mes durante la fase MVP.
+- NFR16: El sistema deberá utilizar únicamente servicios AWS en free-tier siempre que sea posible.
 
 ---
 
-## User Interface Design Goals
+## Objetivos de Diseño de la Interfaz de Usuario
 
-### Overall UX Vision
+### Visión General de la Experiencia de Usuario (UX)
 
-The interface should feel like conversing with a trusted strategic advisor who has deeply studied the company's internal context. The experience emphasizes transparency and trust—every AI recommendation is backed by visible citations to actual documents. The design balances professional sophistication (suitable for executives) with simplicity (accessible for non-technical SME owners). The chat interface leverages AI SDK Elements for optimized AI interaction patterns, with streaming responses creating a sense of real-time thinking and document references displayed prominently to build confidence in recommendations.
+La interfaz debe sentirse como una conversación con un asesor estratégico de confianza que ha estudiado a fondo el contexto interno de la empresa. La experiencia enfatiza la transparencia y la confianza: cada recomendación de IA está respaldada por citas visibles a documentos reales. El diseño equilibra sofisticación profesional (adecuada para ejecutivos) con simplicidad (accesible para propietarios de pymes no técnicos). La interfaz de chat aprovecha AI SDK Elements para patrones de interacción optimizados, con respuestas en streaming que transmiten una sensación de pensamiento en tiempo real y referencias documentales mostradas de forma destacada para generar confianza en las recomendaciones.
 
-### Key Interaction Paradigms
+### Paradigmas Clave de Interacción
 
-- **Document-first workflow:** Users begin by uploading company documents before engaging in strategic conversations, establishing context upfront
-- **Citation-driven trust:** Every AI response prominently displays source document citations with click-to-view functionality, making the reasoning process transparent
-- **Structured response format:** Responses follow a consistent pattern (Options → Recommendation → Action Plan) rather than free-form text, making strategic insights scannable
-- **Streaming intelligence:** AI responses stream token-by-token using AI SDK's streaming, creating engagement and showing the AI is "thinking"
-- **Language flexibility:** Seamless language switching between Spanish/English without page reload, respecting user preference throughout the session
+- **Flujo centrado en documentos:** Los usuarios comienzan subiendo documentos de la empresa antes de iniciar conversaciones estratégicas, estableciendo el contexto desde el principio.
+- **Confianza basada en citas:** Cada respuesta de IA muestra de forma destacada las citas a los documentos fuente, con funcionalidad de clic para ver, haciendo transparente el razonamiento.
+- **Formato estructurado de respuesta:** Las respuestas siguen un patrón consistente (Opciones → Recomendación → Plan de Acción) en lugar de texto libre, facilitando la lectura de los insights estratégicos.
+- **Inteligencia en streaming:** Las respuestas de IA se transmiten token por token usando el streaming de AI SDK, generando engagement y mostrando que la IA está "pensando".
+- **Flexibilidad de idioma:** Cambio de idioma fluido entre español e inglés sin recargar la página, respetando la preferencia del usuario durante toda la sesión.
 
-### Core Screens and Views
+### Pantallas y Vistas Principales
 
-- **Landing Page:** Value proposition, demo video, bilingual content, clear CTA for registration
-- **Registration/Login:** Email/password authentication with company/tenant assignment
-- **Document Upload Dashboard:** Drag-and-drop file upload with real-time processing status, list of uploaded documents with metadata
-- **Strategic Chat Interface:** Main conversation view with AI SDK Elements-powered chat, streaming responses, citation display, message history
-- **Document Viewer/Citation Panel:** Pop-up or sidebar showing referenced document sections when citations are clicked
-- **User Profile/Settings:** Basic profile management, language selector, subscription status display
+- **Página de inicio:** Propuesta de valor, video demo, contenido bilingüe, CTA claro para registro.
+- **Registro/Inicio de sesión:** Autenticación por email/contraseña con asignación de empresa/tenant.
+- **Panel de carga de documentos:** Subida de archivos con drag-and-drop, estado de procesamiento en tiempo real, lista de documentos subidos con metadatos.
+- **Interfaz de chat estratégico:** Vista principal de conversación con chat potenciado por AI SDK Elements, respuestas en streaming, visualización de citas y historial de mensajes.
+- **Visor de documentos/Panel de citas:** Ventana emergente o barra lateral que muestra las secciones referenciadas de los documentos al hacer clic en una cita.
+- **Perfil de usuario/Ajustes:** Gestión básica de perfil, selector de idioma, visualización del estado de suscripción.
 
-### Accessibility: WCAG AA
+### Accesibilidad: WCAG AA
 
-The MVP targets WCAG 2.1 Level AA compliance to ensure accessibility for SME executives with diverse needs. Focus areas include keyboard navigation for chat interface, sufficient color contrast for citations/links, screen reader support for streaming responses, and clear focus indicators throughout the UI.
+El MVP apunta a cumplir con WCAG 2.1 Nivel AA para garantizar accesibilidad a ejecutivos de pymes con diversas necesidades. Áreas clave: navegación por teclado en el chat, contraste de color suficiente en citas/enlaces, soporte para lectores de pantalla en respuestas en streaming e indicadores de foco claros en toda la interfaz.
 
 ### Branding
 
-The design should convey trust, professionalism, and intelligence suited for business executives. Use shadcn/ui components as the foundation to achieve a polished, modern aesthetic without custom design work. Color palette should be professional (blues/grays suggesting reliability and intelligence) with accent colors for citations and CTAs. Typography should be clean and readable (system fonts or professional web fonts). The overall feel: "executive dashboard" meets "conversational AI" — sophisticated but approachable.
+El diseño debe transmitir confianza, profesionalismo e inteligencia, adecuado para ejecutivos de negocios. Utilizar componentes shadcn/ui como base para lograr una estética moderna y pulida sin trabajo de diseño personalizado. La paleta de colores debe ser profesional (azules/grises que sugieren fiabilidad e inteligencia) con colores de acento para citas y CTAs. La tipografía debe ser limpia y legible (fuentes del sistema o fuentes web profesionales). Sensación general: "panel ejecutivo" combinado con "IA conversacional": sofisticado pero accesible.
 
-### Target Device and Platforms: Web Responsive
+### Dispositivos y Plataformas Objetivo: Web Responsive
 
-The MVP prioritizes desktop and tablet web browsers (responsive design) with mobile-friendly layout. Primary use case is executives working from office desktops or tablets. Mobile optimization is secondary but interface must remain functional on mobile devices for quick access. No native mobile apps in MVP scope.
+El MVP prioriza navegadores web de escritorio y tablet (diseño responsivo), con un layout amigable para móviles. El caso de uso principal son ejecutivos trabajando desde ordenadores de oficina o tablets. La optimización móvil es secundaria, pero la interfaz debe seguir siendo funcional en dispositivos móviles para acceso rápido. No se incluyen apps móviles nativas en el alcance del MVP.
 
 ---
 
-## Technical Assumptions
+## Supuestos Técnicos
 
-### Repository Structure: Monorepo
+### Estructura del Repositorio: Monorepo
 
-The project uses a monorepo structure with separate packages for web frontend (`/apps/web`), API backend (`/apps/api`), Python AI worker (`/apps/ai-worker`), and shared types/utilities (`/packages/shared`). This enables code sharing, unified versioning, and coordinated deployment while maintaining clear service boundaries.
+El proyecto utiliza una estructura monorepo con paquetes separados para el frontend web (`/apps/web`), backend API (`/apps/api`), worker de IA en Python (`/apps/ai-worker`) y tipos/utilidades compartidas (`/packages/shared`). Esto permite compartir código, versionado unificado y despliegue coordinado, manteniendo límites claros entre servicios.
 
-**Rationale:** Monorepo fits the 4-week MVP timeline by reducing overhead of managing multiple repos, enables shared TypeScript types between Next.js and NestJS, and simplifies Claude Code's context when working across services. The structure supports future extraction of services if needed while keeping initial setup simple.
+**Racional:** El monorepo se ajusta al plazo de 4 semanas del MVP al reducir la sobrecarga de gestionar múltiples repositorios, permite compartir tipos TypeScript entre Next.js y NestJS, y simplifica el contexto de Claude Code al trabajar entre servicios. La estructura facilita la futura extracción de servicios si es necesario, manteniendo la configuración inicial sencilla.
 
-### Service Architecture
+### Arquitectura de Servicios
 
-**Hybrid Microservices Architecture:**
+**Arquitectura Híbrida de Microservicios:**
 
-- **NestJS API Gateway:** Handles HTTP requests, authentication, session management, user/subscription CRUD operations
-- **Python AI Worker:** Dedicated microservice for document processing (chunking, embeddings) and RAG query execution (retrieval + LLM generation)
-- **Communication:** REST APIs between NestJS and Python (MVP), with future path to message queue (RabbitMQ/BullMQ) for async processing
+- **API Gateway NestJS:** Gestiona peticiones HTTP, autenticación, gestión de sesiones, operaciones CRUD de usuarios y suscripciones.
+- **Worker de IA en Python:** Microservicio dedicado al procesamiento de documentos (fragmentación, embeddings) y ejecución de consultas RAG (recuperación + generación LLM).
+- **Comunicación:** APIs REST entre NestJS y Python (MVP), con camino futuro hacia cola de mensajes (RabbitMQ/BullMQ) para procesamiento asíncrono.
 
-**Rationale:** Hybrid architecture leverages the strengths of each stack—Python's AI/ML ecosystem (LangChain, embeddings) and TypeScript's web robustness (NestJS). Separating AI workload into a dedicated service enables independent scaling and doesn't block the API gateway during heavy document processing. The architecture is designed with future multi-agent orchestration in mind (LangGraph in Phase 2).
+**Racional:** La arquitectura híbrida aprovecha las fortalezas de cada stack—el ecosistema de IA/ML de Python (LangChain, embeddings) y la robustez web de TypeScript (NestJS). Separar la carga de IA en un servicio dedicado permite escalar de forma independiente y no bloquea el gateway API durante el procesamiento intensivo de documentos. La arquitectura está diseñada pensando en la futura orquestación multi-agente (LangGraph en Fase 2).
 
-### Testing Requirements
+### Requisitos de Testing
 
-**MVP Testing Strategy:**
+**Estrategia de Testing para el MVP:**
 
-- **Unit Testing:** Required for critical business logic—tenant isolation filters, authentication flows, document processing pipeline
-- **Integration Testing:** Required for cross-service interactions—NestJS ↔ Python API contracts, RAG pipeline end-to-end (upload → embedding → retrieval → response)
-- **Manual Testing:** Essential for UX validation—chat interface, citation display, multilingual behavior, subscription enforcement
-- **Test Tooling:** Jest for TypeScript (NestJS, Next.js), pytest for Python, manual test scripts for RAG quality
+- **Tests Unitarios:** Obligatorios para lógica de negocio crítica—filtros de aislamiento por tenant, flujos de autenticación, pipeline de procesamiento de documentos.
+- **Tests de Integración:** Obligatorios para interacciones entre servicios—contratos API NestJS ↔ Python, pipeline RAG de extremo a extremo (subida → embedding → recuperación → respuesta).
+- **Testing Manual:** Esencial para validar la UX—interfaz de chat, visualización de citas, comportamiento multilingüe, enforcement de suscripciones.
+- **Herramientas de Test:** Jest para TypeScript (NestJS, Next.js), pytest para Python, scripts manuales para calidad RAG.
 
-**Rationale:** 4-week timeline demands pragmatic testing focus. Automated tests cover critical paths (security, data isolation, core RAG flow) while manual testing validates UX and AI quality where automation is expensive. E2E browser testing (Playwright/Cypress) is deferred to Phase 2—manual QA is faster for MVP iteration.
+**Racional:** El plazo de 4 semanas exige un enfoque pragmático. Los tests automatizados cubren rutas críticas (seguridad, aislamiento de datos, flujo RAG), mientras que el testing manual valida la UX y la calidad de IA donde automatizar es costoso. El testing E2E de navegador (Playwright/Cypress) se pospone a Fase 2—QA manual es más rápido para iterar el MVP.
 
-### Additional Technical Assumptions and Requests
+### Supuestos Técnicos y Peticiones Adicionales
 
-- **Database:** Single PostgreSQL 15+ instance with pgvector extension for both relational data and vector storage (avoids separate vector DB complexity)
-- **ORM:** Prisma for NestJS (TypeScript), SQLAlchemy for Python AI worker (both configured for tenant_id filtering)
-- **LLM Provider:** OpenAI with GPT-5 model (released September 2025) for strategic reasoning, text-embedding-3-large (3072 dimensions) for embeddings
-- **AI Framework:** LangChain (Python) for RAG implementation—document loaders, text splitters, retrievers, vector store integration
-- **Frontend Framework:** Next.js 15+ with App Router, shadcn/ui for components, AI SDK Elements for chat UI patterns, Tailwind CSS for styling
-- **Internationalization:** next-intl or next-i18next for Spanish/English support
-- **Authentication:** Passport.js with JWT strategy, bcrypt for password hashing
-- **Real-time Streaming:** Server-Sent Events (SSE) or WebSockets for streaming chat responses from AI SDK
-- **Deployment:** Docker containers, orchestrated via Docker Compose (MVP) with path to Kubernetes, CI/CD via GitHub Actions
-- **Hosting:** DigitalOcean/Railway for backend services, Vercel for Next.js frontend (leveraging platform optimizations)
-- **Monitoring:** Basic logging (Winston/Pino), Sentry for error tracking
-- **File Storage:** Local filesystem for MVP (document uploads), path to S3-compatible storage in Phase 2
-- **Email:** SendGrid or AWS SES for transactional emails (registration, password reset)
-- **Security:** Row-level security via tenant_id filtering at ORM level, HTTPS enforcement, input validation on file uploads, rate limiting on API endpoints
+- **Base de Datos:** Instancia única de PostgreSQL 15+ con extensión pgvector para datos relacionales y almacenamiento vectorial (evita la complejidad de un vector DB separado).
+- **ORM:** Prisma para NestJS (TypeScript), SQLAlchemy para el worker de IA en Python (ambos configurados para filtrado por tenant_id).
+- **Proveedor LLM:** OpenAI con modelo GPT-5 (lanzado septiembre 2025) para razonamiento estratégico, text-embedding-3-large (3072 dimensiones) para embeddings.
+- **Framework de IA:** LangChain (Python) para la implementación RAG—cargadores de documentos, splitters de texto, retrievers, integración con vector store.
+- **Framework Frontend:** Next.js 15+ con App Router, shadcn/ui para componentes, AI SDK Elements para patrones de UI de chat, Tailwind CSS para estilos.
+- **Internacionalización:** next-intl o next-i18next para soporte español/inglés.
+- **Autenticación:** Passport.js con estrategia JWT, bcrypt para hash de contraseñas.
+- **Streaming en Tiempo Real:** Server-Sent Events (SSE) o WebSockets para respuestas de chat en streaming desde AI SDK.
+- **Despliegue:** Contenedores Docker, orquestados con Docker Compose (MVP) y camino a Kubernetes, CI/CD vía GitHub Actions.
+- **Hosting:** DigitalOcean/Railway para servicios backend, Vercel para frontend Next.js (aprovechando optimizaciones de la plataforma).
+- **Monitorización:** Logging básico (Winston/Pino), Sentry para tracking de errores.
+- **Almacenamiento de Archivos:** Sistema de archivos local para el MVP (subida de documentos), camino a almacenamiento compatible S3 en Fase 2.
+- **Email:** SendGrid o AWS SES para emails transaccionales (registro, recuperación de contraseña).
+- **Seguridad:** Seguridad a nivel de fila mediante filtrado por tenant_id en el ORM, enforcement de HTTPS, validación de inputs en subidas de archivos, rate limiting en endpoints API.
 
 ---
 
 ## Epic List
 
-### Epic 1: Foundation & Authentication Infrastructure
+### Epic 1: Infraestructura Base y Autenticación
 
-**Goal:** Establish the foundational project setup, repository structure, authentication system, and basic user management to enable secure multi-tenant access for all subsequent features.
+**Objetivo:** Establecer la configuración inicial del proyecto, la estructura del repositorio, el sistema de autenticación y la gestión básica de usuarios para habilitar acceso seguro multi-tenant para todas las funcionalidades posteriores.
 
-### Epic 2: Document Upload & Processing Pipeline
+### Epic 2: Pipeline de Subida y Procesamiento de Documentos
 
-**Goal:** Enable users to upload business documents (PDF, XLSX, DOCX), process them into embeddings using the Python AI worker, and store them securely in PostgreSQL with pgvector, maintaining strict tenant isolation.
+**Objetivo:** Permitir a los usuarios subir documentos empresariales (PDF, XLSX, DOCX), procesarlos en embeddings mediante el worker de IA en Python y almacenarlos de forma segura en PostgreSQL con pgvector, manteniendo un aislamiento estricto por tenant.
 
-### Epic 3: RAG-Powered Strategic Chat Interface
+### Epic 3: Interfaz de Chat Estratégico Potenciada por RAG
 
-**Goal:** Deliver the core strategic chat experience where users ask business questions and receive structured AI responses (Options + Recommendation + Action Plan) grounded in their uploaded documents with verifiable citations.
+**Objetivo:** Entregar la experiencia central de chat estratégico donde los usuarios formulan preguntas de negocio y reciben respuestas estructuradas de IA (Opciones + Recomendación + Plan de Acción) fundamentadas en sus documentos subidos y con citas verificables.
 
-### Epic 4: Multi-language Support & Landing Page
+### Epic 4: Soporte Multilenguaje y Landing Page
 
-**Goal:** Implement Spanish/English language support across the application and create a professional landing page that communicates value proposition and drives user registration.
+**Objetivo:** Implementar soporte de idioma español/inglés en toda la aplicación y crear una landing page profesional que comunique la propuesta de valor y fomente el registro de usuarios.
 
-### Epic 5: Subscription Management & Access Control
+### Epic 5: Gestión de Suscripciones y Control de Acceso
 
-**Goal:** Implement manual subscription management system with admin controls to activate/deactivate user accounts and enforce chat access based on subscription status.
+**Objetivo:** Implementar un sistema manual de gestión de suscripciones con controles de administrador para activar/desactivar cuentas de usuario y aplicar restricciones de acceso al chat según el estado de la suscripción.
 
 ---
 
