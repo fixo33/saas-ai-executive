@@ -1486,3 +1486,669 @@ sequenceDiagram
 
 ---
 
+## Database Schema
+
+PostgreSQL 15+ schema definition with pgvector extension for RAG functionality.
+
+### Schema SQL (Prisma Migration Target)
+
+```sql
+-- Enable pgvector extension
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- Tenants table (root of multi-tenant hierarchy)
+CREATE TABLE tenants (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    company_name VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Users table
+CREATE TABLE users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    subscription_status VARCHAR(20) NOT NULL DEFAULT 'trial',
+    subscription_expires_at TIMESTAMP WITH TIME ZONE,
+    language_preference VARCHAR(2) NOT NULL DEFAULT 'es',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX idx_users_tenant_id ON users(tenant_id);
+CREATE INDEX idx_users_email ON users(email);
+
+-- Tenant limits table
+CREATE TABLE tenant_limits (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id UUID UNIQUE NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    plan_type VARCHAR(20) NOT NULL DEFAULT 'trial',
+    max_documents INTEGER NOT NULL DEFAULT 15,
+    max_messages_per_month INTEGER NOT NULL DEFAULT 50,
+    trial_duration_days INTEGER NOT NULL DEFAULT 7,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+-- Documents table
+CREATE TABLE documents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    filename VARCHAR(255) NOT NULL,
+    file_type VARCHAR(10) NOT NULL,
+    file_path VARCHAR(500) NOT NULL,
+    file_size_bytes INTEGER NOT NULL,
+    processing_status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    error_message TEXT,
+    metadata JSONB DEFAULT '{}',
+    upload_date TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX idx_documents_tenant_id ON documents(tenant_id);
+
+-- Document chunks table (with vector embeddings)
+CREATE TABLE document_chunks (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    document_id UUID NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    chunk_index INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    embedding vector(3072),
+    metadata JSONB DEFAULT '{}',
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX idx_chunks_tenant_document ON document_chunks(tenant_id, document_id);
+
+-- Vector similarity search index (CRITICAL for RAG performance)
+CREATE INDEX idx_chunks_embedding ON document_chunks
+USING ivfflat (embedding vector_cosine_ops)
+WITH (lists = 100);
+
+-- Chat sessions table
+CREATE TABLE chat_sessions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX idx_sessions_tenant_user ON chat_sessions(tenant_id, user_id);
+
+-- Chat messages table
+CREATE TABLE chat_messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_id UUID NOT NULL REFERENCES chat_sessions(id) ON DELETE CASCADE,
+    role VARCHAR(20) NOT NULL,
+    content TEXT NOT NULL,
+    citations JSONB,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX idx_messages_session_created ON chat_messages(session_id, created_at);
+```
+
+---
+
+### Key Database Operations
+
+#### Vector Similarity Search (Python AI Worker)
+
+```python
+from sqlalchemy import select
+from pgvector.sqlalchemy import Vector
+
+# Generate query embedding
+query_embedding = openai_client.embeddings.create(
+    model="text-embedding-3-large",
+    input=user_query
+).data[0].embedding
+
+# Vector similarity search with tenant isolation
+stmt = (
+    select(
+        DocumentChunk.id,
+        DocumentChunk.content,
+        DocumentChunk.metadata,
+        DocumentChunk.document_id,
+        DocumentChunk.embedding.cosine_distance(query_embedding).label('distance')
+    )
+    .where(DocumentChunk.tenant_id == tenant_id)
+    .order_by('distance')
+    .limit(5)
+)
+
+results = session.execute(stmt).all()
+```
+
+---
+
+## Frontend Architecture
+
+Next.js 15+ App Router architecture with shadcn/ui and AI SDK Elements.
+
+### Component Organization
+
+```
+apps/web/src/
+├── app/                          # Next.js App Router
+│   ├── (auth)/                   # Auth route group
+│   │   ├── login/
+│   │   │   └── page.tsx          # Login page
+│   │   └── register/
+│   │       └── page.tsx          # Registration page
+│   ├── (dashboard)/              # Protected routes group
+│   │   ├── layout.tsx            # Dashboard layout with sidebar
+│   │   ├── dashboard/
+│   │   │   └── page.tsx          # Usage dashboard (SSR)
+│   │   ├── documents/
+│   │   │   ├── page.tsx          # Document list
+│   │   │   └── upload/
+│   │   │       └── page.tsx      # Upload form
+│   │   ├── chat/
+│   │   │   ├── page.tsx          # Chat session list
+│   │   │   └── [sessionId]/
+│   │   │       └── page.tsx      # Chat interface (streaming)
+│   │   └── settings/
+│   │       └── page.tsx          # User settings
+│   ├── api/                      # API routes (proxy to NestJS if needed)
+│   │   └── auth/
+│   │       └── [...nextauth]/
+│   │           └── route.ts      # NextAuth.js config (Phase 2)
+│   ├── layout.tsx                # Root layout
+│   ├── page.tsx                  # Landing page
+│   └── globals.css               # Tailwind imports
+├── components/                   # React components
+│   ├── ui/                       # shadcn/ui components (copy-paste)
+│   │   ├── button.tsx
+│   │   ├── card.tsx
+│   │   ├── dialog.tsx
+│   │   ├── input.tsx
+│   │   ├── progress.tsx
+│   │   └── ...
+│   ├── chat/                     # Chat-specific components
+│   │   ├── ChatInterface.tsx    # Main chat UI with AI SDK
+│   │   ├── MessageList.tsx      # Message display with streaming
+│   │   ├── MessageInput.tsx     # Input with send button
+│   │   └── CitationBadge.tsx    # Document citation display
+│   ├── documents/
+│   │   ├── DocumentList.tsx     # Document table/grid
+│   │   ├── DocumentUpload.tsx   # Drag-drop upload
+│   │   └── ProcessingStatus.tsx # Status indicator
+│   ├── layout/
+│   │   ├── Navbar.tsx           # Top navigation
+│   │   ├── Sidebar.tsx          # Dashboard sidebar
+│   │   └── Footer.tsx
+│   └── dashboard/
+│       ├── UsageCard.tsx        # Usage metrics card
+│       └── LimitWarning.tsx     # Limit warning banner
+├── lib/                          # Utilities and services
+│   ├── api/                      # API client functions
+│   │   ├── auth.ts              # Auth API calls
+│   │   ├── documents.ts         # Document API calls
+│   │   ├── chat.ts              # Chat API calls
+│   │   └── usage.ts             # Usage API calls
+│   ├── stores/                   # Zustand stores
+│   │   ├── authStore.ts         # Auth state
+│   │   ├── chatStore.ts         # Chat state (messages, sessions)
+│   │   └── documentStore.ts     # Document state
+│   ├── hooks/                    # Custom React hooks
+│   │   ├── useAuth.ts           # Auth context hook
+│   │   ├── useChat.ts           # Chat streaming hook
+│   │   └── useDocuments.ts      # Document queries (TanStack Query)
+│   ├── utils/
+│   │   ├── api-client.ts        # Fetch wrapper with auth
+│   │   ├── formatters.ts        # Date, number formatting
+│   │   └── validators.ts        # Zod schemas
+│   └── constants.ts              # App constants
+├── middleware.ts                 # Auth middleware (protected routes)
+└── types/                        # TypeScript types
+    ├── api.ts                    # API response types
+    └── models.ts                 # Shared data models
+```
+
+---
+
+### State Management Architecture
+
+#### Zustand Store for Chat State
+
+```typescript
+// lib/stores/chatStore.ts
+import { create } from 'zustand';
+import type { ChatSession, ChatMessage } from '@/types/models';
+
+interface ChatState {
+  sessions: ChatSession[];
+  currentSessionId: string | null;
+  messages: ChatMessage[];
+  isStreaming: boolean;
+
+  setSessions: (sessions: ChatSession[]) => void;
+  setCurrentSession: (sessionId: string) => void;
+  addMessage: (message: ChatMessage) => void;
+  updateStreamingMessage: (delta: string) => void;
+  setStreaming: (isStreaming: boolean) => void;
+}
+
+export const useChatStore = create<ChatState>((set) => ({
+  sessions: [],
+  currentSessionId: null,
+  messages: [],
+  isStreaming: false,
+
+  setSessions: (sessions) => set({ sessions }),
+  setCurrentSession: (sessionId) => set({ currentSessionId: sessionId }),
+  addMessage: (message) => set((state) => ({
+    messages: [...state.messages, message]
+  })),
+  updateStreamingMessage: (delta) => set((state) => {
+    const lastMessage = state.messages[state.messages.length - 1];
+    if (lastMessage?.role === 'assistant') {
+      return {
+        messages: [
+          ...state.messages.slice(0, -1),
+          { ...lastMessage, content: lastMessage.content + delta }
+        ]
+      };
+    }
+    return state;
+  }),
+  setStreaming: (isStreaming) => set({ isStreaming }),
+}));
+```
+
+---
+
+### Routing Architecture
+
+#### Protected Route Middleware
+
+```typescript
+// middleware.ts
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+
+export function middleware(request: NextRequest) {
+  const token = request.cookies.get('auth_token')?.value;
+  const isAuthPage = request.nextUrl.pathname.startsWith('/login') ||
+                     request.nextUrl.pathname.startsWith('/register');
+  const isProtectedPage = request.nextUrl.pathname.startsWith('/dashboard') ||
+                          request.nextUrl.pathname.startsWith('/documents') ||
+                          request.nextUrl.pathname.startsWith('/chat');
+
+  // Redirect to login if accessing protected page without token
+  if (isProtectedPage && !token) {
+    return NextResponse.redirect(new URL('/login', request.url));
+  }
+
+  // Redirect to dashboard if accessing auth page with valid token
+  if (isAuthPage && token) {
+    return NextResponse.redirect(new URL('/dashboard', request.url));
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
+};
+```
+
+---
+
+### Frontend Services Layer
+
+#### API Client Setup (with TanStack Query)
+
+```typescript
+// lib/api/api-client.ts
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/v1';
+
+export async function apiClient<T>(
+  endpoint: string,
+  options?: RequestInit
+): Promise<T> {
+  const token = localStorage.getItem('auth_token');
+
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...options?.headers,
+    },
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error?.message || 'API request failed');
+  }
+
+  return response.json();
+}
+
+// TanStack Query setup
+// lib/api/documents.ts
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+export function useDocuments() {
+  return useQuery({
+    queryKey: ['documents'],
+    queryFn: () => apiClient<{ documents: Document[] }>('/documents'),
+  });
+}
+
+export function useUploadDocument() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const response = await fetch(`${API_BASE_URL}/documents`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
+        },
+        body: formData,
+      });
+
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
+    },
+  });
+}
+```
+
+---
+
+### Chat Interface with AI SDK
+
+```typescript
+// components/chat/ChatInterface.tsx
+'use client';
+
+import { useChat } from 'ai/react';
+import { MessageList } from './MessageList';
+import { MessageInput } from './MessageInput';
+
+export function ChatInterface({ sessionId }: { sessionId: string }) {
+  const { messages, input, handleInputChange, handleSubmit, isLoading } = useChat({
+    api: `/api/chat/${sessionId}`,
+    initialMessages: [], // Load from API
+  });
+
+  return (
+    <div className="flex flex-col h-full">
+      <MessageList messages={messages} isLoading={isLoading} />
+      <MessageInput
+        value={input}
+        onChange={handleInputChange}
+        onSubmit={handleSubmit}
+        disabled={isLoading}
+      />
+    </div>
+  );
+}
+```
+
+---
+
+## Backend Architecture
+
+NestJS 10 modular architecture with Prisma ORM and microservice integration.
+
+### Service Architecture (NestJS Modules)
+
+```
+apps/api/src/
+├── main.ts                       # Application bootstrap
+├── app.module.ts                 # Root module
+├── common/                       # Shared utilities
+│   ├── decorators/
+│   │   ├── current-tenant.decorator.ts
+│   │   └── current-user.decorator.ts
+│   ├── filters/
+│   │   └── http-exception.filter.ts
+│   ├── guards/
+│   │   ├── jwt-auth.guard.ts
+│   │   ├── tenant.guard.ts
+│   │   └── usage-limit.guard.ts
+│   ├── interceptors/
+│   │   ├── logging.interceptor.ts
+│   │   └── transform.interceptor.ts
+│   └── middleware/
+│       └── tenant-context.middleware.ts
+├── modules/
+│   ├── auth/
+│   │   ├── auth.module.ts
+│   │   ├── auth.controller.ts
+│   │   ├── auth.service.ts
+│   │   ├── strategies/
+│   │   │   └── jwt.strategy.ts
+│   │   └── dto/
+│   │       ├── register.dto.ts
+│   │       └── login.dto.ts
+│   ├── users/
+│   │   ├── users.module.ts
+│   │   ├── users.controller.ts
+│   │   ├── users.service.ts
+│   │   └── dto/
+│   │       └── update-user.dto.ts
+│   ├── documents/
+│   │   ├── documents.module.ts
+│   │   ├── documents.controller.ts
+│   │   ├── documents.service.ts
+│   │   ├── ai-worker.client.ts   # HTTP client to Python AI Worker
+│   │   └── dto/
+│   │       └── upload-document.dto.ts
+│   ├── chat/
+│   │   ├── chat.module.ts
+│   │   ├── chat.controller.ts
+│   │   ├── chat.service.ts
+│   │   ├── sse.service.ts        # Server-Sent Events streaming
+│   │   └── dto/
+│   │       ├── create-session.dto.ts
+│   │       └── send-message.dto.ts
+│   ├── usage/
+│   │   ├── usage.module.ts
+│   │   ├── usage.controller.ts
+│   │   └── usage.service.ts
+│   └── tenant/
+│       ├── tenant.module.ts
+│       └── tenant.service.ts
+├── config/
+│   ├── database.config.ts
+│   └── jwt.config.ts
+└── prisma/
+    ├── prisma.service.ts
+    └── schema.prisma
+```
+
+---
+
+### NestJS Module Example (Documents Module)
+
+```typescript
+// modules/documents/documents.module.ts
+import { Module } from '@nestjs/common';
+import { DocumentsController } from './documents.controller';
+import { DocumentsService } from './documents.service';
+import { AIWorkerClient } from './ai-worker.client';
+import { PrismaService } from '../../prisma/prisma.service';
+import { UsageModule } from '../usage/usage.module';
+
+@Module({
+  imports: [UsageModule],
+  controllers: [DocumentsController],
+  providers: [DocumentsService, AIWorkerClient, PrismaService],
+  exports: [DocumentsService],
+})
+export class DocumentsModule {}
+
+// modules/documents/documents.controller.ts
+import {
+  Controller,
+  Post,
+  Get,
+  Delete,
+  Param,
+  UseGuards,
+  UseInterceptors,
+  UploadedFile,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { UsageLimitGuard } from '../../common/guards/usage-limit.guard';
+import { CurrentTenant } from '../../common/decorators/current-tenant.decorator';
+import { DocumentsService } from './documents.service';
+
+@Controller('documents')
+@UseGuards(JwtAuthGuard)
+export class DocumentsController {
+  constructor(private readonly documentsService: DocumentsService) {}
+
+  @Post()
+  @UseGuards(UsageLimitGuard)
+  @UseInterceptors(FileInterceptor('file'))
+  async uploadDocument(
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentTenant() tenantId: string,
+  ) {
+    return this.documentsService.uploadDocument(file, tenantId);
+  }
+
+  @Get()
+  async getDocuments(@CurrentTenant() tenantId: string) {
+    return this.documentsService.findAllByTenant(tenantId);
+  }
+
+  @Delete(':id')
+  async deleteDocument(
+    @Param('id') id: string,
+    @CurrentTenant() tenantId: string,
+  ) {
+    return this.documentsService.deleteDocument(id, tenantId);
+  }
+}
+```
+
+---
+
+### Authentication Implementation
+
+#### JWT Strategy
+
+```typescript
+// modules/auth/strategies/jwt.strategy.ts
+import { Injectable } from '@nestjs/common';
+import { PassportStrategy } from '@nestjs/passport';
+import { ExtractJwt, Strategy } from 'passport-jwt';
+
+@Injectable()
+export class JwtStrategy extends PassportStrategy(Strategy) {
+  constructor() {
+    super({
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      ignoreExpiration: false,
+      secretOrKey: process.env.JWT_SECRET,
+    });
+  }
+
+  async validate(payload: any) {
+    return {
+      userId: payload.sub,
+      tenantId: payload.tenant_id,
+      email: payload.email,
+    };
+  }
+}
+```
+
+#### Tenant Isolation Guard
+
+```typescript
+// common/guards/tenant.guard.ts
+import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+
+@Injectable()
+export class TenantGuard implements CanActivate {
+  constructor(private reflector: Reflector) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    const request = context.switchToHttp().getRequest();
+    const user = request.user;
+
+    // Extract tenant_id from JWT and inject into request
+    if (user?.tenantId) {
+      request.tenantId = user.tenantId;
+      return true;
+    }
+
+    return false;
+  }
+}
+```
+
+---
+
+### AI Worker Integration
+
+```typescript
+// modules/documents/ai-worker.client.ts
+import { Injectable, HttpService } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+
+@Injectable()
+export class AIWorkerClient {
+  private readonly baseUrl: string;
+
+  constructor(
+    private readonly httpService: HttpService,
+    private readonly configService: ConfigService,
+  ) {
+    this.baseUrl = this.configService.get('AI_WORKER_URL') || 'http://ai-worker:8000';
+  }
+
+  async processDocument(documentId: string, tenantId: string, filePath: string, fileType: string) {
+    const response = await this.httpService.post(`${this.baseUrl}/ai/process-document`, {
+      document_id: documentId,
+      tenant_id: tenantId,
+      file_path: filePath,
+      file_type: fileType,
+    }).toPromise();
+
+    return response.data;
+  }
+
+  async queryRAG(query: string, tenantId: string, sessionHistory: any[], stream = true) {
+    // Return readable stream for SSE
+    const response = await fetch(`${this.baseUrl}/ai/rag-query`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query,
+        tenant_id: tenantId,
+        session_history: sessionHistory,
+        stream,
+      }),
+    });
+
+    return response.body; // Return ReadableStream
+  }
+}
+```
+
+---
+
