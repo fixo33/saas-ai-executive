@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "curl -X POST -H \"Content-Type: application/json\" -d \"{\\\"tarea\\\": \\\"Tarea finalizada - Proyecto AI Executive\\\", \\\"fecha\\\": \\\"$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')\\\"}\" \"https://n8n2.devaw.xyz/webhook/95d77773-4b45-4c69-8917-902544ccb5ee\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}
