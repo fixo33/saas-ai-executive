@@ -11,7 +11,7 @@
 - Proporcionar respuestas estratégicas estructuradas con citas verificables a los documentos fuente, generando confianza en las recomendaciones de la IA.
 - Validar el encaje producto-mercado con 3-5 PYMEs piloto españolas logrando una satisfacción del 60% o más indicando que las recomendaciones son "útiles" o "muy útiles".
 - Establecer una base técnica escalable que permita la futura expansión hacia una arquitectura multi-agente.
-- Lanzar el MVP en 4 semanas para validar rápidamente las hipótesis de mercado y recopilar feedback de usuarios.
+- Lanzar el MVP en 5-6 semanas para validar rápidamente las hipótesis de mercado y recopilar feedback de usuarios con un producto completo y robusto.
 
 ### Contexto General
 
@@ -54,6 +54,15 @@ Este PRD define una plataforma SaaS de Asistente Ejecutivo de IA que cubre esta 
 - FR20: El sistema deberá mostrar una landing page profesional con propuesta de valor clara en español e inglés.
 - FR21: El sistema deberá incluir un video demo o capturas de pantalla en la landing page.
 - FR22: El sistema deberá proporcionar un llamado a la acción claro para el registro de usuarios en la landing page.
+- FR23: El sistema deberá rastrear el número de documentos subidos por tenant y compararlo con el límite del plan
+- FR24: El sistema deberá rastrear el número de mensajes de chat enviados (total para trial, mensual para premium) por tenant
+- FR25: El sistema deberá bloquear la subida de documentos cuando se alcance el límite máximo del plan (15 trial, 100 premium)
+- FR26: El sistema deberá bloquear el envío de mensajes de chat cuando se alcance el límite del plan (50 trial, 1000/mes premium)
+- FR27: El sistema deberá incrementar contadores de uso automáticamente al subir documentos o enviar mensajes
+- FR28: El sistema deberá ejecutar un reset mensual automático de contadores de mensajes para usuarios premium cada día 1 del mes
+- FR29: El sistema deberá mostrar un dashboard de uso en la interfaz con documentos usados, mensajes restantes y fecha de reset
+- FR30: El sistema deberá mostrar advertencias proactivas al alcanzar el 80% de cualquier límite de uso
+- FR31: El sistema deberá asignar límites de trial (15 docs, 50 msgs) automáticamente al crear nuevos usuarios con subscription_status='trial'
 
 ### Non Functional
 
@@ -73,6 +82,87 @@ Este PRD define una plataforma SaaS de Asistente Ejecutivo de IA que cubre esta 
 - NFR14: El sistema deberá lograr una precisión de recuperación RAG superior al 70% (fragmentos relevantes en el top 5 de resultados).
 - NFR15: El sistema deberá mantener los costes de hosting por debajo de $100/mes durante la fase MVP.
 - NFR16: El sistema deberá utilizar únicamente servicios AWS en free-tier siempre que sea posible.
+
+---
+
+## Límites de Uso y Planes de Suscripción
+
+### Modelo de Limitación MVP
+
+**TRIAL (7 días - asignado automáticamente al registro):**
+- **Documentos:** 15 documentos máximo
+- **Mensajes:** 50 mensajes de chat totales (no renovables)
+- **Features:** Acceso completo a todas las funcionalidades
+- **Duración:** 7 días desde el registro
+- **Renovación:** No renovable (trial único por tenant)
+
+**POST-TRIAL (estado inactivo):**
+- Acceso al chat bloqueado hasta activación manual por administrador
+- Documentos subidos se mantienen pero no se pueden procesar nuevos
+- Usuario ve mensaje: "Trial finalizado. Contacta con nosotros para activar Premium"
+- **Opción futura (Fase 2):** Plan Free con límites reducidos (5 docs, 20 msgs/mes)
+
+**PREMIUM (activación manual en MVP):**
+- **Documentos:** 100 documentos máximo
+- **Mensajes:** 1,000 mensajes por mes (reset automático cada 1 del mes)
+- **Features:** Acceso completo a todas las funcionalidades
+- **Soporte:** Soporte prioritario (futuro)
+- **Sin límite de duración**
+
+**ENTERPRISE (futuro - fuera de MVP):**
+- Documentos ilimitados
+- Mensajes ilimitados
+- Features avanzadas (multi-agente, integraciones)
+- SLA garantizado
+
+### Tracking y Enforcement
+
+**Métricas rastreadas por tenant:**
+- `documents_count`: Contador actual de documentos subidos
+- `messages_this_month`: Contador de mensajes del mes actual
+- `messages_total`: Contador histórico total (para trial)
+- `usage_reset_date`: Fecha del próximo reset mensual
+
+**Puntos de enforcement:**
+- Upload de documentos: Verificar `documents_count < max_documents`
+- Envío de mensaje chat: Verificar `messages_this_month < max_messages_per_month` (Premium) o `messages_total < 50` (Trial)
+- Procesamiento de documentos: Bloquear si subscription_status = 'inactive'
+
+**Comportamiento al alcanzar límites:**
+- Error 403 Forbidden con mensaje específico del límite alcanzado
+- UI muestra dashboard de uso con progreso visual
+- Sugerencia clara de upgrade o contacto con admin
+
+**Reset automático:**
+- Cron job ejecuta cada 1 del mes a las 00:00 UTC
+- Reset de `messages_this_month = 0` para todos los tenants Premium activos
+- Trial no tiene reset (límite total absoluto)
+
+### Visualización de Uso en UI
+
+**Dashboard de uso (visible en `/profile` o `/usage`):**
+```
+📊 Mi Plan: Premium
+📄 Documentos: 23 / 100 usados (23%)
+💬 Mensajes este mes: 156 / 1,000 restantes (15.6%)
+📅 Reset mensual: en 12 días (1 de noviembre)
+
+[Barra de progreso visual para cada métrica]
+```
+
+**Para usuarios en Trial:**
+```
+🎁 Plan Trial
+📄 Documentos: 8 / 15 usados
+💬 Mensajes: 34 / 50 restantes
+⏰ Trial expira en: 4 días
+
+[Botón: Contactar para Premium]
+```
+
+**Advertencias proactivas:**
+- Al 80% del límite: Banner amarillo "Te quedan X documentos/mensajes"
+- Al 100%: Modal bloqueante con CTA para upgrade/contacto
 
 ---
 
@@ -119,7 +209,7 @@ El MVP prioriza navegadores web de escritorio y tablet (diseño responsivo), con
 
 El proyecto utiliza una estructura monorepo con paquetes separados para el frontend web (`/apps/web`), backend API (`/apps/api`), worker de IA en Python (`/apps/ai-worker`) y tipos/utilidades compartidas (`/packages/shared`). Esto permite compartir código, versionado unificado y despliegue coordinado, manteniendo límites claros entre servicios.
 
-**Racional:** El monorepo se ajusta al plazo de 4 semanas del MVP al reducir la sobrecarga de gestionar múltiples repositorios, permite compartir tipos TypeScript entre Next.js y NestJS, y simplifica el contexto de Claude Code al trabajar entre servicios. La estructura facilita la futura extracción de servicios si es necesario, manteniendo la configuración inicial sencilla.
+**Racional:** El monorepo se ajusta al plazo de 5-6 semanas del MVP al reducir la sobrecarga de gestionar múltiples repositorios, permite compartir tipos TypeScript entre Next.js y NestJS, y simplifica el contexto de Claude Code al trabajar entre servicios. La estructura facilita la futura extracción de servicios si es necesario, manteniendo la configuración inicial sencilla.
 
 ### Arquitectura de Servicios
 
@@ -140,7 +230,7 @@ El proyecto utiliza una estructura monorepo con paquetes separados para el front
 - **Testing Manual:** Esencial para validar la UX—interfaz de chat, visualización de citas, comportamiento multilingüe, enforcement de suscripciones.
 - **Herramientas de Test:** Jest para TypeScript (NestJS, Next.js), pytest para Python, scripts manuales para calidad RAG.
 
-**Racional:** El plazo de 4 semanas exige un enfoque pragmático. Los tests automatizados cubren rutas críticas (seguridad, aislamiento de datos, flujo RAG), mientras que el testing manual valida la UX y la calidad de IA donde automatizar es costoso. El testing E2E de navegador (Playwright/Cypress) se pospone a Fase 2—QA manual es más rápido para iterar el MVP.
+**Racional:** El plazo de 5-6 semanas permite un enfoque equilibrado entre velocidad y calidad. Los tests automatizados cubren rutas críticas (seguridad, aislamiento de datos, flujo RAG), mientras que el testing manual valida la UX y la calidad de IA donde automatizar es costoso. El testing E2E de navegador (Playwright/Cypress) se pospone a Fase 2—QA manual es más rápido para iterar el MVP.
 
 ### Supuestos Técnicos y Peticiones Adicionales
 
@@ -163,25 +253,27 @@ El proyecto utiliza una estructura monorepo con paquetes separados para el front
 
 ## Epic List
 
-### Epic 1: Infraestructura Base y Autenticación
+### Epic 1: Infraestructura Base y Autenticación (9 stories)
 
-**Objetivo:** Establecer la configuración inicial del proyecto, la estructura del repositorio, el sistema de autenticación y la gestión básica de usuarios para habilitar acceso seguro multi-tenant para todas las funcionalidades posteriores.
+**Objetivo:** Establecer la configuración inicial del proyecto, la estructura del repositorio, el sistema de autenticación y la gestión básica de usuarios para habilitar acceso seguro multi-tenant para todas las funcionalidades posteriores. Incluye configuración de environment variables/secrets y testing exhaustivo de aislamiento de tenants.
 
-### Epic 2: Pipeline de Subida y Procesamiento de Documentos
+### Epic 2: Pipeline de Subida y Procesamiento de Documentos (9 stories)
 
-**Objetivo:** Permitir a los usuarios subir documentos empresariales (PDF, XLSX, DOCX), procesarlos en embeddings mediante el worker de IA en Python y almacenarlos de forma segura en PostgreSQL con pgvector, manteniendo un aislamiento estricto por tenant.
+**Objetivo:** Permitir a los usuarios subir documentos empresariales (PDF, XLSX, DOCX), procesarlos en embeddings mediante el worker de IA en Python y almacenarlos de forma segura en PostgreSQL con pgvector, manteniendo un aislamiento estricto por tenant. Incluye capacidad de eliminación de documentos para gestionar límites de uso.
 
-### Epic 3: Interfaz de Chat Estratégico Potenciada por RAG
+**Simplificación del MVP:** Todos los documentos subidos se incluyen automáticamente en el scope de recuperación RAG. Las funcionalidades de organización de documentos (tags, categorías, colecciones, recuperación selectiva) se posponen a la Fase 2 Post-MVP. El schema incluye campo `metadata: JSONB` para facilitar estas mejoras futuras sin migraciones complejas.
 
-**Objetivo:** Entregar la experiencia central de chat estratégico donde los usuarios formulan preguntas de negocio y reciben respuestas estructuradas de IA (Opciones + Recomendación + Plan de Acción) fundamentadas en sus documentos subidos y con citas verificables.
+### Epic 3: Interfaz de Chat Estratégico Potenciada por RAG (10 stories)
 
-### Epic 4: Soporte Multilenguaje y Landing Page
+**Objetivo:** Entregar la experiencia central de chat estratégico donde los usuarios formulan preguntas de negocio y reciben respuestas estructuradas de IA (Opciones + Recomendación + Plan de Acción) fundamentadas en sus documentos subidos y con citas verificables. Incluye gestión de múltiples sesiones de chat (tipo ChatGPT) y manejo robusto de errores/fallbacks.
 
-**Objetivo:** Implementar soporte de idioma español/inglés en toda la aplicación y crear una landing page profesional que comunique la propuesta de valor y fomente el registro de usuarios.
+### Epic 4: Soporte Multilenguaje y Landing Page (9 stories)
 
-### Epic 5: Gestión de Suscripciones y Control de Acceso
+**Objetivo:** Implementar soporte de idioma español/inglés en toda la aplicación y crear una landing page profesional que comunique la propuesta de valor y fomente el registro de usuarios. Incluye formulario de contacto para solicitudes de upgrade y soporte.
 
-**Objetivo:** Implementar un sistema manual de gestión de suscripciones con controles de administrador para activar/desactivar cuentas de usuario y aplicar restricciones de acceso al chat según el estado de la suscripción.
+### Epic 5: Gestión de Suscripciones y Control de Acceso (12 stories)
+
+**Objetivo:** Implementar un sistema manual de gestión de suscripciones con controles de administrador para activar/desactivar cuentas de usuario, aplicar restricciones de acceso al chat según el estado de la suscripción, y establecer límites de uso (documentos y mensajes) con tracking automático y enforcement por plan (Trial: 15 docs/50 msgs, Premium: 100 docs/1000 msgs/mes).
 
 ---
 
@@ -216,7 +308,7 @@ so that we can store user data, documents, and embeddings with tenant isolation.
 
 1. PostgreSQL 15+ is running locally via Docker Compose with pgvector extension installed
 2. Prisma schema is defined for NestJS with models: User (id, email, password_hash, name, tenant_id, created_at), Tenant (id, company_name, created_at), Session (id, user_id, token, expires_at)
-3. SQLAlchemy models are defined for Python with: Document (id, tenant_id, filename, file_type, upload_date, processing_status), DocumentChunk (id, document_id, tenant_id, content, embedding vector(3072), metadata)
+3. SQLAlchemy models are defined for Python with: Document (id, tenant_id, filename, file_type, upload_date, processing_status, metadata jsonb), DocumentChunk (id, document_id, tenant_id, content, embedding vector(3072), metadata)
 4. Database migration is successfully applied using `prisma migrate dev`
 5. All tables include `tenant_id` foreign key constraint for multi-tenant isolation
 6. Vector index is created on DocumentChunk.embedding column for efficient similarity search
@@ -308,6 +400,48 @@ so that I can keep my account details current.
 7. JWT token from localStorage/cookie is included in API request headers
 8. Successful profile update shows success message, failed update shows error
 9. Manual testing: authenticated user can view profile, update name, see changes reflected
+
+### Story 1.8: Configure Environment Variables and Secrets Management
+
+As a developer,
+I want to properly configure environment variables and secrets across all services,
+so that sensitive data is secure and deployment configuration is manageable.
+
+#### Acceptance Criteria
+
+1. `.env.example` files exist in each service directory (`/apps/web`, `/apps/api`, `/apps/ai-worker`) with all required variables documented
+2. Actual `.env` files are git-ignored and never committed to repository
+3. Environment variables include: `DATABASE_URL`, `JWT_SECRET`, `OPENAI_API_KEY`, `AI_WORKER_URL`, `NEXT_PUBLIC_API_URL`
+4. JWT_SECRET is generated as cryptographically secure random string (minimum 32 characters)
+5. Documentation explains how to set up environment variables for local development
+6. NestJS uses `@nestjs/config` package to load and validate environment variables at startup
+7. Next.js uses `NEXT_PUBLIC_` prefix for client-side environment variables
+8. Python service loads variables from `.env` using `python-dotenv` or similar
+9. Missing required environment variables cause application startup to fail with clear error message listing missing vars
+10. Production deployment guide documents environment variable setup (without exposing actual values)
+11. README includes security warning: "Never commit .env files or API keys to version control"
+12. Manual test: run each service without .env file → verify fails with helpful error; add .env → verify starts successfully
+
+### Story 1.9: Implement Tenant Isolation Security Testing
+
+As a security-conscious developer,
+I want comprehensive tests to verify tenant data isolation,
+so that we ensure no data leaks between different companies.
+
+#### Acceptance Criteria
+
+1. Test suite includes dedicated "Tenant Isolation" test file with security-focused tests
+2. Test: Create 2 tenants (A, B), upload documents to A, verify B cannot access A's documents via API
+3. Test: Create users in tenant A and B, verify user A cannot access tenant B's chat sessions
+4. Test: Attempt to access another tenant's data by manipulating JWT tenant_id → verify fails with 403
+5. Test: Verify all database queries include tenant_id filter (check ORM query logs)
+6. Test: Upload document with tenant A JWT, attempt DELETE with tenant B JWT → verify 403 Forbidden
+7. Test: Create chat session with tenant A, attempt to send message with tenant B JWT → verify 403
+8. Test: Semantic search queries from tenant A only return chunks from tenant A's documents
+9. Test: Admin endpoints cannot be accessed without admin authorization (regular user JWT fails)
+10. All isolation tests run as part of CI/CD pipeline (fail build if security breach detected)
+11. Integration test: Full multi-tenant flow - 2 tenants register → upload docs → chat → verify complete isolation
+12. Security test report generated documenting all isolation scenarios tested and results
 
 ---
 
@@ -452,11 +586,32 @@ so that I know which documents are ready for AI queries.
 7. Empty state shows helpful message: "No documents uploaded yet. Upload your first document to get started."
 8. Manual test: user sees their uploaded documents, cannot see documents from other tenants, status updates in real-time
 
+### Story 2.9: Implement Document Deletion with Usage Counter Decrement
+
+As a user,
+I want to delete documents I no longer need,
+so that I can free up space in my document limit and manage my uploaded files.
+
+#### Acceptance Criteria
+
+1. Each document in `/documents` list has a "Delete" icon/button (trash icon using shadcn/ui)
+2. Clicking delete shows confirmation modal: "Delete {filename}? This cannot be undone. All associated data will be removed."
+3. DELETE `/api/documents/:documentId` endpoint verifies document belongs to authenticated user's tenant
+4. Endpoint returns 403 Forbidden if document belongs to different tenant
+5. Document deletion cascades: removes Document record, all associated DocumentChunk records, and physical file from storage
+6. TenantUsage.documents_count is decremented by 1 after successful deletion (atomic transaction)
+7. If user is at document limit (15 trial, 100 premium), deletion allows them to upload new documents
+8. Deletion removes all embeddings and chunks from pgvector to free vector storage
+9. API returns 200 OK with message: "Document deleted successfully"
+10. Frontend removes document from list immediately after successful deletion (optimistic UI update)
+11. Integration test: upload document → delete it → verify database records removed → verify usage counter decremented
+12. Manual test: reach document limit → delete one document → verify can upload new document
+
 ---
 
 ## Epic 3: RAG-Powered Strategic Chat Interface
 
-**Goal:** Deliver the core strategic chat experience using AI SDK Elements for optimized UI patterns. Users ask business questions in a conversational interface, the system retrieves relevant document chunks via semantic search, and GPT-5 generates structured responses (Options + Recommendation + Action Plan) with verifiable citations. Responses stream in real-time, and chat history is persisted with tenant isolation.
+**Goal:** Deliver the core strategic chat experience using AI SDK Elements for optimized UI patterns. Users can create and manage multiple chat sessions (similar to ChatGPT conversations), ask business questions in a conversational interface, and the system retrieves relevant document chunks via semantic search. GPT-5 generates structured responses (Options + Recommendation + Action Plan) with verifiable citations. Responses stream in real-time, and chat history is persisted with tenant isolation across multiple conversations.
 
 ### Story 3.1: Build Chat Interface UI with AI SDK Elements
 
@@ -484,8 +639,8 @@ so that conversation history is saved and secure.
 
 #### Acceptance Criteria
 
-1. Database schema includes ChatSession (id, tenant_id, user_id, created_at) and ChatMessage (id, session_id, role, content, created_at, citations jsonb)
-2. POST `/api/chat/sessions` endpoint creates new chat session for authenticated user with tenant_id
+1. Database schema includes ChatSession (id, tenant_id, user_id, title, created_at, updated_at) and ChatMessage (id, session_id, role, content, created_at, citations jsonb)
+2. POST `/api/chat/sessions` endpoint creates new chat session for authenticated user with tenant_id and auto-generated title "New Conversation"
 3. POST `/api/chat/messages` endpoint accepts session_id, role ('user' or 'assistant'), content, optional citations array
 4. Message creation validates session belongs to authenticated user's tenant (tenant_id match)
 5. GET `/api/chat/sessions/:id/messages` returns all messages for session, filtered by tenant_id for security
@@ -494,7 +649,28 @@ so that conversation history is saved and secure.
 8. API returns 403 Forbidden if user attempts to access another tenant's chat session
 9. Integration test: create session → add user message → add assistant message → retrieve messages successfully
 
-### Story 3.3: Implement Semantic Search for Document Retrieval
+### Story 3.3: Build Multiple Chat Sessions Management (ChatGPT-style)
+
+As a user,
+I want to create, view, and manage multiple chat conversations,
+so that I can organize different strategic discussions separately (similar to ChatGPT).
+
+#### Acceptance Criteria
+
+1. Chat UI includes sidebar with list of all user's chat sessions (similar to ChatGPT left panel)
+2. GET `/api/chat/sessions` endpoint returns all sessions for authenticated user's tenant, ordered by updated_at desc (most recent first)
+3. Each session in list displays: title (auto-generated or custom), last message preview (truncated to 50 chars), updated timestamp
+4. "New Chat" button creates new session via POST `/api/chat/sessions` and navigates to it
+5. Clicking session in list loads that conversation (GET `/api/chat/sessions/:id/messages`)
+6. Active session is visually highlighted in sidebar
+7. Each session has "Delete" icon/button that calls DELETE `/api/chat/sessions/:id` (with confirmation modal)
+8. Each session has "Rename" option that calls PATCH `/api/chat/sessions/:id` with new title
+9. Auto-generated title updates to first user message (first 50 chars) when first message is sent
+10. Empty state when no sessions: "Start a new conversation" with prominent New Chat button
+11. Session list is responsive: collapses to hamburger menu on mobile, full sidebar on desktop
+12. Manual test: create 3 sessions, rename one, delete one, switch between them → all data persists correctly
+
+### Story 3.4: Implement Semantic Search for Document Retrieval
 
 As the Python AI worker,
 I want to perform semantic search on document embeddings,
@@ -511,7 +687,7 @@ so that relevant chunks are retrieved for user queries.
 7. Empty results return empty array (not error) if no documents exist for tenant
 8. Integration test: upload document with known content → query for that content → verify chunk is retrieved in top results
 
-### Story 3.4: Build Prompt Template for Structured Strategic Responses
+### Story 3.5: Build Prompt Template for Structured Strategic Responses
 
 As the Python AI worker,
 I want to use a prompt template that generates structured strategic responses,
@@ -528,7 +704,7 @@ so that AI outputs follow consistent format with options, recommendation, and ac
 7. Unit test: template renders correctly with sample context, query, and language inputs
 8. Manual validation: test prompt with GPT-5 generates responses in expected three-section structure
 
-### Story 3.5: Implement LLM Response Generation with Citations
+### Story 3.6: Implement LLM Response Generation with Citations
 
 As the Python AI worker,
 I want to generate strategic AI responses using GPT-5 with citations to source documents,
@@ -546,7 +722,7 @@ so that recommendations are grounded and verifiable.
 8. Response and citations are saved to database via ChatMessage record
 9. Integration test: send query → retrieve chunks → generate response → verify response structure and citations present
 
-### Story 3.6: Implement Streaming Responses with AI SDK
+### Story 3.7: Implement Streaming Responses with AI SDK
 
 As a user,
 I want to see AI responses stream in real-time as they're generated,
@@ -564,7 +740,7 @@ so that I get immediate feedback and engagement during chat.
 8. Error during streaming displays error message in chat UI and stops stream
 9. Manual test: send chat message → see response appear word-by-word in real-time → verify complete message saved with citations
 
-### Story 3.7: Display Citations with Clickable Document References
+### Story 3.8: Display Citations with Clickable Document References
 
 As a user,
 I want to see citations displayed with each AI response and click them to view source documents,
@@ -581,7 +757,7 @@ so that I can verify the reasoning behind recommendations.
 7. Multiple citations are displayed as a list below the message, not inline (for clarity)
 8. Manual test: AI response includes citations → citations display correctly → clicking citation opens document viewer with correct content
 
-### Story 3.8: Integrate Frontend Chat with Backend Streaming API
+### Story 3.9: Integrate Frontend Chat with Backend Streaming API
 
 As the system,
 I want the frontend chat to communicate with backend streaming API seamlessly,
@@ -599,6 +775,28 @@ so that users have a smooth conversational experience.
 8. Error handling displays user-friendly message if API fails or streaming is interrupted
 9. Integration test: full flow from user input → API call → streaming response → message persistence → UI update
 10. Manual test: user sends message, sees streaming response, refreshes page, sees conversation history intact
+
+### Story 3.10: Implement Error Handling and Fallback Mechanisms
+
+As the system,
+I want to handle errors gracefully when external services fail,
+so that users receive clear feedback and the application remains stable.
+
+#### Acceptance Criteria
+
+1. OpenAI API errors (rate limits, timeouts, authentication failures) are caught and logged with error details
+2. When OpenAI fails, user receives error message: "AI service temporarily unavailable. Please try again in a moment."
+3. Python AI worker connection failures trigger retry logic (3 attempts with exponential backoff: 1s, 2s, 4s)
+4. If Python worker is unreachable after retries, NestJS returns 503 Service Unavailable with message: "Document processing service unavailable"
+5. Streaming interruptions (network errors, connection drops) display: "Connection lost. Please refresh and try again."
+6. Document processing failures (corrupted files, unsupported formats) set status='failed' with error message stored in database
+7. Failed document uploads show user-friendly error: "File processing failed: {reason}. Please try a different file."
+8. All external API calls have timeout configured (OpenAI: 30s, Python worker: 60s for processing, 15s for queries)
+9. Error responses include correlation ID for debugging: {error: "...", correlation_id: "uuid"}
+10. Frontend displays errors in toast notifications or modals (using shadcn/ui Alert/Toast components)
+11. Critical errors are sent to Sentry for monitoring (if configured)
+12. Integration test: simulate OpenAI API failure → verify retry logic → verify user sees error message
+13. Manual test: disconnect Python worker → attempt chat → verify graceful error message displayed
 
 ---
 
@@ -744,11 +942,32 @@ so that I can read it in my preferred language.
 7. All CTAs, buttons, and links are translated consistently
 8. Manual test: visit `/es` → content is in Spanish; visit `/en` → content is in English; language selector works correctly
 
+### Story 4.9: Build Contact/Support Form for Upgrade Requests
+
+As a user,
+I want to contact the team to request premium activation or get support,
+so that I can upgrade my account or get help when needed.
+
+#### Acceptance Criteria
+
+1. `/contact` page displays contact form with fields: name (pre-filled if authenticated), email (pre-filled), subject dropdown, message textarea
+2. Subject dropdown options include: "Upgrade to Premium", "Technical Support", "General Inquiry", "Trial Extension Request"
+3. Form uses shadcn/ui components (Input, Select, Textarea, Button) with proper validation
+4. POST `/api/contact` endpoint receives form data and sends email to support address (configured via `SUPPORT_EMAIL` env var)
+5. Email sent using SendGrid or AWS SES with template including: user details, subject, message, tenant_id if authenticated
+6. Email subject line: "[Asistente IA] {subject} - {user_email}"
+7. Form submission shows success message: "Message sent! We'll respond within 24 hours." (translated in both languages)
+8. Failed email sends show error: "Failed to send message. Please email us directly at: support@example.com"
+9. Contact form is accessible from: trial expiry modal, limit reached modals, landing page footer, main navigation
+10. Unauthenticated users can also use contact form (all fields required)
+11. Rate limiting: max 3 contact form submissions per email per hour (prevent spam)
+12. Manual test: submit contact form → verify email received → verify success message displayed
+
 ---
 
 ## Epic 5: Subscription Management & Access Control
 
-**Goal:** Implement a manual subscription management system where administrators can activate or deactivate user accounts via API endpoints. Enforce subscription-based access control: users with inactive subscriptions cannot access the chat interface. This MVP approach avoids payment gateway integration complexity while enabling controlled pilot user onboarding and revenue validation.
+**Goal:** Implement a manual subscription management system where administrators can activate or deactivate user accounts via API endpoints. Enforce subscription-based access control: users with inactive subscriptions cannot access the chat interface. Implement usage limits tracking and enforcement for documents (Trial: 15 max, Premium: 100 max) and messages (Trial: 50 total, Premium: 1000/month with auto-reset). Display usage dashboards with proactive warnings at 80% limits. This MVP approach avoids payment gateway integration complexity while enabling controlled pilot user onboarding, cost control, and revenue validation.
 
 ### Story 5.1: Add Subscription Status Field to User Model
 
@@ -855,6 +1074,110 @@ so that I can onboard pilot users and manage accounts during MVP phase.
 7. Document notes security: admin endpoints must be protected, API keys should not be committed to Git
 8. Manual test: follow documentation to activate a test user → verify process works as documented
 
+### Story 5.7: Create Usage Tracking Tables and Schema
+
+As a developer,
+I want to create database tables to track document and message usage per tenant,
+so that we can enforce usage limits based on subscription plans.
+
+#### Acceptance Criteria
+
+1. Prisma schema includes `TenantLimits` model with fields: tenant_id, max_documents, max_messages_per_month, plan_type
+2. Prisma schema includes `TenantUsage` model with fields: tenant_id, documents_count, messages_this_month, messages_total, usage_reset_date
+3. Database migration creates both tables with proper foreign key constraints to Tenant table
+4. Default limits are set on user registration: Trial gets max_documents=15, max_messages_per_month=50 (stored as messages_total for trial)
+5. Premium activation sets max_documents=100, max_messages_per_month=1000
+6. TenantUsage initializes with all counters at 0 on tenant creation
+7. usage_reset_date is set to first day of next month for premium users
+8. Manual test: new trial user registration creates TenantLimits and TenantUsage records with correct defaults
+
+### Story 5.8: Implement Usage Counters with Automatic Increment
+
+As the system,
+I want to automatically increment usage counters when documents are uploaded or messages are sent,
+so that current usage is always accurately tracked.
+
+#### Acceptance Criteria
+
+1. Document upload success triggers increment of TenantUsage.documents_count by 1
+2. Chat message send (user role) triggers increment of TenantUsage.messages_this_month by 1 (premium) or messages_total by 1 (trial)
+3. Counter increments are atomic (database transaction) to prevent race conditions
+4. Failed uploads or messages do not increment counters
+5. GET `/api/usage` endpoint returns current usage: {documents_count, messages_this_month, messages_total, limits: {max_documents, max_messages_per_month}}
+6. Integration test: upload document → verify documents_count incremented; send message → verify message counter incremented
+7. Manual test: perform uploads and messages → check database counters update correctly
+
+### Story 5.9: Enforce Document Upload Limits
+
+As the system,
+I want to block document uploads when the tenant reaches their document limit,
+so that users stay within their plan restrictions.
+
+#### Acceptance Criteria
+
+1. Before processing upload, POST `/api/documents/upload` checks if TenantUsage.documents_count >= TenantLimits.max_documents
+2. If limit reached, endpoint returns 403 Forbidden with message: "Document limit reached. You have {count}/{max} documents. Upgrade to continue."
+3. Check happens before file is stored on filesystem (prevent wasted storage)
+4. Error response includes upgrade CTA: {error: "...", upgrade_url: "/contact" or "/upgrade"}
+5. Frontend displays user-friendly error modal with upgrade prompt when 403 received
+6. Trial users see: "Trial limit: 15 documents. Contact us for Premium (100 documents)"
+7. Premium users see: "Premium limit: 100 documents. Contact us for Enterprise (unlimited)"
+8. Integration test: upload documents until limit → next upload returns 403
+9. Manual test: reach document limit → verify upload blocked with clear message
+
+### Story 5.10: Enforce Chat Message Limits
+
+As the system,
+I want to block chat messages when the tenant reaches their message limit,
+so that users stay within their plan restrictions.
+
+#### Acceptance Criteria
+
+1. Before processing message, POST `/api/chat/stream` checks usage against limits
+2. Trial users: check if messages_total >= 50, return 403 if exceeded
+3. Premium users: check if messages_this_month >= 1000, return 403 if exceeded
+4. Error response 403 includes: "Message limit reached. Trial: {count}/50 messages used. Contact us for Premium (1,000/month)."
+5. Premium error: "Monthly limit reached: {count}/1,000 messages. Resets on {reset_date}."
+6. Frontend displays modal with upgrade CTA or reset date information
+7. User can still view chat history but cannot send new messages when limit reached
+8. Integration test: send messages until limit → next message returns 403
+9. Manual test: reach message limit → verify sending blocked, clear error displayed
+
+### Story 5.11: Implement Monthly Usage Reset for Premium Users
+
+As the system,
+I want to automatically reset monthly message counters for premium users each month,
+so that their usage limits renew without manual intervention.
+
+#### Acceptance Criteria
+
+1. Cron job runs every day at 00:00 UTC checking if current date is 1st of month
+2. Job resets messages_this_month = 0 for all tenants with subscription_status = 'active' (premium)
+3. Job updates usage_reset_date to first day of next month
+4. Trial users are NOT affected by monthly reset (messages_total never resets)
+5. Reset is logged: tenant_id, previous_count, reset_timestamp
+6. Manual reset endpoint POST `/api/admin/tenants/:tenantId/reset-usage` for admin override
+7. Integration test: set date to end of month → run cron → verify premium counters reset, trial unchanged
+8. Manual test: trigger cron job manually → verify premium message counters reset to 0
+
+### Story 5.12: Build Usage Dashboard UI with Proactive Warnings
+
+As a user,
+I want to see my current usage and limits in a dashboard,
+so that I can monitor my consumption and know when to upgrade.
+
+#### Acceptance Criteria
+
+1. `/profile` or `/usage` page displays usage dashboard with visual progress bars
+2. Dashboard shows: Documents used (X/Y), Messages used (X/Y for premium, X/50 total for trial)
+3. Progress bars use shadcn/ui Progress component with color coding: green (<80%), yellow (80-99%), red (100%)
+4. Trial users see expiration countdown and total message count
+5. Premium users see monthly reset date: "Resets in X days (Nov 1)"
+6. At 80% of any limit, banner warning displays: "⚠️ You've used 80% of your {documents/messages}. {X} remaining."
+7. At 100% limit, modal displays with upgrade CTA: "Limit Reached" with contact/upgrade button
+8. Dashboard updates in real-time after uploads or messages (refetch usage data)
+9. Manual test: upload documents to 80% → see yellow warning; reach 100% → see blocking modal
+
 ---
 
 ## Checklist Results Report
@@ -890,7 +1213,28 @@ Use this PRD as the requirements source and refer to the project brief (`docs/br
 
 ---
 
-**Document Version:** 1.0
+## Document Information
+
+**Version:** 1.0
 **Created:** 2025-10-02
 **Author:** John (PM Agent)
-**Status:** Draft for Review
+**Status:** Approved for Development
+
+**MVP Scope:**
+- **Timeline:** 5-6 semanas (realista con buffer de calidad)
+- **Total Stories:** 49 user stories distribuidas en 5 epics
+- **Epic 1:** 9 stories (Foundation & Auth)
+- **Epic 2:** 9 stories (Document Upload & Processing)
+- **Epic 3:** 10 stories (RAG Chat Interface)
+- **Epic 4:** 9 stories (i18n & Landing Page)
+- **Epic 5:** 12 stories (Subscriptions & Usage Limits)
+
+**Critical Features Included:**
+- ✅ Multi-tenant RAG con aislamiento estricto
+- ✅ Múltiples sesiones de chat (tipo ChatGPT)
+- ✅ Gestión de documentos con eliminación
+- ✅ Límites de uso híbridos (Trial/Premium)
+- ✅ Error handling robusto y fallbacks
+- ✅ Security testing exhaustivo
+- ✅ Contact/support form para conversión
+- ✅ Configuración segura de environment/secrets
