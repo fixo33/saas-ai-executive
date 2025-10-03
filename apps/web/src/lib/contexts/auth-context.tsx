@@ -1,0 +1,89 @@
+'use client';
+
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import * as authApi from '@/lib/api/auth';
+import type { UserResponse, RegisterRequest } from '@/lib/api/auth';
+
+interface AuthContextType {
+  user: UserResponse | null;
+  login: (email: string, password: string) => Promise<void>;
+  register: (data: RegisterRequest) => Promise<void>;
+  logout: () => void;
+  isAuthenticated: boolean;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<UserResponse | null>(null);
+
+  // Initialize user from localStorage on mount
+  useEffect(() => {
+    const token = localStorage.getItem('auth_token');
+    const storedUser = localStorage.getItem('user');
+
+    if (token && storedUser) {
+      try {
+        setUser(JSON.parse(storedUser));
+        // Ensure cookie is set if token exists
+        document.cookie = `auth_token=${token}; path=/; max-age=${7 * 24 * 60 * 60}`;
+      } catch (error) {
+        // Invalid stored user data, clear it
+        localStorage.removeItem('auth_token');
+        localStorage.removeItem('user');
+        document.cookie = 'auth_token=; path=/; max-age=0';
+      }
+    }
+  }, []);
+
+  const setAuthToken = (token: string) => {
+    // Store in localStorage for API calls
+    localStorage.setItem('auth_token', token);
+    // Store in cookie for middleware access
+    document.cookie = `auth_token=${token}; path=/; max-age=${7 * 24 * 60 * 60}`; // 7 days
+  };
+
+  const clearAuthToken = () => {
+    localStorage.removeItem('auth_token');
+    // Clear cookie
+    document.cookie = 'auth_token=; path=/; max-age=0';
+  };
+
+  const login = async (email: string, password: string) => {
+    const response = await authApi.login(email, password);
+    setAuthToken(response.access_token);
+    localStorage.setItem('user', JSON.stringify(response.user));
+    setUser(response.user);
+  };
+
+  const register = async (data: RegisterRequest) => {
+    const response = await authApi.register(data);
+    setAuthToken(response.access_token);
+    localStorage.setItem('user', JSON.stringify(response.user));
+    setUser(response.user);
+  };
+
+  const logout = () => {
+    clearAuthToken();
+    localStorage.removeItem('user');
+    setUser(null);
+  };
+
+  const value: AuthContextType = {
+    user,
+    login,
+    register,
+    logout,
+    isAuthenticated: !!user,
+  };
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}
