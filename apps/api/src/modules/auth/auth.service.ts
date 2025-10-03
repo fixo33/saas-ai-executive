@@ -24,6 +24,17 @@ export class AuthService {
     private jwtService: JwtService,
   ) {}
 
+  /**
+   * Sanitize user object by removing sensitive fields
+   * @param user - User object from database
+   * @returns User object without password_hash
+   */
+  private sanitizeUser(user: any): any {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { passwordHash: _, ...sanitizedUser } = user;
+    return sanitizedUser;
+  }
+
   async register(registerDto: RegisterDto): Promise<RegisterResponseDto> {
     const { email, password, name, company_name, language_preference } =
       registerDto;
@@ -102,11 +113,8 @@ export class AuthService {
       const access_token = this.jwtService.sign(payload);
 
       // Return sanitized user object (exclude passwordHash)
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { passwordHash: _, ...sanitizedUser } = result.user;
-
       return {
-        user: sanitizedUser,
+        user: this.sanitizeUser(result.user),
         access_token,
       };
     } catch (error) {
@@ -160,11 +168,8 @@ export class AuthService {
       });
 
       // Return sanitized user object (exclude passwordHash)
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { passwordHash: _, ...sanitizedUser } = user;
-
       return {
-        user: sanitizedUser,
+        user: this.sanitizeUser(user),
         access_token,
       };
     } catch (error) {

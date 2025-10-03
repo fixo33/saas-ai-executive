@@ -1,0 +1,112 @@
+# Quality Gate: Story 1.4 - User Login with JWT Token Generation
+# Powered by BMAD™ Core
+
+schema: 1
+story: "1.4"
+story_title: "Implement User Login with JWT Token Generation"
+gate: CONCERNS
+status_reason: "Functional implementation is complete and correct, but critical security concerns exist: no rate limiting exposes login endpoint to brute force attacks, and zero automated test coverage creates regression risk for critical auth flow."
+reviewer: "Quinn (Test Architect)"
+updated: "2025-10-03T00:00:00Z"
+
+# Gate decision based on high severity security issue (no rate limiting)
+waiver:
+  active: false
+
+# Critical and high-severity issues identified
+top_issues:
+  - id: "SEC-001"
+    severity: high
+    finding: "No rate limiting on /auth/login endpoint - vulnerable to credential stuffing and brute force attacks"
+    suggested_action: "Add @nestjs/throttler middleware with 5 attempts per minute limit"
+    suggested_owner: "dev"
+  - id: "TEST-001"
+    severity: high
+    finding: "Zero automated test coverage for critical authentication flow"
+    suggested_action: "Implement e2e tests in apps/api/test/auth.e2e-spec.ts following testing-strategy.md"
+    suggested_owner: "dev"
+  - id: "SEC-002"
+    severity: medium
+    finding: "No security audit logging for failed login attempts"
+    suggested_action: "Integrate logging service to track failed attempts for security monitoring"
+    suggested_owner: "dev"
+  - id: "SEC-003"
+    severity: medium
+    finding: "No account lockout mechanism after repeated failed attempts"
+    suggested_action: "Add lockout fields to User model and implement lockout logic"
+    suggested_owner: "dev"
+  - id: "PERF-001"
+    severity: medium
+    finding: "Session creation not wrapped in transaction - potential inconsistency if session creation fails after JWT issued"
+    suggested_action: "Wrap user lookup and session creation in Prisma transaction for atomicity"
+    suggested_owner: "dev"
+
+# Risk assessment summary
+risk_summary:
+  totals:
+    critical: 0
+    high: 2      # SEC-001 (no rate limiting), TEST-001 (no automated tests)
+    medium: 3    # SEC-002 (no audit logging), SEC-003 (no lockout), PERF-001 (no transaction)
+    low: 0
+  highest: high
+  recommendations:
+    must_fix:
+      - "Add rate limiting to login endpoint before production deployment"
+      - "Implement automated e2e tests to prevent auth flow regressions"
+    monitor:
+      - "Track failed login attempts for security incident detection"
+      - "Monitor session creation failures in production logs"
+
+# Quality score: 100 - (10 × 2 HIGH concerns) - (10 × 3 MEDIUM concerns) = 50
+quality_score: 50
+expires: "2025-10-17T00:00:00Z"  # 2 weeks from review
+
+# Evidence from review
+evidence:
+  tests_reviewed: 8      # 8 manual test scenarios
+  automated_tests: 0     # Zero automated tests
+  risks_identified: 5    # 5 issues logged in top_issues
+  trace:
+    ac_covered: [1, 2, 3, 4, 5, 6, 7, 8]  # All 8 ACs covered by manual tests
+    ac_gaps: []                            # No coverage gaps (manual tests cover all)
+    automated_gaps: [1, 2, 3, 4, 5, 6, 7, 8]  # All ACs lack automated coverage
+
+# Non-functional requirements validation
+nfr_validation:
+  security:
+    status: CONCERNS
+    notes: "Password verification and JWT signing are correct, but no rate limiting, account lockout, or audit logging. Vulnerable to brute force attacks."
+  performance:
+    status: PASS
+    notes: "Async bcrypt operations, single DB query for user lookup, proper indexes. Session creation adds ~100ms but acceptable for auth flow."
+  reliability:
+    status: PASS
+    notes: "Proper error handling with try-catch, UnauthorizedException correctly re-thrown, generic InternalServerErrorException for unexpected errors."
+  maintainability:
+    status: PASS
+    notes: "Clean code structure, refactored sanitizeUser() helper eliminates duplication. Follows NestJS conventions consistently."
+
+# Actionable recommendations
+recommendations:
+  immediate:  # Must address before production
+    - action: "Install and configure @nestjs/throttler with 5 attempts/minute on /auth/login"
+      refs: ["apps/api/src/modules/auth/auth.controller.ts:19-23"]
+    - action: "Create automated e2e test suite for auth flow (registration + login + token validation)"
+      refs: ["apps/api/test/auth.e2e-spec.ts"]
+    - action: "Add security audit logging for failed login attempts with timestamp, email, IP"
+      refs: ["apps/api/src/modules/auth/auth.service.ts:129-138"]
+  future:  # Technical debt - can be addressed in follow-up stories
+    - action: "Wrap session creation in Prisma transaction with user lookup for atomicity"
+      refs: ["apps/api/src/modules/auth/auth.service.ts:154-160"]
+    - action: "Implement session cleanup cron job to purge expired sessions (prevent DB bloat)"
+      refs: ["apps/api/prisma/schema.prisma:85-98"]
+    - action: "Add account lockout after N failed attempts (enhance User model with lockout fields)"
+      refs: ["apps/api/src/modules/auth/auth.service.ts:119-140"]
+    - action: "Replace console.error with production logging service (Winston/Pino)"
+      refs: ["apps/api/src/modules/auth/auth.service.ts:177"]
+
+# Review history (append-only audit trail)
+history:
+  - at: "2025-10-03T00:00:00Z"
+    gate: CONCERNS
+    note: "Initial review - functional implementation correct but critical security gaps (no rate limiting) and zero automated tests. Refactored sanitizeUser() helper to eliminate code duplication."
