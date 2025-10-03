@@ -29,7 +29,18 @@ export class AuthService {
    * @param user - User object from database
    * @returns User object without password_hash
    */
-  private sanitizeUser(user: any): any {
+  private sanitizeUser(user: {
+    id: string;
+    tenantId: string;
+    email: string;
+    passwordHash: string;
+    name: string;
+    subscriptionStatus: string;
+    subscriptionExpiresAt: Date | null;
+    languagePreference: string;
+    createdAt: Date;
+    updatedAt: Date;
+  }): Omit<typeof user, 'passwordHash'> {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { passwordHash: _, ...sanitizedUser } = user;
     return sanitizedUser;
@@ -135,6 +146,10 @@ export class AuthService {
 
       // Throw UnauthorizedException if user not found
       if (!user) {
+        // Security audit log: Failed login attempt - user not found
+        console.warn(
+          `[SECURITY] Failed login attempt for non-existent user: ${email} at ${new Date().toISOString()}`,
+        );
         throw new UnauthorizedException('Invalid credentials');
       }
 
@@ -143,8 +158,17 @@ export class AuthService {
 
       // Throw UnauthorizedException if password doesn't match
       if (!isPasswordValid) {
+        // Security audit log: Failed login attempt - incorrect password
+        console.warn(
+          `[SECURITY] Failed login attempt for user: ${email} (user_id: ${user.id}) - incorrect password at ${new Date().toISOString()}`,
+        );
         throw new UnauthorizedException('Invalid credentials');
       }
+
+      // Security audit log: Successful login
+      console.log(
+        `[SECURITY] Successful login for user: ${email} (user_id: ${user.id}) at ${new Date().toISOString()}`,
+      );
 
       // Generate JWT token with same payload structure as registration
       const payload: JwtPayload = {
@@ -155,16 +179,19 @@ export class AuthService {
 
       const access_token = this.jwtService.sign(payload);
 
-      // Create Session record with hashed token and expiration
+      // Create Session record in a transaction for atomicity
+      // This ensures session creation is atomic and can be rolled back if it fails
       const tokenHash = await bcrypt.hash(access_token, 10);
       const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
 
-      await this.prisma.session.create({
-        data: {
-          userId: user.id,
-          tokenHash,
-          expiresAt,
-        },
+      await this.prisma.$transaction(async (prisma) => {
+        await prisma.session.create({
+          data: {
+            userId: user.id,
+            tokenHash,
+            expiresAt,
+          },
+        });
       });
 
       // Return sanitized user object (exclude passwordHash)
