@@ -24,6 +24,8 @@ The tech stack has been carefully selected to balance rapid development velocity
 
 | Date | Version | Description | Author |
 |------|---------|-------------|--------|
+| 2025-10-03 | 1.2 | Added comprehensive best practices sections for Next.js 15.1+, NestJS 11.x, Prisma 5.x, and LangChain (verified with Context7 MCP) | Winston (Architect) |
+| 2025-10-03 | 1.1 | Updated tech stack versions: Next.js 15.1+, NestJS 11.x (verified with Context7 MCP) | Winston (Architect) |
 | 2025-10-02 | 1.0 | Initial architecture document creation from PRD and brief | Winston (Architect) |
 
 ---
@@ -183,14 +185,14 @@ This is the **DEFINITIVE** technology selection for the entire project. All deve
 | Category | Technology | Version | Purpose | Rationale |
 |----------|-----------|---------|---------|-----------|
 | **Frontend Language** | TypeScript | 5.3+ | Type-safe frontend development | Static typing prevents runtime errors, improves IDE support, enables shared types with backend |
-| **Frontend Framework** | Next.js | 15.0+ | React framework with SSR/SSG | App Router for modern patterns, built-in optimization, Vercel deployment synergy, streaming support for AI responses |
+| **Frontend Framework** | Next.js | 15.1+ | React framework with SSR/SSG | App Router for modern patterns, built-in optimization, Vercel deployment synergy, streaming support for AI responses |
 | **UI Component Library** | shadcn/ui | Latest | Headless component primitives | Radix UI foundation, full customization, copy-paste components eliminate dependency bloat, professional aesthetic |
 | **AI UI Components** | AI SDK Elements | Latest (@ai-sdk/react) | Pre-built chat UI patterns | Optimized for streaming LLM responses, citation display, markdown rendering, reduces custom chat UI development |
 | **State Management** | React Context + Zustand | Zustand 4.x | Client state management | Context for global auth state, Zustand for complex chat/document state, avoids Redux complexity for MVP |
 | **Styling** | Tailwind CSS | 3.4+ | Utility-first CSS framework | Included with Next.js and shadcn/ui, rapid styling, consistent design system, optimized for production |
 | **Internationalization** | next-intl | 3.x | Spanish/English i18n | Next.js App Router native support, type-safe translations, locale-based routing |
 | **Backend Language** | TypeScript | 5.3+ | Type-safe backend development | Consistency with frontend, shared types via monorepo, reduces context switching |
-| **Backend Framework** | NestJS | 10.x | Enterprise Node.js framework | Modular architecture, built-in DI, Passport integration, TypeScript-first, production-ready patterns |
+| **Backend Framework** | NestJS | 11.x | Enterprise Node.js framework | Modular architecture, built-in DI, Passport integration, TypeScript-first, production-ready patterns |
 | **API Style** | REST | - | HTTP API design | Simpler than GraphQL for MVP, well-understood patterns, easy debugging, clear caching semantics |
 | **ORM (TypeScript)** | Prisma | 5.x | Database access layer | Type-safe queries, migration management, excellent Next.js/NestJS integration, auto-generated types |
 | **AI/ML Language** | Python | 3.11+ | AI worker service | LangChain ecosystem requirement, best-in-class AI/ML libraries, OpenAI SDK native support |
@@ -3435,6 +3437,384 @@ async def test_rag_query_with_tenant_isolation(rag_pipeline, mock_db):
 | **Database Columns** | - | snake_case | `tenant_id`, `created_at` |
 | **Environment Variables** | UPPER_SNAKE_CASE | UPPER_SNAKE_CASE | `DATABASE_URL` |
 | **Constants** | UPPER_SNAKE_CASE | UPPER_SNAKE_CASE | `MAX_FILE_SIZE_MB` |
+
+---
+
+### Next.js 15.1+ Best Practices
+
+**Verified with Context7 - Official Next.js Repository v15.1.8**
+
+- **Server Components by Default:** Use Server Components for data fetching and static content. Only mark components as Client Components (`'use client'`) when they need interactivity, browser APIs, or React hooks.
+
+- **TypeScript Configuration:** Use `next.config.ts` (TypeScript) instead of `next.config.js` for type safety and autocompletion.
+
+```typescript
+// next.config.ts (recommended)
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
+  experimental: {
+    typedRoutes: true, // Enable type-safe navigation
+  },
+}
+
+export default nextConfig
+```
+
+- **Typed Routes:** Enable `experimental.typedRoutes: true` for compile-time route validation and autocomplete.
+
+- **Dynamic Rendering:** Use `connection()` from `next/server` to opt into dynamic rendering when reading runtime environment variables:
+
+```typescript
+import { connection } from 'next/server'
+
+export default async function Component() {
+  await connection()
+  // This ensures runtime evaluation
+  const value = process.env.MY_VALUE
+  // ...
+}
+```
+
+- **Loading UI and Streaming:** Implement progressive rendering with `loading.tsx` files and React Suspense to prevent route blocking:
+
+```typescript
+// app/dashboard/loading.tsx
+export default function Loading() {
+  return <DashboardSkeleton />
+}
+
+// app/dashboard/page.tsx
+import { Suspense } from 'react'
+
+export default function Page() {
+  return (
+    <Suspense fallback={<ChatSkeleton />}>
+      <ChatInterface />
+    </Suspense>
+  )
+}
+```
+
+- **Parallel Data Fetching:** Fetch data in parallel to reduce network waterfalls:
+
+```typescript
+// Good - parallel fetching
+const [user, documents] = await Promise.all([
+  fetchUser(),
+  fetchDocuments(),
+])
+
+// Bad - sequential fetching
+const user = await fetchUser()
+const documents = await fetchDocuments() // Waits for user first
+```
+
+- **Incremental Static Regeneration (ISR):** Use `revalidate` for cached pages that need periodic updates:
+
+```typescript
+export const revalidate = 60 // Revalidate every 60 seconds
+
+export default async function Page() {
+  const data = await fetch('https://api.example.com/data')
+  return <div>{/* ... */}</div>
+}
+```
+
+- **Error Boundaries:** Implement `error.tsx` files for graceful error handling at route segment level.
+
+- **Metadata API:** Use the Metadata API for SEO instead of manual `<head>` tags:
+
+```typescript
+import type { Metadata } from 'next'
+
+export const metadata: Metadata = {
+  title: 'Asistente Ejecutivo IA',
+  description: 'Tu asistente de negocio impulsado por IA',
+}
+```
+
+---
+
+### NestJS 11.x Best Practices
+
+**Verified with Context7 - Official NestJS Repository v11.1.6**
+
+- **DTOs for Validation:** Always create Data Transfer Objects (DTOs) for request/response validation:
+
+```typescript
+import { IsEmail, IsNotEmpty, MinLength } from 'class-validator'
+
+export class CreateUserDto {
+  @IsEmail()
+  @IsNotEmpty()
+  email: string
+
+  @MinLength(8)
+  @IsNotEmpty()
+  password: string
+
+  @IsNotEmpty()
+  name: string
+}
+```
+
+- **Dependency Injection Scopes:** Use appropriate injection scopes (`@Injectable({ scope: Scope.DEFAULT })` for singletons, `Scope.REQUEST` for per-request instances).
+
+- **Guards Before Interceptors:** Guards execute before interceptors in the request pipeline. Place authentication/authorization guards first:
+
+```typescript
+@Controller('documents')
+@UseGuards(JwtAuthGuard, TenantGuard) // Guards first
+@UseInterceptors(LoggingInterceptor)    // Then interceptors
+export class DocumentsController {
+  // ...
+}
+```
+
+- **Exception Filters:** Use custom exception filters for centralized error handling:
+
+```typescript
+@Catch(HttpException)
+export class HttpExceptionFilter implements ExceptionFilter {
+  catch(exception: HttpException, host: ArgumentsHost) {
+    const ctx = host.switchToHttp()
+    const response = ctx.getResponse()
+    const status = exception.getStatus()
+
+    response.status(status).json({
+      error: {
+        code: exception.name,
+        message: exception.message,
+        timestamp: new Date().toISOString(),
+      },
+    })
+  }
+}
+```
+
+- **Module Organization:** Follow modular architecture - one module per feature domain (users, documents, chat, etc.).
+
+- **Service Layer Separation:** Controllers handle HTTP concerns only. Move all business logic to services.
+
+- **Validation Pipes:** Enable global validation pipe in `main.ts`:
+
+```typescript
+app.useGlobalPipes(new ValidationPipe({
+  whitelist: true,       // Strip non-whitelisted properties
+  forbidNonWhitelisted: true, // Throw error if non-whitelisted
+  transform: true,       // Auto-transform payloads to DTO instances
+}))
+```
+
+---
+
+### Prisma 5.x Best Practices
+
+**Verified with Context7 - Official Prisma Repository**
+
+- **Always Regenerate Client:** Run `npx prisma generate` after every schema change. Add to your workflow:
+
+```bash
+# After modifying schema.prisma
+npx prisma generate
+npx prisma migrate dev --name descriptive_change_name
+```
+
+- **Driver Adapters (Preview):** Enable driver adapters for advanced PostgreSQL features:
+
+```prisma
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+```
+
+- **Transaction Handling:** Use transactions for multi-table operations to ensure data consistency:
+
+```typescript
+await prisma.$transaction(async (tx) => {
+  const document = await tx.document.create({ data: documentData })
+  await tx.documentChunk.createMany({
+    data: chunks.map(chunk => ({
+      documentId: document.id,
+      content: chunk.content,
+      tenantId: document.tenantId,
+    })),
+  })
+})
+```
+
+- **Tenant Isolation Middleware:** Implement Prisma middleware for automatic tenant filtering:
+
+```typescript
+prisma.$use(async (params, next) => {
+  // Get tenant_id from context (request)
+  const tenantId = getTenantIdFromContext()
+
+  if (params.model && params.action !== 'count') {
+    // Inject tenant_id into all queries
+    if (!params.args) params.args = {}
+    if (params.action === 'findMany' || params.action === 'findFirst') {
+      params.args.where = { ...params.args.where, tenantId }
+    }
+  }
+
+  return next(params)
+})
+```
+
+- **Soft Deletes:** Implement soft deletes with `deleted_at` field instead of hard deletes:
+
+```prisma
+model Document {
+  id         String    @id @default(uuid())
+  deletedAt  DateTime? @map("deleted_at")
+  // ...
+}
+```
+
+```typescript
+// Soft delete
+await prisma.document.update({
+  where: { id },
+  data: { deletedAt: new Date() },
+})
+
+// Filter out soft-deleted records
+await prisma.document.findMany({
+  where: { deletedAt: null },
+})
+```
+
+- **Prisma Studio for Debugging:** Use `npx prisma studio` to visualize and debug database content during development.
+
+- **Index Optimization:** Add indexes for frequently queried fields, especially foreign keys and tenant_id:
+
+```prisma
+model Document {
+  // ...
+  tenantId String @map("tenant_id")
+
+  @@index([tenantId])
+  @@index([tenantId, createdAt])
+}
+```
+
+---
+
+### LangChain Python Best Practices
+
+**Verified with Context7 - Official LangChain Repository**
+
+- **Vector Store Selection:** NEVER use `InMemoryVectorStore` in production. Use `PGVector` for PostgreSQL integration:
+
+```python
+from langchain_community.vectorstores.pgvector import PGVector
+from langchain_openai import OpenAIEmbeddings
+
+# Production-ready vector store
+vector_store = PGVector(
+    collection_name="document_chunks",
+    connection_string=DATABASE_URL,
+    embedding_function=OpenAIEmbeddings(
+        model="text-embedding-3-large"
+    ),
+)
+```
+
+- **Similarity Threshold:** Configure appropriate similarity thresholds for document retrieval (typically 0.3-0.5):
+
+```python
+retriever = vector_store.as_retriever(
+    search_kwargs={
+        "k": 5,                        # Limit to top 5 documents
+        "score_threshold": 0.3,        # Minimum similarity score
+    }
+)
+```
+
+- **RAG Pipeline Structure:** Follow the standard RAG pattern - Retrieval → Augmentation → Generation:
+
+```python
+from langchain_openai import ChatOpenAI
+from langchain_core.messages import SystemMessage, HumanMessage
+
+# 1. Retrieval
+docs = retriever.invoke(question)
+context = "\n".join(d.page_content for d in docs)
+
+# 2. Augmentation
+system_prompt = f"""Use the following context to answer the question.
+Context: {context}"""
+
+# 3. Generation
+model = ChatOpenAI(model="gpt-4o", temperature=0)
+response = model.invoke([
+    SystemMessage(content=system_prompt),
+    HumanMessage(content=question)
+])
+```
+
+- **Error Handling for OpenAI API:** Implement retry logic for rate limits and transient errors:
+
+```python
+from tenacity import retry, stop_after_attempt, wait_exponential
+
+@retry(
+    stop=stop_after_attempt(3),
+    wait=wait_exponential(multiplier=1, min=2, max=10)
+)
+async def generate_with_retry(prompt: str):
+    return await model.ainvoke(prompt)
+```
+
+- **Document Chunking:** Use appropriate chunk sizes for embeddings (typically 500-1000 tokens):
+
+```python
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+
+text_splitter = RecursiveCharacterTextSplitter(
+    chunk_size=1000,
+    chunk_overlap=200,  # 20% overlap for context preservation
+    separators=["\n\n", "\n", ". ", " ", ""]
+)
+```
+
+- **Streaming Responses:** Implement streaming for better UX with long AI responses:
+
+```python
+async for chunk in model.astream(messages):
+    print(chunk.content, end="", flush=True)
+```
+
+- **Metadata Filtering:** Include metadata in vector store for advanced filtering:
+
+```python
+vector_store.add_documents([
+    Document(
+        page_content=chunk.content,
+        metadata={
+            "document_id": doc.id,
+            "tenant_id": doc.tenant_id,
+            "chunk_index": i,
+            "source": doc.filename,
+        }
+    )
+    for i, chunk in enumerate(chunks)
+])
+
+# Filter by metadata during retrieval
+docs = vector_store.similarity_search(
+    query,
+    filter={"tenant_id": current_tenant_id}
+)
+```
 
 ---
 
