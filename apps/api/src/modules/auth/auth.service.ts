@@ -2,11 +2,13 @@ import {
   Injectable,
   ConflictException,
   InternalServerErrorException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
+import { LoginDto } from './dto/login.dto';
 import { RegisterResponseDto } from './dto/auth-response.dto';
 
 interface JwtPayload {
@@ -111,6 +113,69 @@ export class AuthService {
       // Log error for debugging (add proper logger in production)
       console.error('Registration error:', error);
       throw new InternalServerErrorException('Failed to register user');
+    }
+  }
+
+  async login(loginDto: LoginDto): Promise<RegisterResponseDto> {
+    const { email, password } = loginDto;
+
+    try {
+      // Retrieve user from database by email
+      const user = await this.prisma.user.findUnique({
+        where: { email },
+      });
+
+      // Throw UnauthorizedException if user not found
+      if (!user) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+
+      // Verify password using bcrypt comparison
+      const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
+
+      // Throw UnauthorizedException if password doesn't match
+      if (!isPasswordValid) {
+        throw new UnauthorizedException('Invalid credentials');
+      }
+
+      // Generate JWT token with same payload structure as registration
+      const payload: JwtPayload = {
+        sub: user.id,
+        tenant_id: user.tenantId,
+        email: user.email,
+      };
+
+      const access_token = this.jwtService.sign(payload);
+
+      // Create Session record with hashed token and expiration
+      const tokenHash = await bcrypt.hash(access_token, 10);
+      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
+
+      await this.prisma.session.create({
+        data: {
+          userId: user.id,
+          tokenHash,
+          expiresAt,
+        },
+      });
+
+      // Return sanitized user object (exclude passwordHash)
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { passwordHash: _, ...sanitizedUser } = user;
+
+      return {
+        user: sanitizedUser,
+        access_token,
+      };
+    } catch (error) {
+      // Re-throw UnauthorizedException (don't wrap it)
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
+
+      // Log and wrap unexpected errors
+      console.error('Login error:', error);
+      throw new InternalServerErrorException('Failed to login');
     }
   }
 }
