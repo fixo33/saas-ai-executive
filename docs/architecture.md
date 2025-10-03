@@ -24,6 +24,7 @@ The tech stack has been carefully selected to balance rapid development velocity
 
 | Date | Version | Description | Author |
 |------|---------|-------------|--------|
+| 2025-10-03 | 1.3 | Updated all configurations: next.config.js → next.config.ts with TypeScript, added complete Prisma schema with driver adapters | Winston (Architect) |
 | 2025-10-03 | 1.2 | Added comprehensive best practices sections for Next.js 15.1+, NestJS 11.x, Prisma 5.x, and LangChain (verified with Context7 MCP) | Winston (Architect) |
 | 2025-10-03 | 1.1 | Updated tech stack versions: Next.js 15.1+, NestJS 11.x (verified with Context7 MCP) | Winston (Architect) |
 | 2025-10-02 | 1.0 | Initial architecture document creation from PRD and brief | Winston (Architect) |
@@ -1598,6 +1599,177 @@ CREATE INDEX idx_messages_session_created ON chat_messages(session_id, created_a
 
 ---
 
+### Prisma Schema Definition
+
+Complete Prisma schema with driver adapters and pgvector support:
+
+```prisma
+// prisma/schema.prisma
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Multi-tenant root
+model Tenant {
+  id           String   @id @default(uuid())
+  companyName  String   @map("company_name") @db.VarChar(255)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  users        User[]
+  documents    Document[]
+  chatSessions ChatSession[]
+  tenantLimits TenantLimits?
+  tenantUsage  TenantUsage?
+
+  @@map("tenants")
+}
+
+model User {
+  id                     String    @id @default(uuid())
+  tenantId               String    @map("tenant_id")
+  email                  String    @unique @db.VarChar(255)
+  passwordHash           String    @map("password_hash") @db.VarChar(255)
+  name                   String    @db.VarChar(255)
+  subscriptionStatus     String    @default("trial") @map("subscription_status") @db.VarChar(20)
+  subscriptionExpiresAt  DateTime? @map("subscription_expires_at") @db.Timestamptz(6)
+  languagePreference     String    @default("es") @map("language_preference") @db.VarChar(2)
+  createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  tenant       Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  chatSessions ChatSession[]
+
+  @@index([tenantId])
+  @@index([email])
+  @@map("users")
+}
+
+model TenantLimits {
+  id                  String   @id @default(uuid())
+  tenantId            String   @unique @map("tenant_id")
+  planType            String   @default("trial") @map("plan_type") @db.VarChar(20)
+  maxDocuments        Int      @default(15) @map("max_documents")
+  maxMessagesPerMonth Int      @default(50) @map("max_messages_per_month")
+  trialDurationDays   Int      @default(7) @map("trial_duration_days")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_limits")
+}
+
+model TenantUsage {
+  id                      String   @id @default(uuid())
+  tenantId                String   @unique @map("tenant_id")
+  documentsUploaded       Int      @default(0) @map("documents_uploaded")
+  messagesThisMonth       Int      @default(0) @map("messages_this_month")
+  lastMessageAt           DateTime? @map("last_message_at") @db.Timestamptz(6)
+  lastMonthlyReset        DateTime @default(now()) @map("last_monthly_reset") @db.Timestamptz(6)
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_usage")
+}
+
+model Document {
+  id               String   @id @default(uuid())
+  tenantId         String   @map("tenant_id")
+  filename         String   @db.VarChar(255)
+  fileType         String   @map("file_type") @db.VarChar(10)
+  filePath         String   @map("file_path") @db.VarChar(500)
+  fileSizeBytes    Int      @map("file_size_bytes")
+  processingStatus String   @default("pending") @map("processing_status") @db.VarChar(20)
+  errorMessage     String?  @map("error_message") @db.Text
+  metadata         Json     @default("{}")
+  uploadDate       DateTime @default(now()) @map("upload_date") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  tenant Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  chunks DocumentChunk[]
+
+  @@index([tenantId])
+  @@map("documents")
+}
+
+model DocumentChunk {
+  id         String   @id @default(uuid())
+  documentId String   @map("document_id")
+  tenantId   String   @map("tenant_id")
+  chunkIndex Int      @map("chunk_index")
+  content    String   @db.Text
+  // Note: Prisma doesn't natively support pgvector, handle via raw queries or extensions
+  // embedding vector(3072)
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // Relations
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, documentId])
+  @@map("document_chunks")
+}
+
+// Note: For pgvector embeddings, add via migration:
+// ALTER TABLE document_chunks ADD COLUMN embedding vector(3072);
+// CREATE INDEX idx_chunks_embedding ON document_chunks USING ivfflat (embedding vector_cosine_ops) WITH (lists = 100);
+
+model ChatSession {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  userId    String   @map("user_id")
+  title     String   @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+
+  @@index([tenantId, userId])
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  sessionId String   @map("session_id")
+  role      String   @db.VarChar(20)
+  content   String   @db.Text
+  citations Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // Relations
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@map("chat_messages")
+}
+```
+
+**Important Notes:**
+- **pgvector embeddings**: Prisma doesn't natively support the `vector` type. Add the `embedding` column via raw SQL migration after initial schema creation.
+- **Driver Adapters**: Enable `previewFeatures = ["driverAdapters"]` for advanced PostgreSQL features and connection pooling.
+- **After schema changes**: Always run `npx prisma generate` and `npx prisma migrate dev`.
+
+---
+
 ### Key Database Operations
 
 #### Vector Similarity Search (Python AI Worker)
@@ -1826,16 +1998,20 @@ export default function robots() {
 #### Performance Config
 
 ```typescript
-// next.config.js
-module.exports = {
+// next.config.ts
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
   },
   experimental: {
+    typedRoutes: true, // Type-safe navigation
     ppr: true, // Partial Prerendering
   },
-  swcMinify: true,
-};
+}
+
+export default nextConfig
 ```
 
 **SEO Targets:**
@@ -1956,16 +2132,20 @@ export default function robots() {
 #### Performance Config
 
 ```typescript
-// next.config.js
-module.exports = {
+// next.config.ts
+import type { NextConfig } from 'next'
+
+const nextConfig: NextConfig = {
   images: {
     formats: ['image/avif', 'image/webp'],
   },
   experimental: {
+    typedRoutes: true, // Type-safe navigation
     ppr: true, // Partial Prerendering
   },
-  swcMinify: true,
-};
+}
+
+export default nextConfig
 ```
 
 **SEO Targets:**
@@ -2435,7 +2615,7 @@ saas-ai-executive/
 │   │   │   └── types/                # TypeScript types
 │   │   ├── public/                   # Static assets
 │   │   ├── .env.local.example
-│   │   ├── next.config.js
+│   │   ├── next.config.ts
 │   │   ├── tailwind.config.ts
 │   │   ├── tsconfig.json
 │   │   └── package.json
@@ -2894,7 +3074,9 @@ jobs:
 
 **Content Security Policy (CSP):**
 ```typescript
-// next.config.js
+// next.config.ts
+import type { NextConfig } from 'next'
+
 const securityHeaders = [
   {
     key: 'Content-Security-Policy',
@@ -2924,18 +3106,20 @@ const securityHeaders = [
     key: 'Permissions-Policy',
     value: 'camera=(), microphone=(), geolocation=()'
   }
-];
+]
 
-module.exports = {
+const nextConfig: NextConfig = {
   async headers() {
     return [
       {
         source: '/:path*',
         headers: securityHeaders,
       },
-    ];
+    ]
   },
-};
+}
+
+export default nextConfig
 ```
 
 **XSS Prevention:**
