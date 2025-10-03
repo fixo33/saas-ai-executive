@@ -1638,12 +1638,21 @@ Next.js 15+ App Router architecture with shadcn/ui and AI SDK Elements.
 ```
 apps/web/src/
 ├── app/                          # Next.js App Router
+│   ├── (marketing)/              # 🆕 Landing pages route group (SEO optimized)
+│   │   ├── layout.tsx            # Marketing layout (minimal, SEO-focused)
+│   │   ├── page.tsx              # Home / (force-static, metadata completo)
+│   │   ├── pricing/
+│   │   │   └── page.tsx          # Pricing page (force-static)
+│   │   ├── about/
+│   │   │   └── page.tsx          # About page (force-static)
+│   │   └── contact/
+│   │       └── page.tsx          # Contact form (force-static)
 │   ├── (auth)/                   # Auth route group
 │   │   ├── login/
 │   │   │   └── page.tsx          # Login page
 │   │   └── register/
 │   │       └── page.tsx          # Registration page
-│   ├── (dashboard)/              # Protected routes group
+│   ├── (dashboard)/              # Protected routes group (dynamic)
 │   │   ├── layout.tsx            # Dashboard layout with sidebar
 │   │   ├── dashboard/
 │   │   │   └── page.tsx          # Usage dashboard (SSR)
@@ -1657,61 +1666,313 @@ apps/web/src/
 │   │   │       └── page.tsx      # Chat interface (streaming)
 │   │   └── settings/
 │   │       └── page.tsx          # User settings
-│   ├── api/                      # API routes (proxy to NestJS if needed)
-│   │   └── auth/
-│   │       └── [...nextauth]/
-│   │           └── route.ts      # NextAuth.js config (Phase 2)
+│   ├── api/                      # API routes
+│   │   └── chat/
+│   │       └── [sessionId]/
+│   │           └── route.ts      # Streaming chat API route
+│   ├── sitemap.ts                # 🆕 Dynamic sitemap generation
+│   ├── robots.ts                 # 🆕 Robots.txt configuration
 │   ├── layout.tsx                # Root layout
-│   ├── page.tsx                  # Landing page
 │   └── globals.css               # Tailwind imports
 ├── components/                   # React components
-│   ├── ui/                       # shadcn/ui components (copy-paste)
+│   ├── ui/                       # shadcn/ui components
 │   │   ├── button.tsx
 │   │   ├── card.tsx
 │   │   ├── dialog.tsx
-│   │   ├── input.tsx
-│   │   ├── progress.tsx
 │   │   └── ...
-│   ├── chat/                     # Chat-specific components
-│   │   ├── ChatInterface.tsx    # Main chat UI with AI SDK
-│   │   ├── MessageList.tsx      # Message display with streaming
-│   │   ├── MessageInput.tsx     # Input with send button
-│   │   └── CitationBadge.tsx    # Document citation display
+│   ├── marketing/                # 🆕 Landing page components
+│   │   ├── Hero.tsx              # Hero section with CTA
+│   │   ├── Features.tsx          # Features grid
+│   │   ├── Pricing.tsx           # Pricing cards
+│   │   ├── Testimonials.tsx      # Social proof
+│   │   ├── FAQ.tsx               # FAQ accordion
+│   │   └── CTA.tsx               # Call-to-action
+│   ├── chat/                     # Chat components
+│   │   ├── ChatInterface.tsx
+│   │   ├── MessageList.tsx
+│   │   ├── MessageInput.tsx
+│   │   └── CitationBadge.tsx
 │   ├── documents/
-│   │   ├── DocumentList.tsx     # Document table/grid
-│   │   ├── DocumentUpload.tsx   # Drag-drop upload
-│   │   └── ProcessingStatus.tsx # Status indicator
+│   │   ├── DocumentList.tsx
+│   │   ├── DocumentUpload.tsx
+│   │   └── ProcessingStatus.tsx
 │   ├── layout/
-│   │   ├── Navbar.tsx           # Top navigation
-│   │   ├── Sidebar.tsx          # Dashboard sidebar
+│   │   ├── MarketingNavbar.tsx  # 🆕 Landing navbar
+│   │   ├── DashboardNavbar.tsx  # Dashboard navbar
+│   │   ├── Sidebar.tsx
 │   │   └── Footer.tsx
 │   └── dashboard/
-│       ├── UsageCard.tsx        # Usage metrics card
-│       └── LimitWarning.tsx     # Limit warning banner
-├── lib/                          # Utilities and services
-│   ├── api/                      # API client functions
-│   │   ├── auth.ts              # Auth API calls
-│   │   ├── documents.ts         # Document API calls
-│   │   ├── chat.ts              # Chat API calls
-│   │   └── usage.ts             # Usage API calls
-│   ├── stores/                   # Zustand stores
-│   │   ├── authStore.ts         # Auth state
-│   │   ├── chatStore.ts         # Chat state (messages, sessions)
-│   │   └── documentStore.ts     # Document state
-│   ├── hooks/                    # Custom React hooks
-│   │   ├── useAuth.ts           # Auth context hook
-│   │   ├── useChat.ts           # Chat streaming hook
-│   │   └── useDocuments.ts      # Document queries (TanStack Query)
-│   ├── utils/
-│   │   ├── api-client.ts        # Fetch wrapper with auth
-│   │   ├── formatters.ts        # Date, number formatting
-│   │   └── validators.ts        # Zod schemas
-│   └── constants.ts              # App constants
-├── middleware.ts                 # Auth middleware (protected routes)
-└── types/                        # TypeScript types
-    ├── api.ts                    # API response types
-    └── models.ts                 # Shared data models
+│       ├── UsageCard.tsx
+│       └── LimitWarning.tsx
+├── lib/
+│   ├── api/
+│   ├── stores/
+│   ├── hooks/
+│   └── utils/
+├── public/                       # 🆕 Static assets (SEO)
+│   ├── og-image.png              # Open Graph (1200x630)
+│   ├── logo.svg
+│   ├── favicon.ico
+│   └── fonts/
+│       └── inter-var.woff2
+├── middleware.ts
+└── types/
 ```
+
+**Route Groups:**
+- `(marketing)`: Landing pages, **force-static**, SEO optimizado
+- `(auth)`: Login/Register
+- `(dashboard)`: App protegida, **dynamic**
+
+---
+
+### SEO Optimization
+
+#### Landing Page Metadata
+
+```typescript
+// app/(marketing)/page.tsx
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Asistente Ejecutivo de IA para PYMEs | Análisis de Documentos',
+  description: 'Analiza documentos empresariales con IA. Respuestas estratégicas en segundos. Prueba gratis 7 días.',
+  keywords: ['asistente IA', 'análisis documentos', 'RAG', 'PYMEs'],
+
+  openGraph: {
+    type: 'website',
+    locale: 'es_ES',
+    url: 'https://asistente-ejecutivo.com',
+    title: 'Asistente Ejecutivo de IA',
+    images: [{ url: '/og-image.png', width: 1200, height: 630 }],
+  },
+
+  twitter: {
+    card: 'summary_large_image',
+    images: ['/og-image.png'],
+  },
+
+  alternates: {
+    canonical: 'https://asistente-ejecutivo.com',
+    languages: {
+      'es-ES': 'https://asistente-ejecutivo.com',
+      'en-US': 'https://asistente-ejecutivo.com/en',
+    },
+  },
+
+  robots: { index: true, follow: true },
+};
+
+export const dynamic = 'force-static'; // ⚡ CRITICAL
+export const revalidate = 3600;
+
+export default function HomePage() {
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Asistente Ejecutivo de IA',
+    applicationCategory: 'BusinessApplication',
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <Hero />
+      <Features />
+      <Pricing />
+    </>
+  );
+}
+```
+
+#### Sitemap & Robots
+
+```typescript
+// app/sitemap.ts
+export default function sitemap() {
+  return [
+    {
+      url: 'https://asistente-ejecutivo.com',
+      lastModified: new Date(),
+      changeFrequency: 'daily',
+      priority: 1,
+    },
+    {
+      url: 'https://asistente-ejecutivo.com/pricing',
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    },
+  ];
+}
+
+// app/robots.ts
+export default function robots() {
+  return {
+    rules: {
+      userAgent: '*',
+      allow: '/',
+      disallow: ['/dashboard/', '/api/'],
+    },
+    sitemap: 'https://asistente-ejecutivo.com/sitemap.xml',
+  };
+}
+```
+
+#### Performance Config
+
+```typescript
+// next.config.js
+module.exports = {
+  images: {
+    formats: ['image/avif', 'image/webp'],
+  },
+  experimental: {
+    ppr: true, // Partial Prerendering
+  },
+  swcMinify: true,
+};
+```
+
+**SEO Targets:**
+- Lighthouse SEO: 100
+- FCP: < 0.8s
+- LCP: < 2.5s
+- CLS: < 0.1
+
+---
+
+---
+├── middleware.ts
+└── types/
+```
+
+**Route Groups:**
+- `(marketing)`: Landing pages, **force-static**, SEO optimizado
+- `(auth)`: Login/Register
+- `(dashboard)`: App protegida, **dynamic**
+
+---
+
+### SEO Optimization
+
+#### Landing Page Metadata
+
+```typescript
+// app/(marketing)/page.tsx
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Asistente Ejecutivo de IA para PYMEs | Análisis de Documentos',
+  description: 'Analiza documentos empresariales con IA. Respuestas estratégicas en segundos. Prueba gratis 7 días.',
+  keywords: ['asistente IA', 'análisis documentos', 'RAG', 'PYMEs'],
+
+  openGraph: {
+    type: 'website',
+    locale: 'es_ES',
+    url: 'https://asistente-ejecutivo.com',
+    title: 'Asistente Ejecutivo de IA',
+    images: [{ url: '/og-image.png', width: 1200, height: 630 }],
+  },
+
+  twitter: {
+    card: 'summary_large_image',
+    images: ['/og-image.png'],
+  },
+
+  alternates: {
+    canonical: 'https://asistente-ejecutivo.com',
+    languages: {
+      'es-ES': 'https://asistente-ejecutivo.com',
+      'en-US': 'https://asistente-ejecutivo.com/en',
+    },
+  },
+
+  robots: { index: true, follow: true },
+};
+
+export const dynamic = 'force-static'; // ⚡ CRITICAL
+export const revalidate = 3600;
+
+export default function HomePage() {
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    name: 'Asistente Ejecutivo de IA',
+    applicationCategory: 'BusinessApplication',
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <Hero />
+      <Features />
+      <Pricing />
+    </>
+  );
+}
+```
+
+#### Sitemap & Robots
+
+```typescript
+// app/sitemap.ts
+export default function sitemap() {
+  return [
+    {
+      url: 'https://asistente-ejecutivo.com',
+      lastModified: new Date(),
+      changeFrequency: 'daily',
+      priority: 1,
+    },
+    {
+      url: 'https://asistente-ejecutivo.com/pricing',
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    },
+  ];
+}
+
+// app/robots.ts
+export default function robots() {
+  return {
+    rules: {
+      userAgent: '*',
+      allow: '/',
+      disallow: ['/dashboard/', '/api/'],
+    },
+    sitemap: 'https://asistente-ejecutivo.com/sitemap.xml',
+  };
+}
+```
+
+#### Performance Config
+
+```typescript
+// next.config.js
+module.exports = {
+  images: {
+    formats: ['image/avif', 'image/webp'],
+  },
+  experimental: {
+    ppr: true, // Partial Prerendering
+  },
+  swcMinify: true,
+};
+```
+
+**SEO Targets:**
+- Lighthouse SEO: 100
+- FCP: < 0.8s
+- LCP: < 2.5s
+- CLS: < 0.1
+
+---
 
 ---
 
@@ -2151,4 +2412,1341 @@ export class AIWorkerClient {
 ```
 
 ---
+
+## Unified Project Structure
+
+Monorepo structure using npm workspaces for the fullstack application.
+
+```
+saas-ai-executive/
+├── .github/                          # CI/CD workflows
+│   └── workflows/
+│       ├── ci.yml                    # Run tests on PR
+│       ├── deploy-web.yml            # Deploy Next.js to Vercel
+│       └── deploy-backend.yml        # Deploy NestJS + Python to AWS
+├── apps/
+│   ├── web/                          # Next.js 15+ frontend
+│   │   ├── src/
+│   │   │   ├── app/                  # App Router pages
+│   │   │   ├── components/           # React components
+│   │   │   ├── lib/                  # Utils, API clients, stores
+│   │   │   └── types/                # TypeScript types
+│   │   ├── public/                   # Static assets
+│   │   ├── .env.local.example
+│   │   ├── next.config.js
+│   │   ├── tailwind.config.ts
+│   │   ├── tsconfig.json
+│   │   └── package.json
+│   ├── api/                          # NestJS backend
+│   │   ├── src/
+│   │   │   ├── main.ts
+│   │   │   ├── app.module.ts
+│   │   │   ├── modules/              # Feature modules
+│   │   │   ├── common/               # Guards, interceptors, filters
+│   │   │   ├── config/               # Configuration
+│   │   │   └── prisma/               # Prisma service
+│   │   ├── prisma/
+│   │   │   ├── schema.prisma
+│   │   │   └── migrations/
+│   │   ├── test/                     # E2E tests
+│   │   ├── uploads/                  # Local file storage (MVP)
+│   │   ├── .env.example
+│   │   ├── nest-cli.json
+│   │   ├── tsconfig.json
+│   │   └── package.json
+│   └── ai-worker/                    # Python AI service
+│       ├── app/
+│       │   ├── main.py               # FastAPI app
+│       │   ├── routers/              # API routes
+│       │   ├── services/             # Business logic
+│       │   │   ├── document_processor.py
+│       │   │   ├── vector_store.py
+│       │   │   ├── rag_pipeline.py
+│       │   │   └── embedding_service.py
+│       │   ├── models.py             # SQLAlchemy models
+│       │   └── config.py
+│       ├── tests/                    # pytest tests
+│       ├── requirements.txt
+│       ├── Dockerfile
+│       └── .env.example
+├── packages/                         # Shared packages
+│   ├── shared/                       # Shared TypeScript code
+│   │   ├── src/
+│   │   │   ├── types/                # Shared types
+│   │   │   │   ├── user.ts
+│   │   │   │   ├── document.ts
+│   │   │   │   ├── chat.ts
+│   │   │   │   └── index.ts
+│   │   │   ├── constants/            # Shared constants
+│   │   │   │   ├── plans.ts
+│   │   │   │   ├── limits.ts
+│   │   │   │   └── index.ts
+│   │   │   └── utils/                # Shared utilities
+│   │   │       ├── validators.ts
+│   │   │       └── formatters.ts
+│   │   ├── tsconfig.json
+│   │   └── package.json
+│   └── config/                       # Shared configs
+│       ├── eslint/
+│       │   └── .eslintrc.js
+│       ├── typescript/
+│       │   └── tsconfig.base.json
+│       └── jest/
+│           └── jest.config.js
+├── infrastructure/                   # IaC (Phase 2)
+│   ├── aws/
+│   │   ├── ecs.tf                    # ECS cluster, services
+│   │   ├── rds.tf                    # PostgreSQL database
+│   │   ├── s3.tf                     # S3 buckets
+│   │   └── ses.tf                    # Email service
+│   └── terraform.tfvars.example
+├── docs/                             # Documentation
+│   ├── prd.md                        # Product Requirements
+│   ├── architecture.md               # This document
+│   ├── brief.md                      # Project brief
+│   └── api/                          # API documentation
+│       └── openapi.yaml
+├── scripts/                          # Utility scripts
+│   ├── setup.sh                      # Local setup script
+│   ├── seed-db.ts                    # Database seeding
+│   └── migrate.sh                    # Run migrations
+├── .env.example                      # Root env template
+├── .gitignore
+├── package.json                      # Root package.json (workspaces)
+├── package-lock.json
+├── tsconfig.json                     # Root TypeScript config
+└── README.md
+```
+
+---
+
+## Development Workflow
+
+### Local Development Setup
+
+#### Prerequisites
+
+```bash
+# Install Node.js 20+
+node --version  # v20.x.x
+
+# Install Python 3.11+
+python --version  # 3.11.x
+
+# Install PostgreSQL 15+ with pgvector
+psql --version  # 15.x
+
+# Install Docker (optional, for containerized services)
+docker --version
+```
+
+#### Initial Setup
+
+```bash
+# 1. Clone repository
+git clone https://github.com/your-org/saas-ai-executive.git
+cd saas-ai-executive
+
+# 2. Install all dependencies (monorepo)
+npm install
+
+# 3. Setup environment variables
+cp .env.example .env
+cp apps/web/.env.local.example apps/web/.env.local
+cp apps/api/.env.example apps/api/.env
+cp apps/ai-worker/.env.example apps/ai-worker/.env
+
+# Edit .env files with your credentials:
+# - DATABASE_URL (PostgreSQL connection string)
+# - JWT_SECRET (generate with: openssl rand -hex 32)
+# - OPENAI_API_KEY
+# - AWS_SES credentials (if testing emails)
+
+# 4. Setup PostgreSQL database
+createdb saas_ai_executive
+psql saas_ai_executive -c "CREATE EXTENSION vector;"
+
+# 5. Run database migrations
+cd apps/api
+npx prisma migrate dev --name init
+npx prisma generate
+
+# 6. Setup Python virtual environment
+cd ../ai-worker
+python -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+
+# 7. Seed database with test data (optional)
+cd ../..
+npm run db:seed
+```
+
+---
+
+### Development Commands
+
+#### Start All Services (Recommended)
+
+```bash
+# From root directory - starts all services concurrently
+npm run dev
+
+# Starts:
+# - Next.js web app on http://localhost:3000
+# - NestJS API on http://localhost:3001
+# - Python AI Worker on http://localhost:8000
+```
+
+#### Start Individual Services
+
+```bash
+# Frontend only
+npm run dev:web
+# or
+cd apps/web && npm run dev
+
+# Backend API only
+npm run dev:api
+# or
+cd apps/api && npm run start:dev
+
+# AI Worker only
+npm run dev:ai
+# or
+cd apps/ai-worker && source venv/bin/activate && uvicorn app.main:app --reload
+```
+
+#### Testing Commands
+
+```bash
+# Run all tests
+npm run test
+
+# Frontend tests (Jest + React Testing Library)
+npm run test:web
+
+# Backend tests (Jest + Supertest)
+npm run test:api
+
+# AI Worker tests (pytest)
+npm run test:ai
+# or
+cd apps/ai-worker && pytest
+
+# E2E tests (manual for MVP, Playwright in Phase 2)
+# npm run test:e2e
+```
+
+#### Database Commands
+
+```bash
+# Create new migration
+cd apps/api
+npx prisma migrate dev --name <migration_name>
+
+# Apply migrations
+npx prisma migrate deploy
+
+# Reset database (development only!)
+npx prisma migrate reset
+
+# Open Prisma Studio (database GUI)
+npx prisma studio
+```
+
+#### Linting and Formatting
+
+```bash
+# Lint all code
+npm run lint
+
+# Fix linting issues
+npm run lint:fix
+
+# Format with Prettier
+npm run format
+```
+
+---
+
+### Environment Configuration
+
+#### Frontend Environment Variables (.env.local)
+
+```bash
+# API Configuration
+NEXT_PUBLIC_API_URL=http://localhost:3001/v1
+
+# Feature Flags (Phase 2)
+# NEXT_PUBLIC_ENABLE_ANALYTICS=false
+```
+
+#### Backend Environment Variables (.env)
+
+```bash
+# Database
+DATABASE_URL="postgresql://user:password@localhost:5432/saas_ai_executive?schema=public"
+
+# JWT Authentication
+JWT_SECRET=your-super-secret-jwt-key-here
+JWT_EXPIRATION=7d
+
+# Python AI Worker
+AI_WORKER_URL=http://localhost:8000
+
+# AWS SES (Email)
+AWS_REGION=eu-west-1
+AWS_SES_ACCESS_KEY=your-access-key
+AWS_SES_SECRET_KEY=your-secret-key
+AWS_SES_SENDER_EMAIL=noreply@asistente-ejecutivo.com
+
+# OpenAI (for direct calls if needed)
+OPENAI_API_KEY=sk-...
+
+# File Upload
+MAX_FILE_SIZE_MB=10
+UPLOAD_DIR=./uploads
+```
+
+#### AI Worker Environment Variables (.env)
+
+```bash
+# Database (same as backend)
+DATABASE_URL="postgresql://user:password@localhost:5432/saas_ai_executive?schema=public"
+
+# OpenAI
+OPENAI_API_KEY=sk-...
+
+# LangChain Configuration
+LANGCHAIN_CHUNK_SIZE=1000
+LANGCHAIN_CHUNK_OVERLAP=200
+LANGCHAIN_EMBEDDING_MODEL=text-embedding-3-large
+LANGCHAIN_LLM_MODEL=gpt-4
+```
+
+---
+
+## Deployment Architecture
+
+### Deployment Strategy
+
+#### Frontend Deployment (Vercel)
+
+- **Platform:** Vercel
+- **Build Command:** `cd apps/web && npm run build`
+- **Output Directory:** `apps/web/.next`
+- **Environment:** Serverless Edge Functions
+- **CDN:** Vercel Edge Network (global)
+- **Regions:** Auto (closest to user)
+
+**Vercel Configuration (vercel.json):**
+
+```json
+{
+  "buildCommand": "cd apps/web && npm run build",
+  "outputDirectory": "apps/web/.next",
+  "framework": "nextjs",
+  "installCommand": "npm install",
+  "env": {
+    "NEXT_PUBLIC_API_URL": "@api-url"
+  }
+}
+```
+
+**Deployment Process:**
+1. Push to `main` branch triggers automatic deployment
+2. Vercel builds Next.js app
+3. Static assets deployed to Edge CDN
+4. Serverless functions deployed to Edge Network
+5. Preview deployments for PR branches
+
+---
+
+#### Backend Deployment (AWS ECS Fargate)
+
+**NestJS API:**
+- **Platform:** AWS ECS Fargate
+- **Build:** Docker container
+- **Deployment Method:** Blue/Green via GitHub Actions
+- **Load Balancer:** Application Load Balancer (ALB)
+- **Auto-Scaling:** CPU-based (target: 70%)
+
+**Python AI Worker:**
+- **Platform:** AWS ECS Fargate
+- **Build:** Docker container
+- **Internal Service:** Not exposed to internet, ALB internal only
+- **Auto-Scaling:** Request count-based
+
+**Database:**
+- **Platform:** AWS RDS PostgreSQL 15
+- **Instance Type:** db.t4g.medium (MVP), scale to db.r6g for production
+- **Multi-AZ:** No (MVP), Yes (Production)
+- **Backups:** Daily automated snapshots (7-day retention)
+
+**File Storage:**
+- **MVP:** Local filesystem in ECS task (`/uploads` volume)
+- **Phase 2:** Migrate to S3 with EFS for shared volume
+
+---
+
+### CI/CD Pipeline
+
+#### GitHub Actions Workflow (Deploy Backend)
+
+```yaml
+# .github/workflows/deploy-backend.yml
+name: Deploy Backend to AWS ECS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - 'apps/ai-worker/**'
+      - 'packages/shared/**'
+
+jobs:
+  deploy-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: eu-west-1
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build, tag, and push NestJS API image
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_REPOSITORY: saas-ai-api
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -f apps/api/Dockerfile -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG .
+          docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
+
+      - name: Deploy to ECS
+        run: |
+          aws ecs update-service \
+            --cluster saas-ai-cluster \
+            --service api-service \
+            --force-new-deployment
+
+  deploy-ai-worker:
+    runs-on: ubuntu-latest
+    steps:
+      # Similar steps for Python AI Worker
+      - uses: actions/checkout@v4
+      - name: Build and deploy AI worker
+        # ... (similar to above)
+```
+
+---
+
+### Deployment Environments
+
+| Environment | Frontend URL | Backend URL | Purpose | Database |
+|-------------|--------------|-------------|---------|----------|
+| **Development** | http://localhost:3000 | http://localhost:3001 | Local development | Local PostgreSQL |
+| **Staging** | https://staging.asistente-ejecutivo.com | https://api-staging.asistente-ejecutivo.com | Pre-production testing | AWS RDS (staging) |
+| **Production** | https://asistente-ejecutivo.com | https://api.asistente-ejecutivo.com | Live environment | AWS RDS (production, Multi-AZ) |
+
+**Environment-Specific Configs:**
+- **Development:** Debug logs, hot reload, test data
+- **Staging:** Production-like config, real API keys, subset of production data
+- **Production:** Optimized builds, minimal logging, real user data, backups enabled
+
+---
+
+### Scaling Strategy
+
+#### Horizontal Scaling (MVP)
+
+**Frontend (Vercel):**
+- Auto-scales with Edge Network
+- No manual configuration needed
+
+**Backend (AWS ECS):**
+- **NestJS API:** 2-10 tasks (CPU threshold: 70%)
+- **Python AI Worker:** 1-5 tasks (Request count: > 100 requests/min)
+
+#### Vertical Scaling (Phase 2)
+
+- **Database:** Upgrade to db.r6g.xlarge for high traffic
+- **AI Worker:** Increase task memory for larger documents
+
+---
+
+## Security and Performance
+
+### Security Requirements
+
+#### Frontend Security
+
+**Content Security Policy (CSP):**
+```typescript
+// next.config.js
+const securityHeaders = [
+  {
+    key: 'Content-Security-Policy',
+    value: `
+      default-src 'self';
+      script-src 'self' 'unsafe-eval' 'unsafe-inline' https://vercel.live;
+      style-src 'self' 'unsafe-inline';
+      img-src 'self' data: https:;
+      font-src 'self';
+      connect-src 'self' https://api.asistente-ejecutivo.com https://api.openai.com;
+      frame-ancestors 'none';
+    `.replace(/\s{2,}/g, ' ').trim()
+  },
+  {
+    key: 'X-Frame-Options',
+    value: 'DENY'
+  },
+  {
+    key: 'X-Content-Type-Options',
+    value: 'nosniff'
+  },
+  {
+    key: 'Referrer-Policy',
+    value: 'strict-origin-when-cross-origin'
+  },
+  {
+    key: 'Permissions-Policy',
+    value: 'camera=(), microphone=(), geolocation=()'
+  }
+];
+
+module.exports = {
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: securityHeaders,
+      },
+    ];
+  },
+};
+```
+
+**XSS Prevention:**
+- React automatic escaping (JSX)
+- DOMPurify for user-generated content (markdown rendering)
+- No `dangerouslySetInnerHTML` usage
+- Zod validation for all user inputs
+
+**Secure Storage:**
+- JWT tokens in httpOnly cookies (not localStorage for production)
+- Sensitive data encrypted in transit (HTTPS only)
+- No sensitive data in localStorage/sessionStorage
+
+---
+
+#### Backend Security
+
+**Input Validation:**
+```typescript
+// Zod schema example
+import { z } from 'zod';
+
+export const UploadDocumentDto = z.object({
+  file: z.custom<Express.Multer.File>(),
+  metadata: z.object({
+    tags: z.array(z.string()).optional(),
+  }).optional(),
+});
+
+// Usage in controller
+@Post()
+async uploadDocument(
+  @Body(new ZodValidationPipe(UploadDocumentDto)) dto: any
+) {
+  // Validated input
+}
+```
+
+**Rate Limiting:**
+```typescript
+// main.ts
+import rateLimit from 'express-rate-limit';
+
+app.use(
+  rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 100, // Limit each IP to 100 requests per windowMs
+    message: 'Too many requests from this IP',
+    standardHeaders: true,
+    legacyHeaders: false,
+  })
+);
+
+// Specific limits for sensitive endpoints
+app.use('/auth/login', rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  message: 'Too many login attempts',
+}));
+```
+
+**CORS Policy:**
+```typescript
+// main.ts
+app.enableCors({
+  origin: [
+    'https://asistente-ejecutivo.com',
+    'https://staging.asistente-ejecutivo.com',
+    process.env.NODE_ENV === 'development' ? 'http://localhost:3000' : '',
+  ].filter(Boolean),
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+});
+```
+
+---
+
+#### Authentication Security
+
+**Token Strategy:**
+- JWT with 7-day expiration
+- Refresh token mechanism (Phase 2)
+- Token rotation on sensitive operations
+- Blacklist for revoked tokens (Redis in Phase 2)
+
+**Session Management:**
+```typescript
+// JWT payload structure
+interface JWTPayload {
+  sub: string;        // user_id
+  tenant_id: string;
+  email: string;
+  iat: number;        // Issued at
+  exp: number;        // Expiration
+}
+
+// Token generation
+const token = this.jwtService.sign(
+  { sub: user.id, tenant_id: user.tenant_id, email: user.email },
+  { expiresIn: '7d', secret: process.env.JWT_SECRET }
+);
+```
+
+**Password Policy:**
+- Minimum 8 characters
+- Must contain: uppercase, lowercase, number, special character
+- bcrypt hashing with 10 salt rounds
+- Password reset via email (AWS SES)
+
+---
+
+### Performance Optimization
+
+#### Frontend Performance
+
+**Bundle Size Target:**
+- Initial bundle: < 200 KB (gzipped)
+- Route-based code splitting (automatic with Next.js App Router)
+- Dynamic imports for heavy components
+
+```typescript
+// Dynamic import example
+const HeavyChatComponent = dynamic(() => import('@/components/chat/ChatInterface'), {
+  loading: () => <LoadingSpinner />,
+  ssr: false,
+});
+```
+
+**Loading Strategy:**
+- Critical CSS inlined
+- Images lazy-loaded with next/image
+- Fonts preloaded (local fonts preferred)
+- Prefetch for likely navigation paths
+
+```typescript
+// Link with prefetch
+<Link href="/chat" prefetch={true}>
+  Go to Chat
+</Link>
+```
+
+**Caching Strategy (Frontend):**
+```typescript
+// TanStack Query cache config
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000, // 5 minutes
+      cacheTime: 10 * 60 * 1000, // 10 minutes
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+```
+
+---
+
+#### Backend Performance
+
+**Response Time Target:**
+- API endpoints: < 200ms (p95)
+- RAG queries: < 8 seconds (p95)
+- Document processing: Async (no timeout)
+
+**Database Optimization:**
+- Indexed queries (tenant_id, created_at, etc.)
+- Connection pooling (Prisma: 10 connections)
+- Query result pagination (max 100 items)
+- N+1 query prevention (Prisma includes)
+
+```typescript
+// Optimized query with includes
+const sessions = await prisma.chatSession.findMany({
+  where: { tenant_id: tenantId },
+  include: {
+    _count: {
+      select: { messages: true }
+    }
+  },
+  take: 20,
+  orderBy: { updated_at: 'desc' }
+});
+```
+
+**Caching Strategy (Backend):**
+- **MVP:** No caching (simplicity)
+- **Phase 2:** Redis for:
+  - Session data (7-day TTL)
+  - Frequently accessed embeddings
+  - Usage counters (avoid DB reads)
+
+---
+
+## Testing Strategy
+
+### Testing Pyramid
+
+```
+        /\
+       /  \      E2E Tests (Manual → Playwright)
+      /    \     - Critical user flows
+     /------\    - Cross-browser compatibility
+    /        \
+   /          \  Integration Tests
+  /            \ - API endpoints (Supertest)
+ /              \- Component integration
+/----------------\
+   Unit Tests
+   - Business logic
+   - Utilities
+   - React components
+```
+
+**Test Distribution Goal:**
+- **70%** Unit tests
+- **20%** Integration tests
+- **10%** E2E tests
+
+---
+
+### Test Organization
+
+#### Frontend Tests
+
+```
+apps/web/
+├── __tests__/
+│   ├── components/
+│   │   ├── ChatInterface.test.tsx
+│   │   ├── DocumentUpload.test.tsx
+│   │   └── UsageCard.test.tsx
+│   ├── lib/
+│   │   ├── api-client.test.ts
+│   │   └── formatters.test.ts
+│   └── integration/
+│       └── chat-flow.test.tsx
+└── jest.config.js
+```
+
+**Jest Configuration:**
+```javascript
+// jest.config.js
+module.exports = {
+  testEnvironment: 'jsdom',
+  setupFilesAfterEnv: ['<rootDir>/jest.setup.js'],
+  moduleNameMapper: {
+    '^@/(.*)$': '<rootDir>/src/$1',
+  },
+  collectCoverageFrom: [
+    'src/**/*.{ts,tsx}',
+    '!src/**/*.d.ts',
+    '!src/app/**', // Exclude App Router files
+  ],
+  coverageThreshold: {
+    global: {
+      branches: 70,
+      functions: 70,
+      lines: 70,
+      statements: 70,
+    },
+  },
+};
+```
+
+---
+
+#### Backend Tests
+
+```
+apps/api/
+├── src/
+│   └── modules/
+│       └── documents/
+│           ├── documents.service.ts
+│           └── documents.service.spec.ts
+└── test/
+    ├── auth.e2e-spec.ts
+    ├── documents.e2e-spec.ts
+    └── chat.e2e-spec.ts
+```
+
+**NestJS Test Setup:**
+```typescript
+// documents.service.spec.ts
+import { Test, TestingModule } from '@nestjs/testing';
+import { DocumentsService } from './documents.service';
+import { PrismaService } from '../../prisma/prisma.service';
+
+describe('DocumentsService', () => {
+  let service: DocumentsService;
+  let prisma: PrismaService;
+
+  beforeEach(async () => {
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        DocumentsService,
+        {
+          provide: PrismaService,
+          useValue: {
+            document: {
+              create: jest.fn(),
+              findMany: jest.fn(),
+            },
+          },
+        },
+      ],
+    }).compile();
+
+    service = module.get<DocumentsService>(DocumentsService);
+    prisma = module.get<PrismaService>(PrismaService);
+  });
+
+  it('should create a document', async () => {
+    const mockDocument = { id: 'uuid', filename: 'test.pdf' };
+    jest.spyOn(prisma.document, 'create').mockResolvedValue(mockDocument as any);
+
+    const result = await service.create({ /* ... */ });
+    expect(result).toEqual(mockDocument);
+  });
+});
+```
+
+---
+
+#### E2E Tests (Phase 2 - Playwright)
+
+```
+apps/web/e2e/
+├── auth.spec.ts
+├── document-upload.spec.ts
+└── chat-interaction.spec.ts
+```
+
+---
+
+### Test Examples
+
+#### Frontend Component Test
+
+```typescript
+// components/chat/ChatInterface.test.tsx
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { ChatInterface } from './ChatInterface';
+
+jest.mock('ai/react', () => ({
+  useChat: () => ({
+    messages: [],
+    input: '',
+    handleInputChange: jest.fn(),
+    handleSubmit: jest.fn(),
+    isLoading: false,
+  }),
+}));
+
+describe('ChatInterface', () => {
+  it('renders message input', () => {
+    render(<ChatInterface sessionId="test-session" />);
+    expect(screen.getByPlaceholderText(/type your message/i)).toBeInTheDocument();
+  });
+
+  it('submits message on Enter key', async () => {
+    const user = userEvent.setup();
+    render(<ChatInterface sessionId="test-session" />);
+
+    const input = screen.getByPlaceholderText(/type your message/i);
+    await user.type(input, 'Hello{Enter}');
+
+    await waitFor(() => {
+      expect(screen.getByText('Hello')).toBeInTheDocument();
+    });
+  });
+});
+```
+
+---
+
+#### Backend API Test
+
+```typescript
+// test/documents.e2e-spec.ts
+import { Test, TestingModule } from '@nestjs/testing';
+import { INestApplication } from '@nestjs/common';
+import * as request from 'supertest';
+import { AppModule } from '../src/app.module';
+
+describe('DocumentsController (e2e)', () => {
+  let app: INestApplication;
+  let authToken: string;
+
+  beforeAll(async () => {
+    const moduleFixture: TestingModule = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+
+    app = moduleFixture.createNestApplication();
+    await app.init();
+
+    // Get auth token
+    const loginRes = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: 'test@example.com', password: 'Test123!' });
+    authToken = loginRes.body.access_token;
+  });
+
+  it('/documents (POST) - should upload document', () => {
+    return request(app.getHttpServer())
+      .post('/documents')
+      .set('Authorization', `Bearer ${authToken}`)
+      .attach('file', './test/fixtures/test.pdf')
+      .expect(201)
+      .expect((res) => {
+        expect(res.body.document.filename).toBe('test.pdf');
+        expect(res.body.document.processing_status).toBe('pending');
+      });
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+});
+```
+
+---
+
+#### Python AI Worker Test
+
+```python
+# tests/test_rag_pipeline.py
+import pytest
+from app.services.rag_pipeline import RAGPipeline
+
+@pytest.fixture
+def rag_pipeline():
+    return RAGPipeline()
+
+def test_generate_embedding(rag_pipeline):
+    query = "What are the Q3 revenues?"
+    embedding = rag_pipeline.generate_embedding(query)
+
+    assert len(embedding) == 3072  # text-embedding-3-large dimension
+    assert all(isinstance(x, float) for x in embedding)
+
+@pytest.mark.asyncio
+async def test_rag_query_with_tenant_isolation(rag_pipeline, mock_db):
+    tenant_id = "test-tenant-uuid"
+    query = "What are the revenues?"
+
+    result = await rag_pipeline.query(
+        query=query,
+        tenant_id=tenant_id,
+        top_k=5
+    )
+
+    assert result['tenant_id'] == tenant_id
+    assert len(result['citations']) <= 5
+    assert 'content' in result
+```
+
+---
+
+## Coding Standards
+
+### Critical Fullstack Rules
+
+- **Type Sharing:** Always define types in `packages/shared` and import from there. Never duplicate type definitions across frontend/backend.
+
+- **API Calls:** Never make direct HTTP calls - always use the service layer (`lib/api/*` in frontend, service classes in backend).
+
+- **Environment Variables:** Access only through config objects, never `process.env` directly in business logic.
+
+- **Error Handling:** All API routes must use the standard error handler. Frontend must catch and display errors gracefully.
+
+- **State Updates:** Never mutate state directly - use proper state management patterns (Zustand `set()`, React `setState()`).
+
+- **Tenant Isolation:** Every database query MUST filter by `tenant_id`. Use Prisma middleware or guards to enforce this.
+
+- **Authentication:** Never skip JWT validation. All protected routes must use `@UseGuards(JwtAuthGuard)`.
+
+- **File Uploads:** Always validate file type and size. Never trust client-side validation.
+
+- **SQL Injection Prevention:** Use Prisma/SQLAlchemy ORM only. Never construct raw SQL queries with user input.
+
+---
+
+### Naming Conventions
+
+| Element | Frontend | Backend | Example |
+|---------|----------|---------|---------|
+| **Components** | PascalCase | - | `ChatInterface.tsx` |
+| **Hooks** | camelCase with 'use' | - | `useAuth.ts` |
+| **Pages (App Router)** | kebab-case folders | - | `app/(dashboard)/chat/page.tsx` |
+| **API Routes** | - | kebab-case | `/api/user-profile` |
+| **NestJS Controllers** | - | PascalCase + 'Controller' | `DocumentsController` |
+| **NestJS Services** | - | PascalCase + 'Service' | `DocumentsService` |
+| **Database Tables** | - | snake_case | `document_chunks` |
+| **Database Columns** | - | snake_case | `tenant_id`, `created_at` |
+| **Environment Variables** | UPPER_SNAKE_CASE | UPPER_SNAKE_CASE | `DATABASE_URL` |
+| **Constants** | UPPER_SNAKE_CASE | UPPER_SNAKE_CASE | `MAX_FILE_SIZE_MB` |
+
+---
+
+## Error Handling Strategy
+
+### Error Flow
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Frontend
+    participant API
+    participant AI Worker
+    participant OpenAI
+
+    User->>Frontend: Action (upload, chat, etc.)
+    Frontend->>API: HTTP Request
+
+    alt Validation Error
+        API-->>Frontend: 400 Bad Request
+        Frontend-->>User: Display validation error
+    else Auth Error
+        API-->>Frontend: 401 Unauthorized
+        Frontend->>Frontend: Clear session
+        Frontend-->>User: Redirect to login
+    else Limit Exceeded
+        API-->>Frontend: 403 Forbidden
+        Frontend-->>User: Show upgrade prompt
+    else AI Worker Error
+        API->>AI Worker: Process request
+        AI Worker->>OpenAI: API call
+        OpenAI-->>AI Worker: 429 Rate Limit
+        AI Worker-->>API: 500 Internal Error
+        API-->>Frontend: 500 with retry info
+        Frontend-->>User: Show error + retry button
+    else Success
+        API-->>Frontend: 200 OK
+        Frontend-->>User: Display result
+    end
+```
+
+---
+
+### Error Response Format
+
+```typescript
+// Standardized API error response
+interface ApiError {
+  error: {
+    code: string;           // VALIDATION_ERROR, LIMIT_EXCEEDED, etc.
+    message: string;        // Human-readable (localized)
+    details?: Record<string, any>;
+    timestamp: string;
+    request_id: string;
+  };
+}
+```
+
+---
+
+### Frontend Error Handling
+
+```typescript
+// lib/api/api-client.ts
+export async function apiClient<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  try {
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...getAuthHeaders(),
+        ...options?.headers,
+      },
+    });
+
+    if (!response.ok) {
+      const error: ApiError = await response.json();
+
+      // Handle specific error codes
+      switch (error.error.code) {
+        case 'UNAUTHORIZED':
+          // Clear session and redirect to login
+          clearAuthToken();
+          window.location.href = '/login';
+          break;
+        case 'LIMIT_EXCEEDED':
+          // Show upgrade modal
+          showUpgradeModal(error.error.message);
+          break;
+        default:
+          // Generic error toast
+          toast.error(error.error.message);
+      }
+
+      throw new Error(error.error.message);
+    }
+
+    return response.json();
+  } catch (err) {
+    // Network errors
+    if (err instanceof TypeError) {
+      toast.error('Network error. Please check your connection.');
+    }
+    throw err;
+  }
+}
+```
+
+---
+
+### Backend Error Handling
+
+```typescript
+// common/filters/http-exception.filter.ts
+import { ExceptionFilter, Catch, ArgumentsHost, HttpException } from '@nestjs/common';
+
+@Catch(HttpException)
+export class HttpExceptionFilter implements ExceptionFilter {
+  catch(exception: HttpException, host: ArgumentsHost) {
+    const ctx = host.switchToHttp();
+    const response = ctx.getResponse();
+    const request = ctx.getRequest();
+    const status = exception.getStatus();
+
+    const errorResponse: ApiError = {
+      error: {
+        code: exception.name || 'INTERNAL_ERROR',
+        message: exception.message,
+        details: exception.getResponse(),
+        timestamp: new Date().toISOString(),
+        request_id: request.id || crypto.randomUUID(),
+      },
+    };
+
+    // Log error with context
+    this.logger.error({
+      ...errorResponse,
+      path: request.url,
+      method: request.method,
+      ip: request.ip,
+    });
+
+    response.status(status).json(errorResponse);
+  }
+}
+```
+
+---
+
+## Monitoring and Observability
+
+### Monitoring Stack
+
+- **Frontend Monitoring:** Vercel Analytics + Sentry
+- **Backend Monitoring:** AWS CloudWatch + Sentry
+- **Error Tracking:** Sentry (all layers)
+- **Performance Monitoring:** Sentry Performance + CloudWatch Insights
+
+**Sentry Configuration:**
+```typescript
+// Frontend (Next.js)
+import * as Sentry from '@sentry/nextjs';
+
+Sentry.init({
+  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  environment: process.env.NODE_ENV,
+  tracesSampleRate: 0.1, // 10% of transactions
+  enabled: process.env.NODE_ENV === 'production',
+});
+
+// Backend (NestJS)
+Sentry.init({
+  dsn: process.env.SENTRY_DSN,
+  environment: process.env.NODE_ENV,
+  integrations: [
+    new Sentry.Integrations.Http({ tracing: true }),
+    new Sentry.Integrations.Express({ app }),
+  ],
+  tracesSampleRate: 0.2, // 20% of transactions
+});
+```
+
+---
+
+### Key Metrics
+
+#### Frontend Metrics
+
+**Core Web Vitals:**
+- **LCP (Largest Contentful Paint):** < 2.5s
+- **FID (First Input Delay):** < 100ms
+- **CLS (Cumulative Layout Shift):** < 0.1
+
+**Custom Metrics:**
+- Chat message send → response time (p95 < 8s)
+- Document upload → processing completion time
+- Page load time by route
+
+**Error Tracking:**
+- JavaScript errors (stack traces)
+- Failed API calls (endpoint, status, error message)
+- User interaction errors (component, action)
+
+---
+
+#### Backend Metrics
+
+**Request Metrics:**
+- Request rate (requests/min)
+- Error rate (4xx/5xx as %)
+- Response time (p50, p95, p99)
+- Throughput (bytes/sec)
+
+**Database Metrics:**
+- Query execution time (p95)
+- Connection pool usage (%)
+- Slow queries (> 1s)
+
+**AI Worker Metrics:**
+- Document processing time (avg, p95)
+- RAG query latency (p95)
+- OpenAI API latency
+- Embedding generation rate (embeddings/min)
+
+**CloudWatch Dashboards:**
+```typescript
+// Custom CloudWatch metrics
+const metrics = new CloudWatch({
+  namespace: 'SaasAIExecutive',
+  dimensions: [
+    { Name: 'Environment', Value: process.env.NODE_ENV },
+    { Name: 'Service', Value: 'api' },
+  ],
+});
+
+// Track custom metric
+await metrics.putMetricData({
+  MetricData: [{
+    MetricName: 'DocumentProcessingTime',
+    Value: processingTimeMs,
+    Unit: 'Milliseconds',
+    Timestamp: new Date(),
+  }],
+});
+```
+
+---
+
+### Alerting Strategy
+
+**Critical Alerts (PagerDuty/Email):**
+- Error rate > 5% (5-minute window)
+- Response time p95 > 5s (10-minute window)
+- Database connections > 80% (5-minute window)
+- AI Worker failure rate > 10%
+
+**Warning Alerts (Slack):**
+- Error rate > 2%
+- Response time p95 > 2s
+- Disk usage > 70%
+- OpenAI API errors
+
+**Usage Alerts (Email):**
+- Tenant approaching limits (90% usage)
+- Trial expiration in 2 days
+- Unusual spike in API calls (possible attack)
+
+---
+
+### Logging Standards
+
+**Structured JSON Logging:**
+```typescript
+// Winston logger configuration
+import winston from 'winston';
+
+const logger = winston.createLogger({
+  level: process.env.LOG_LEVEL || 'info',
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    winston.format.errors({ stack: true }),
+    winston.format.json()
+  ),
+  defaultMeta: {
+    service: 'api',
+    environment: process.env.NODE_ENV,
+  },
+  transports: [
+    new winston.transports.Console(),
+    new winston.transports.CloudWatch({
+      logGroupName: '/aws/ecs/saas-ai-api',
+      logStreamName: process.env.ECS_TASK_ID,
+    }),
+  ],
+});
+
+// Usage
+logger.info('Document uploaded', {
+  tenant_id: tenantId,
+  document_id: documentId,
+  file_size: fileSize,
+  duration_ms: processingTime,
+});
+
+logger.error('RAG query failed', {
+  tenant_id: tenantId,
+  error: error.message,
+  stack: error.stack,
+});
+```
+
+---
+
+**Document Complete** 🎉
 
