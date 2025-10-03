@@ -1,0 +1,20 @@
+schema: 1
+story: '1.2'
+gate: CONCERNS
+status_reason: 'Vector index creation skipped due to pgvector 0.8.1 dimension limits. Brute-force search acceptable for MVP but requires future optimization.'
+reviewer: 'Quinn'
+updated: '2025-10-03T12:30:00Z'
+top_issues:
+  - id: 'PERF-001'
+    severity: medium
+    finding: 'Vector index (ivfflat/hnsw) not created due to pgvector 0.8.1 limitation (2000-dim max vs 3072-dim embeddings)'
+    suggested_action: 'Upgrade to pgvector 0.9.0+ when available, or implement dimensionality reduction (PCA) for production scale'
+  - id: 'MNT-001'
+    severity: low
+    finding: 'Migration file contains missing migration.sql for 20251003121920_add_document_tables'
+    suggested_action: 'Clean up or restore migration file, or use db push for schema sync'
+  - id: 'TEST-001'
+    severity: low
+    finding: 'Connection tests exist but not integrated into automated test suite'
+    suggested_action: 'Add test scripts to package.json and integrate into CI/CD pipeline for automated validation'
+waiver: { active: false }

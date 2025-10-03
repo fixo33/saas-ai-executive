@@ -1,0 +1,86 @@
+// Prisma schema for NestJS backend
+// PostgreSQL database with multi-tenant support
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// Core Multi-Tenant Models
+// ============================================
+
+model Tenant {
+  id           String   @id @default(uuid())
+  companyName  String   @map("company_name") @db.VarChar(255)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  users        User[]
+  tenantLimits TenantLimits?
+  tenantUsage  TenantUsage?
+
+  @@map("tenants")
+}
+
+model User {
+  id                    String    @id @default(uuid())
+  tenantId              String    @map("tenant_id")
+  email                 String    @unique @db.VarChar(255)
+  passwordHash          String    @map("password_hash") @db.VarChar(255)
+  name                  String    @db.VarChar(255)
+  subscriptionStatus    String    @default("trial") @map("subscription_status") @db.VarChar(20)
+  subscriptionExpiresAt DateTime? @map("subscription_expires_at") @db.Timestamptz(6)
+  languagePreference    String    @default("es") @map("language_preference") @db.VarChar(2)
+  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([email])
+  @@map("users")
+}
+
+model TenantLimits {
+  id                 String   @id @default(uuid())
+  tenantId           String   @unique @map("tenant_id")
+  planType           String   @default("trial") @map("plan_type") @db.VarChar(20)
+  maxDocuments       Int      @default(15) @map("max_documents")
+  maxMessagesPerMonth Int     @default(50) @map("max_messages_per_month")
+  trialDurationDays  Int      @default(7) @map("trial_duration_days")
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_limits")
+}
+
+model TenantUsage {
+  id               String    @id @default(uuid())
+  tenantId         String    @unique @map("tenant_id")
+  documentsUploaded Int      @default(0) @map("documents_uploaded")
+  messagesThisMonth Int      @default(0) @map("messages_this_month")
+  lastMessageAt    DateTime? @map("last_message_at") @db.Timestamptz(6)
+  lastMonthlyReset DateTime  @default(now()) @map("last_monthly_reset") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@map("tenant_usage")
+}
+
+// Note: Document and DocumentChunk tables are managed by Python AI Worker via SQLAlchemy
+// They are not included in this Prisma schema to avoid conflicts with pgvector types
+// which Prisma doesn't natively support.
