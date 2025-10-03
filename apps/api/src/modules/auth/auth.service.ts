@@ -1,0 +1,116 @@
+import {
+  Injectable,
+  ConflictException,
+  InternalServerErrorException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import * as bcrypt from 'bcrypt';
+import { PrismaService } from '../../prisma/prisma.service';
+import { RegisterDto } from './dto/register.dto';
+import { RegisterResponseDto } from './dto/auth-response.dto';
+
+interface JwtPayload {
+  sub: string; // User ID
+  tenant_id: string; // Tenant ID for isolation
+  email: string; // User email
+}
+
+@Injectable()
+export class AuthService {
+  constructor(
+    private prisma: PrismaService,
+    private jwtService: JwtService,
+  ) {}
+
+  async register(registerDto: RegisterDto): Promise<RegisterResponseDto> {
+    const { email, password, name, company_name, language_preference } =
+      registerDto;
+
+    // Check if email already exists
+    const existingUser = await this.prisma.user.findUnique({
+      where: { email },
+    });
+
+    if (existingUser) {
+      throw new ConflictException('Email already registered');
+    }
+
+    try {
+      // Hash password with bcrypt (10 salt rounds)
+      const passwordHash = await bcrypt.hash(password, 10);
+
+      // Calculate trial expiration (7 days from now)
+      const subscriptionExpiresAt = new Date(
+        Date.now() + 7 * 24 * 60 * 60 * 1000,
+      );
+
+      // Create Tenant, User, TenantLimits, TenantUsage atomically
+      const result = await this.prisma.$transaction(async (prisma) => {
+        // Step 1: Create Tenant
+        const tenant = await prisma.tenant.create({
+          data: {
+            companyName: company_name,
+          },
+        });
+
+        // Step 2: Create User with hashed password
+        const user = await prisma.user.create({
+          data: {
+            tenantId: tenant.id,
+            email,
+            passwordHash,
+            name,
+            languagePreference: language_preference || 'es',
+            subscriptionStatus: 'trial',
+            subscriptionExpiresAt,
+          },
+        });
+
+        // Step 3: Create TenantLimits with trial plan defaults
+        await prisma.tenantLimits.create({
+          data: {
+            tenantId: tenant.id,
+            planType: 'trial',
+            maxDocuments: 15,
+            maxMessagesPerMonth: 50,
+            trialDurationDays: 7,
+          },
+        });
+
+        // Step 4: Create TenantUsage initialized to 0
+        await prisma.tenantUsage.create({
+          data: {
+            tenantId: tenant.id,
+            documentsUploaded: 0,
+            messagesThisMonth: 0,
+            lastMonthlyReset: new Date(),
+          },
+        });
+
+        return { user, tenant };
+      });
+
+      // Generate JWT token
+      const payload: JwtPayload = {
+        sub: result.user.id,
+        tenant_id: result.user.tenantId,
+        email: result.user.email,
+      };
+
+      const access_token = this.jwtService.sign(payload);
+
+      // Return sanitized user object (exclude passwordHash)
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { passwordHash: _, ...sanitizedUser } = result.user;
+
+      return {
+        user: sanitizedUser,
+        access_token,
+      };
+    } catch (error) {
+      // Log error for debugging (add proper logger in production)
+      console.error('Registration error:', error);
+      throw new InternalServerErrorException('Failed to register user');
+    }
+  }
+}

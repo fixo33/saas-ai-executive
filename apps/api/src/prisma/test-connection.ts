@@ -52,7 +52,9 @@ async function main() {
       where: { id: testUser.id },
       include: { tenant: true },
     });
-    console.log(`✅ Foreign key working: User belongs to tenant "${userWithTenant?.tenant.companyName}"`);
+    console.log(
+      `✅ Foreign key working: User belongs to tenant "${userWithTenant?.tenant.companyName}"`,
+    );
 
     // Cleanup: Delete test data
     await prisma.user.delete({ where: { id: testUser.id } });
