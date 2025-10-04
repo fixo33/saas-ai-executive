@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -31,6 +31,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload): Promise<UserFromJwt> {
+    // CRITICAL SECURITY: Validate tenant_id exists in JWT payload
+    // Without this check, tokens without tenant_id would be accepted, breaking tenant isolation
+    if (!payload.tenant_id) {
+      throw new UnauthorizedException('JWT payload missing required tenant_id claim');
+    }
+
     return {
       userId: payload.sub,
       tenantId: payload.tenant_id,
