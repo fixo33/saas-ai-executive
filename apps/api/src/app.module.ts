@@ -7,6 +7,7 @@ import { AppService } from './app.service';
 import { HealthController } from './health/health.controller';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
+import { DocumentsModule } from './modules/documents/documents.module';
 import { envValidationSchema } from './config/env.validation';
 
 @Module({
@@ -28,6 +29,7 @@ import { envValidationSchema } from './config/env.validation';
     ]),
     AuthModule,
     UsersModule,
+    DocumentsModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

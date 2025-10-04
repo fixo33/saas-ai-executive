@@ -23,6 +23,7 @@ model Tenant {
 
   // Relations
   users        User[]
+  documents    Document[]
   tenantLimits TenantLimits?
   tenantUsage  TenantUsage?
 
@@ -97,6 +98,26 @@ model Session {
   @@map("sessions")
 }
 
-// Note: Document and DocumentChunk tables are managed by Python AI Worker via SQLAlchemy
-// They are not included in this Prisma schema to avoid conflicts with pgvector types
+model Document {
+  id               String   @id @default(uuid())
+  tenantId         String   @map("tenant_id")
+  filename         String   @db.VarChar(255)
+  fileType         String   @map("file_type") @db.VarChar(10)
+  filePath         String   @map("file_path") @db.VarChar(500)
+  fileSizeBytes    Int      @map("file_size_bytes")
+  processingStatus String   @default("pending") @map("processing_status") @db.VarChar(20)
+  errorMessage     String?  @map("error_message") @db.Text
+  metadata         Json     @default("{}")
+  uploadDate       DateTime @default(now()) @map("upload_date") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@map("documents")
+}
+
+// Note: DocumentChunk table is managed by Python AI Worker via SQLAlchemy
+// It is not included in this Prisma schema to avoid conflicts with pgvector types
 // which Prisma doesn't natively support.
