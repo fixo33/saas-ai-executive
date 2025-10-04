@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unsafe-assignment */
 /* eslint-disable @typescript-eslint/no-unsafe-member-access */
-/* eslint-disable @typescript-eslint/no-unsafe-call */
+
 /* eslint-disable @typescript-eslint/no-unsafe-argument */
 import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
@@ -75,9 +75,7 @@ describe('User Protected Routes (e2e)', () => {
 
   describe('GET /user/profile', () => {
     it('should return 401 without Authorization header', () => {
-      return request(app.getHttpServer())
-        .get('/user/profile')
-        .expect(401);
+      return request(app.getHttpServer()).get('/user/profile').expect(401);
     });
 
     it('should return 401 with invalid token', () => {
@@ -197,7 +195,6 @@ describe('User Protected Routes (e2e)', () => {
       // This test would require creating a token with past expiration
       // For now, we'll just verify that the ignoreExpiration is set to false
       // in the JWT strategy (tested in unit tests)
-
       // Note: Creating an expired token would require access to JWT_SECRET
       // and creating a token with exp in the past. This is better tested
       // in unit tests where we can mock the token validation.

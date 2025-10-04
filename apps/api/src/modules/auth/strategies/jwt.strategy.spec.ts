@@ -13,7 +13,9 @@ describe('JwtStrategy', () => {
         {
           provide: ConfigService,
           useValue: {
-            get: jest.fn().mockReturnValue('test-secret-key-with-32-characters-min'),
+            get: jest
+              .fn()
+              .mockReturnValue('test-secret-key-with-32-characters-min'),
           },
         },
       ],

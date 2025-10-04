@@ -74,7 +74,9 @@ describe('JwtAuthGuard', () => {
       } as unknown as ExecutionContext;
 
       // Mock the parent class canActivate to throw UnauthorizedException for invalid token
-      jest.spyOn(guard, 'canActivate').mockRejectedValue(new Error('Unauthorized'));
+      jest
+        .spyOn(guard, 'canActivate')
+        .mockRejectedValue(new Error('Unauthorized'));
 
       await expect(guard.canActivate(mockExecutionContext)).rejects.toThrow();
     });
@@ -93,7 +95,9 @@ describe('JwtAuthGuard', () => {
       } as unknown as ExecutionContext;
 
       // Mock the parent class canActivate to throw UnauthorizedException for expired token
-      jest.spyOn(guard, 'canActivate').mockRejectedValue(new Error('Token expired'));
+      jest
+        .spyOn(guard, 'canActivate')
+        .mockRejectedValue(new Error('Token expired'));
 
       await expect(guard.canActivate(mockExecutionContext)).rejects.toThrow();
     });
