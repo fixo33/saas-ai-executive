@@ -7,12 +7,18 @@ import { AppService } from './app.service';
 import { HealthController } from './health/health.controller';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
+import { envValidationSchema } from './config/env.validation';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
+      validationSchema: envValidationSchema,
+      validationOptions: {
+        allowUnknown: true, // Allow system environment variables
+        abortEarly: false, // Show all validation errors at once
+      },
     }),
     ThrottlerModule.forRoot([
       {

@@ -1,4 +1,6 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001/v1';
+import { env } from '../env';
+
+const API_BASE_URL = env.apiUrl;
 
 export async function apiClient<T>(
   endpoint: string,

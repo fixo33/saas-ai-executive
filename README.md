@@ -74,26 +74,83 @@ cd packages/shared && npm install && cd ../..
 
 ### 3. Set Up Environment Variables
 
-**Frontend (apps/web):**
+⚠️ **SECURITY WARNING:** Never commit `.env` files or API keys to version control!
+
+#### Copy Example Files
+
 ```bash
-cd apps/web
-cp .env.local.example .env.local
-# Edit .env.local with your configuration
+# Root (optional - for shared variables)
+cp .env.example .env
+
+# Frontend (Next.js)
+cp apps/web/.env.local.example apps/web/.env.local
+
+# Backend (NestJS)
+cp apps/api/.env.example apps/api/.env
+
+# AI Worker (Python)
+cp apps/ai-worker/.env.example apps/ai-worker/.env
 ```
 
-**Backend (apps/api):**
+#### Generate JWT Secret
+
 ```bash
-cd apps/api
-cp .env.example .env
-# Edit .env with your configuration (DATABASE_URL, JWT_SECRET, etc.)
+# Generate a cryptographically secure JWT secret (32+ characters)
+node scripts/generate-jwt-secret.js
+
+# Copy the output to apps/api/.env as JWT_SECRET
 ```
 
-**AI Worker (apps/ai-worker):**
+#### Configure Required Variables
+
+**Frontend (`apps/web/.env.local`):**
 ```bash
-cd apps/ai-worker
-cp .env.example .env
-# Edit .env with your configuration (DATABASE_URL, OPENAI_API_KEY, etc.)
+# IMPORTANT: Client-side Next.js vars MUST use NEXT_PUBLIC_ prefix
+NEXT_PUBLIC_API_URL=http://localhost:3001/v1
 ```
+
+**Backend (`apps/api/.env`):**
+```bash
+# Database connection string
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/saas_ai_executive
+
+# JWT Secret (generate with: node scripts/generate-jwt-secret.js)
+JWT_SECRET=<paste-generated-secret-here>
+
+# OpenAI API Key (get from: https://platform.openai.com/api-keys)
+OPENAI_API_KEY=sk-proj-your-api-key-here
+
+# AI Worker URL
+AI_WORKER_URL=http://localhost:8000
+
+# Server Port
+PORT=3001
+```
+
+**AI Worker (`apps/ai-worker/.env`):**
+```bash
+# Database connection string (same as NestJS)
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/saas_ai_executive
+
+# OpenAI API Key (same as NestJS)
+OPENAI_API_KEY=sk-proj-your-api-key-here
+
+# Server Port
+PORT=8000
+```
+
+#### Environment Variables Reference
+
+| Variable | Service | Required | Description |
+|----------|---------|----------|-------------|
+| `DATABASE_URL` | api, ai-worker | ✅ Yes | PostgreSQL connection string |
+| `JWT_SECRET` | api | ✅ Yes | JWT signing secret (32+ chars) |
+| `OPENAI_API_KEY` | api, ai-worker | ✅ Yes | OpenAI API key |
+| `AI_WORKER_URL` | api | ⚠️ Default: http://localhost:8000 | Python worker URL |
+| `NEXT_PUBLIC_API_URL` | web | ✅ Yes | Backend API URL |
+| `PORT` | api, ai-worker | ⚠️ Defaults: 3001, 8000 | Server ports |
+
+**Note:** Missing required environment variables will cause the application to fail at startup with a clear error message listing the missing variables.
 
 ### 4. Set Up Python Virtual Environment
 
