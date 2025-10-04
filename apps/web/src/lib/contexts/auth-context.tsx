@@ -19,6 +19,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Initialize user from localStorage on mount
   useEffect(() => {
+    if (typeof window === 'undefined') return;
+
     const token = localStorage.getItem('auth_token');
     const storedUser = localStorage.getItem('user');
 
@@ -26,8 +28,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         setUser(JSON.parse(storedUser));
         // Ensure cookie is set if token exists
-        document.cookie = `auth_token=${token}; path=/; max-age=${7 * 24 * 60 * 60}`;
-      } catch (error) {
+        document.cookie = `auth_token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`;
+      } catch {
         // Invalid stored user data, clear it
         localStorage.removeItem('auth_token');
         localStorage.removeItem('user');
@@ -39,8 +41,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const setAuthToken = (token: string) => {
     // Store in localStorage for API calls
     localStorage.setItem('auth_token', token);
-    // Store in cookie for middleware access
-    document.cookie = `auth_token=${token}; path=/; max-age=${7 * 24 * 60 * 60}`; // 7 days
+    // Store in cookie for middleware access with security attributes
+    document.cookie = `auth_token=${token}; path=/; max-age=${7 * 24 * 60 * 60}; SameSite=Lax`; // 7 days
   };
 
   const clearAuthToken = () => {
