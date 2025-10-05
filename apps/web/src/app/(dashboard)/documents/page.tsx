@@ -1,12 +1,7 @@
-import type { Metadata } from 'next';
+'use client';
+
 import { DocumentUpload } from '@/components/documents/DocumentUpload';
-
-export const metadata: Metadata = {
-  title: 'Documents - Asistente Ejecutivo IA',
-};
-
-// No static generation for authenticated routes
-export const dynamic = 'force-dynamic';
+import { DocumentList } from '@/components/documents/DocumentList';
 
 export default function DocumentsPage() {
   return (
@@ -18,7 +13,16 @@ export default function DocumentsPage() {
         </p>
       </div>
 
-      <DocumentUpload />
+      <div className="space-y-8">
+        <DocumentUpload />
+
+        <div>
+          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+            Uploaded Documents
+          </h2>
+          <DocumentList />
+        </div>
+      </div>
     </div>
   );
 }

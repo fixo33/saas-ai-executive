@@ -1,6 +1,7 @@
 import {
   Controller,
   Post,
+  Get,
   UseGuards,
   UseInterceptors,
   UploadedFile,
@@ -18,6 +19,12 @@ import type { UserFromJwt } from '../auth/strategies/jwt.strategy';
 @UseGuards(JwtAuthGuard)
 export class DocumentsController {
   constructor(private readonly documentsService: DocumentsService) {}
+
+  @Get()
+  @HttpCode(HttpStatus.OK)
+  async getDocuments(@CurrentUser() user: UserFromJwt) {
+    return this.documentsService.findAll(user.tenantId);
+  }
 
   @Post('upload')
   @HttpCode(HttpStatus.CREATED)

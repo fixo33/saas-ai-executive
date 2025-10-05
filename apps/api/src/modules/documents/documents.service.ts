@@ -23,6 +23,32 @@ export class DocumentsService {
 
   constructor(private prisma: PrismaService) {}
 
+  async findAll(tenantId: string) {
+    try {
+      const documents = await this.prisma.document.findMany({
+        where: { tenantId },
+        orderBy: { uploadDate: 'desc' },
+      });
+
+      return {
+        documents: documents.map((doc) => ({
+          id: doc.id,
+          filename: doc.filename,
+          file_type: doc.fileType,
+          file_path: doc.filePath,
+          file_size_bytes: doc.fileSizeBytes,
+          processing_status: doc.processingStatus,
+          error_message: doc.errorMessage,
+          upload_date: doc.uploadDate,
+          updated_at: doc.updatedAt,
+        })),
+      };
+    } catch (error) {
+      this.logger.error('Error fetching documents', error);
+      throw new InternalServerErrorException('Failed to fetch documents');
+    }
+  }
+
   async uploadDocument(file: Express.Multer.File, tenantId: string) {
     try {
       // 1. Validate file type and size
@@ -95,10 +121,7 @@ export class DocumentsService {
     }
   }
 
-  async saveFile(
-    file: Express.Multer.File,
-    tenantId: string,
-  ): Promise<string> {
+  async saveFile(file: Express.Multer.File, tenantId: string): Promise<string> {
     try {
       // Create tenant-specific upload directory
       const uploadDir = join(process.cwd(), 'uploads', tenantId);

@@ -218,7 +218,9 @@ describe('Documents Upload (e2e)', () => {
 
       // File path should contain tenant ID
       expect(document?.filePath).toContain(tenantId);
-      expect(document?.filePath).toMatch(/^\/uploads\/[^/]+\/[a-f0-9-]+-test\.pdf$/);
+      expect(document?.filePath).toMatch(
+        /^\/uploads\/[^/]+\/[a-f0-9-]+-test\.pdf$/,
+      );
     });
 
     it('should generate unique filename with UUID prefix', async () => {
@@ -264,6 +266,201 @@ describe('Documents Upload (e2e)', () => {
 
       // Document must have tenant_id from JWT
       expect(document?.tenantId).toBe(tenantId);
+    });
+  });
+
+  describe('GET /documents', () => {
+    beforeEach(async () => {
+      // Clean up existing documents before each test
+      await prisma.document.deleteMany({
+        where: { tenantId: tenantId },
+      });
+    });
+
+    it('should return empty array when no documents exist', async () => {
+      const response = await request(app.getHttpServer())
+        .get('/documents')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(response.body).toHaveProperty('documents');
+      expect(response.body.documents).toEqual([]);
+    });
+
+    it('should return list of documents for authenticated tenant', async () => {
+      // Upload two documents first
+      await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf');
+
+      await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.docx');
+
+      // Fetch document list
+      const response = await request(app.getHttpServer())
+        .get('/documents')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(response.body.documents).toBeInstanceOf(Array);
+      expect(response.body.documents).toHaveLength(2);
+
+      // Verify document structure
+      const doc = response.body.documents[0];
+      expect(doc).toHaveProperty('id');
+      expect(doc).toHaveProperty('filename');
+      expect(doc).toHaveProperty('file_type');
+      expect(doc).toHaveProperty('file_path');
+      expect(doc).toHaveProperty('file_size_bytes');
+      expect(doc).toHaveProperty('processing_status');
+      expect(doc).toHaveProperty('error_message');
+      expect(doc).toHaveProperty('upload_date');
+      expect(doc).toHaveProperty('updated_at');
+    });
+
+    it('should return documents ordered by upload date (most recent first)', async () => {
+      // Upload three documents with small delays
+      const doc1 = await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf');
+
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      const doc2 = await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.docx');
+
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      const doc3 = await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.xlsx');
+
+      // Fetch document list
+      const response = await request(app.getHttpServer())
+        .get('/documents')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(response.body.documents).toHaveLength(3);
+
+      // Most recent should be first
+      expect(response.body.documents[0].id).toBe(doc3.body.id);
+      expect(response.body.documents[1].id).toBe(doc2.body.id);
+      expect(response.body.documents[2].id).toBe(doc1.body.id);
+    });
+
+    it('should enforce tenant isolation - only return documents for current tenant', async () => {
+      // Upload document for current tenant
+      await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf');
+
+      // Create a second tenant and user
+      const tenant2User = {
+        email: `doc-test-tenant2-${Date.now()}@example.com`,
+        password: 'TestPassword123!',
+        name: 'Tenant 2 User',
+        company_name: 'Tenant 2 Company',
+      };
+
+      const registerResponse2 = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(tenant2User);
+
+      const authToken2 = registerResponse2.body.access_token;
+      const tenantId2 = registerResponse2.body.user.tenant_id;
+      const userId2 = registerResponse2.body.user.id;
+
+      // Upload document for second tenant
+      await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken2}`)
+        .attach('file', 'apps/api/test/fixtures/test.docx');
+
+      // Fetch documents for first tenant
+      const response1 = await request(app.getHttpServer())
+        .get('/documents')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      // Should only see 1 document (own tenant's document)
+      expect(response1.body.documents).toHaveLength(1);
+      expect(response1.body.documents[0].filename).toBe('test.pdf');
+
+      // Fetch documents for second tenant
+      const response2 = await request(app.getHttpServer())
+        .get('/documents')
+        .set('Authorization', `Bearer ${authToken2}`)
+        .expect(200);
+
+      // Should only see 1 document (own tenant's document)
+      expect(response2.body.documents).toHaveLength(1);
+      expect(response2.body.documents[0].filename).toBe('test.docx');
+
+      // Cleanup second tenant
+      await prisma.document.deleteMany({ where: { tenantId: tenantId2 } });
+      await prisma.session.deleteMany({ where: { userId: userId2 } });
+      await prisma.user.deleteMany({ where: { email: tenant2User.email } });
+      await prisma.tenant.deleteMany({ where: { id: tenantId2 } });
+    });
+
+    it('should return 401 when not authenticated', async () => {
+      await request(app.getHttpServer()).get('/documents').expect(401);
+    });
+
+    it('should include processing_status field with correct values', async () => {
+      // Upload a document
+      await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf');
+
+      // Fetch documents
+      const response = await request(app.getHttpServer())
+        .get('/documents')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(response.body.documents[0].processing_status).toBe('pending');
+    });
+
+    it('should include file_type field with correct values', async () => {
+      // Upload different file types
+      await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf');
+
+      await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.docx');
+
+      await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.xlsx');
+
+      // Fetch documents
+      const response = await request(app.getHttpServer())
+        .get('/documents')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      const fileTypes = response.body.documents.map(
+        (doc: any) => doc.file_type,
+      );
+      expect(fileTypes).toContain('pdf');
+      expect(fileTypes).toContain('docx');
+      expect(fileTypes).toContain('xlsx');
     });
   });
 });

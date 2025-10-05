@@ -5,6 +5,8 @@ import { Upload, X, FileText, FileSpreadsheet, File as FileIcon } from 'lucide-r
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Progress } from '@/components/ui/progress';
+import { useUploadDocument } from '@/lib/api/documents';
 
 // Constants
 const MAX_FILE_SIZE_MB = 10;
@@ -64,7 +66,14 @@ export function DocumentUpload() {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isDragActive, setIsDragActive] = useState(false);
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const uploadMutation = useUploadDocument((percentage) => {
+    setUploadProgress(percentage);
+  });
 
   const validateFile = (file: File): { isValid: boolean; errorMessage?: string } => {
     // Check file type
@@ -145,9 +154,27 @@ export function DocumentUpload() {
     setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleUpload = () => {
-    // This will be implemented in Story 2.2 with API integration
-    console.log('Uploading files:', selectedFiles);
+  const handleUpload = async () => {
+    if (selectedFiles.length === 0) return;
+
+    setIsUploading(true);
+    setUploadError(null);
+    setUploadProgress(0);
+
+    try {
+      // Upload files sequentially
+      for (const file of selectedFiles) {
+        await uploadMutation.mutateAsync(file);
+      }
+
+      // Clear files and reset after successful upload
+      setSelectedFiles([]);
+      setUploadProgress(0);
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : 'Upload failed');
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const openFileDialog = () => {
@@ -156,6 +183,13 @@ export function DocumentUpload() {
 
   return (
     <div className="space-y-6">
+      {/* Upload Error */}
+      {uploadError && (
+        <Alert variant="destructive">
+          <AlertDescription>{uploadError}</AlertDescription>
+        </Alert>
+      )}
+
       {/* Validation Errors */}
       {validationErrors.length > 0 && (
         <div className="space-y-2">
@@ -165,6 +199,19 @@ export function DocumentUpload() {
             </Alert>
           ))}
         </div>
+      )}
+
+      {/* Upload Progress */}
+      {isUploading && (
+        <Card className="p-4">
+          <div className="space-y-2">
+            <div className="flex justify-between text-sm">
+              <span className="font-medium">Uploading...</span>
+              <span className="text-gray-500">{Math.round(uploadProgress)}%</span>
+            </div>
+            <Progress value={uploadProgress} />
+          </div>
+        </Card>
       )}
 
       {/* Drag and Drop Zone */}
@@ -250,11 +297,11 @@ export function DocumentUpload() {
       <div className="flex justify-end">
         <Button
           onClick={handleUpload}
-          disabled={selectedFiles.length === 0}
+          disabled={selectedFiles.length === 0 || isUploading}
           size="lg"
           className="min-w-[200px]"
         >
-          Upload {selectedFiles.length > 0 && `${selectedFiles.length} file${selectedFiles.length > 1 ? 's' : ''}`}
+          {isUploading ? 'Uploading...' : `Upload ${selectedFiles.length > 0 ? `${selectedFiles.length} file${selectedFiles.length > 1 ? 's' : ''}` : ''}`}
         </Button>
       </div>
     </div>

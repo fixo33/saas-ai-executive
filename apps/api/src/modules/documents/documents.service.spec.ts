@@ -1,5 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, InternalServerErrorException } from '@nestjs/common';
+import {
+  BadRequestException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { DocumentsService } from './documents.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -60,7 +63,8 @@ describe('DocumentsService', () => {
     it('should accept DOCX files', () => {
       const mockFile = {
         originalname: 'test.docx',
-        mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        mimetype:
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         size: 1024,
       } as Express.Multer.File;
 
@@ -70,7 +74,8 @@ describe('DocumentsService', () => {
     it('should accept XLSX files', () => {
       const mockFile = {
         originalname: 'test.xlsx',
-        mimetype: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        mimetype:
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         size: 1024,
       } as Express.Multer.File;
 
@@ -84,7 +89,9 @@ describe('DocumentsService', () => {
         size: 1024,
       } as Express.Multer.File;
 
-      expect(() => service.validateFileType(mockFile)).toThrow(BadRequestException);
+      expect(() => service.validateFileType(mockFile)).toThrow(
+        BadRequestException,
+      );
       expect(() => service.validateFileType(mockFile)).toThrow(
         'Invalid file type: test.txt. Only PDF, DOCX, and XLSX files are supported.',
       );
@@ -97,7 +104,9 @@ describe('DocumentsService', () => {
         size: 1024,
       } as Express.Multer.File;
 
-      expect(() => service.validateFileType(mockFile)).toThrow(BadRequestException);
+      expect(() => service.validateFileType(mockFile)).toThrow(
+        BadRequestException,
+      );
     });
 
     it('should reject PNG files', () => {
@@ -107,7 +116,9 @@ describe('DocumentsService', () => {
         size: 1024,
       } as Express.Multer.File;
 
-      expect(() => service.validateFileType(mockFile)).toThrow(BadRequestException);
+      expect(() => service.validateFileType(mockFile)).toThrow(
+        BadRequestException,
+      );
     });
 
     it('should reject files with wrong MIME type even if extension is correct', () => {
@@ -117,7 +128,9 @@ describe('DocumentsService', () => {
         size: 1024,
       } as Express.Multer.File;
 
-      expect(() => service.validateFileType(mockFile)).toThrow(BadRequestException);
+      expect(() => service.validateFileType(mockFile)).toThrow(
+        BadRequestException,
+      );
     });
   });
 
@@ -149,8 +162,12 @@ describe('DocumentsService', () => {
         size: 15 * 1024 * 1024, // 15MB
       } as Express.Multer.File;
 
-      expect(() => service.validateFileSize(mockFile)).toThrow(BadRequestException);
-      expect(() => service.validateFileSize(mockFile)).toThrow(/File too large/);
+      expect(() => service.validateFileSize(mockFile)).toThrow(
+        BadRequestException,
+      );
+      expect(() => service.validateFileSize(mockFile)).toThrow(
+        /File too large/,
+      );
       expect(() => service.validateFileSize(mockFile)).toThrow(/15.00MB/);
     });
 
@@ -161,7 +178,9 @@ describe('DocumentsService', () => {
         size: 10 * 1024 * 1024 + 1, // 10MB + 1 byte
       } as Express.Multer.File;
 
-      expect(() => service.validateFileSize(mockFile)).toThrow(BadRequestException);
+      expect(() => service.validateFileSize(mockFile)).toThrow(
+        BadRequestException,
+      );
     });
   });
 

@@ -34,7 +34,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     // CRITICAL SECURITY: Validate tenant_id exists in JWT payload
     // Without this check, tokens without tenant_id would be accepted, breaking tenant isolation
     if (!payload.tenant_id) {
-      throw new UnauthorizedException('JWT payload missing required tenant_id claim');
+      throw new UnauthorizedException(
+        'JWT payload missing required tenant_id claim',
+      );
     }
 
     return {

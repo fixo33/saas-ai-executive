@@ -46,7 +46,12 @@ describe('Tenant Isolation Security (e2e)', () => {
   async function createTenantWithUser(
     email: string,
     companyName: string,
-  ): Promise<{ token: string; userId: string; tenantId: string; email: string }> {
+  ): Promise<{
+    token: string;
+    userId: string;
+    tenantId: string;
+    email: string;
+  }> {
     const response = await request(app.getHttpServer())
       .post('/auth/register')
       .send({
@@ -61,9 +66,7 @@ describe('Tenant Isolation Security (e2e)', () => {
 
     // Decode JWT to extract user_id and tenant_id
     const [, payloadBase64] = token.split('.');
-    const payload = JSON.parse(
-      Buffer.from(payloadBase64, 'base64').toString(),
-    );
+    const payload = JSON.parse(Buffer.from(payloadBase64, 'base64').toString());
 
     return {
       token,
@@ -220,9 +223,7 @@ describe('Tenant Isolation Security (e2e)', () => {
     });
 
     it('should reject request without Authorization header', async () => {
-      await request(app.getHttpServer())
-        .get('/user/profile')
-        .expect(401);
+      await request(app.getHttpServer()).get('/user/profile').expect(401);
     });
   });
 
