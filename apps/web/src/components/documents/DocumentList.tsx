@@ -4,30 +4,9 @@ import React from 'react';
 import { useDocuments } from '@/lib/api/documents';
 import { ProcessingStatus } from './ProcessingStatus';
 import { Card } from '@/components/ui/card';
-import { FileText, FileSpreadsheet, File as FileIcon } from 'lucide-react';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-
-const getFileIcon = (fileType: string) => {
-  switch (fileType) {
-    case 'pdf':
-      return <FileText className="h-5 w-5 text-red-500" />;
-    case 'xlsx':
-      return <FileSpreadsheet className="h-5 w-5 text-green-500" />;
-    case 'docx':
-      return <FileIcon className="h-5 w-5 text-blue-500" />;
-    default:
-      return <FileIcon className="h-5 w-5 text-gray-500" />;
-  }
-};
-
-const formatFileSize = (bytes: number): string => {
-  if (bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
-};
+import { formatFileSize, getFileIcon } from '@/lib/utils/file-helpers';
 
 export function DocumentList() {
   const { data, isLoading, error } = useDocuments();

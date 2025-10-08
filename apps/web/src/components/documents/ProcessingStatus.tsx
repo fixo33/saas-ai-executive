@@ -59,11 +59,12 @@ export function ProcessingStatus({ status, errorMessage }: ProcessingStatusProps
       <Badge
         variant={variant}
         className={cn(
+          'flex items-center gap-1',
           status === 'completed' && 'bg-green-100 text-green-800 border-green-200 hover:bg-green-100/80'
         )}
       >
         {icon}
-        {label}
+        <span>{label}</span>
       </Badge>
       {status === 'failed' && errorMessage && (
         <p className="text-xs text-red-600 mt-1">{errorMessage}</p>

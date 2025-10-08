@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
-import { Upload, X, FileText, FileSpreadsheet, File as FileIcon } from 'lucide-react';
+import { Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
 import { useUploadDocument } from '@/lib/api/documents';
+import { formatFileSize, getFileExtension, getFileIcon } from '@/lib/utils/file-helpers';
 
 // Constants
 const MAX_FILE_SIZE_MB = 10;
@@ -24,10 +25,6 @@ interface ValidationError {
 }
 
 // Helper Functions
-const getFileExtension = (filename: string): string => {
-  return filename.substring(filename.lastIndexOf('.')).toLowerCase();
-};
-
 const validateFileType = (file: File): boolean => {
   const extension = getFileExtension(file.name);
   const mimeTypeValid = ALLOWED_MIME_TYPES.includes(file.type);
@@ -38,28 +35,6 @@ const validateFileType = (file: File): boolean => {
 const validateFileSize = (file: File): boolean => {
   const maxSizeBytes = MAX_FILE_SIZE_MB * 1024 * 1024;
   return file.size <= maxSizeBytes;
-};
-
-const formatFileSize = (bytes: number): string => {
-  if (bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
-};
-
-const getFileIcon = (filename: string) => {
-  const extension = getFileExtension(filename);
-  switch (extension) {
-    case '.pdf':
-      return <FileText className="h-5 w-5 text-red-500" />;
-    case '.xlsx':
-      return <FileSpreadsheet className="h-5 w-5 text-green-500" />;
-    case '.docx':
-      return <FileIcon className="h-5 w-5 text-blue-500" />;
-    default:
-      return <FileIcon className="h-5 w-5 text-gray-500" />;
-  }
 };
 
 export function DocumentUpload() {
