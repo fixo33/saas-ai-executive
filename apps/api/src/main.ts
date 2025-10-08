@@ -5,6 +5,26 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
 
+  // Configurar CORS
+  app.enableCors({
+    origin: [
+      'http://localhost:3000', // Next.js dev server
+      'http://127.0.0.1:3000',
+      'https://localhost:3000',
+      process.env.FRONTEND_URL || 'http://localhost:3000', // Para producción
+    ],
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+    allowedHeaders: [
+      'Content-Type', 
+      'Authorization', 
+      'X-Requested-With',
+      'Accept',
+      'Origin',
+      'x-tenant-id'
+    ],
+    credentials: true, // Para cookies y autenticación
+  });
+
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true, // Strip non-whitelisted properties
@@ -13,6 +33,7 @@ async function bootstrap() {
     }),
   );
 
+  app.setGlobalPrefix('v1');
   await app.listen(process.env.PORT ?? 3001);
 }
 void bootstrap();

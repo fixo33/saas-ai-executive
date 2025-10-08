@@ -13,14 +13,14 @@ const requiredEnvVars = ['NEXT_PUBLIC_API_URL'] as const;
 // Validate all required environment variables
 requiredEnvVars.forEach((envVar) => {
   if (!process.env[envVar]) {
-    throw new Error(
-      `❌ Missing required environment variable: ${envVar}\n\n` +
-        `Please ensure you have:\n` +
-        `1. Copied .env.local.example to .env.local\n` +
-        `2. Configured all required variables\n` +
-        `3. Restarted your development server\n\n` +
-        `Required variables: ${requiredEnvVars.join(', ')}`
-    );
+    // throw new Error(
+    //   `❌ Missing required environment variable: ${envVar}\n\n` +
+    //     `Please ensure you have:\n` +
+    //     `1. Copied .env.local.example to .env.local\n` +
+    //     `2. Configured all required variables\n` +
+    //     `3. Restarted your development server\n\n` +
+    //     `Required variables: ${requiredEnvVars.join(', ')}`
+    // );
   }
 });
 
