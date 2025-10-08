@@ -35,7 +35,7 @@ class Document(Base):
     """
     __tablename__ = "documents"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    id = Column(String, primary_key=True)  # TEXT type to match Prisma's UUID string mapping
     tenant_id = Column(
         String,  # TEXT type to match Prisma's UUID mapping
         ForeignKey("tenants.id", ondelete="CASCADE"),
@@ -66,9 +66,9 @@ class DocumentChunk(Base):
     """
     __tablename__ = "document_chunks"
 
-    id = Column(UUID(as_uuid=True), primary_key=True, server_default=text("gen_random_uuid()"))
+    id = Column(String, primary_key=True)  # TEXT type to match Prisma's UUID string mapping
     document_id = Column(
-        UUID(as_uuid=True),
+        String,  # TEXT type to match Prisma's UUID string mapping
         ForeignKey("documents.id", ondelete="CASCADE"),
         nullable=False
     )

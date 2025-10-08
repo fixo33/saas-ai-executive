@@ -26,6 +26,9 @@ class Config:
     # Server
     PORT: int = int(os.getenv('PORT', '8000'))
 
+    # CORS - Frontend URL for security
+    FRONTEND_URL: str = os.getenv('FRONTEND_URL', 'http://localhost:3000')
+
     @classmethod
     def validate(cls) -> None:
         """
@@ -43,7 +46,7 @@ class Config:
 
         if missing_vars:
             raise ValueError(
-                f"\n\n❌ Missing required environment variables: {', '.join(missing_vars)}\n\n"
+                f"\n\nMissing required environment variables: {', '.join(missing_vars)}\n\n"
                 f"Please ensure you have:\n"
                 f"1. Copied .env.example to .env in apps/ai-worker/\n"
                 f"2. Configured all required variables\n"
@@ -62,3 +65,4 @@ config.validate()
 DATABASE_URL = config.DATABASE_URL
 OPENAI_API_KEY = config.OPENAI_API_KEY
 PORT = config.PORT
+FRONTEND_URL = config.FRONTEND_URL
