@@ -8,6 +8,7 @@ import {
   BadRequestException,
   HttpStatus,
   HttpCode,
+  Logger,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { DocumentsService } from './documents.service';
@@ -18,6 +19,8 @@ import type { UserFromJwt } from '../auth/strategies/jwt.strategy';
 @Controller('documents')
 @UseGuards(JwtAuthGuard)
 export class DocumentsController {
+  private readonly logger = new Logger(DocumentsController.name);
+
   constructor(private readonly documentsService: DocumentsService) {}
 
   @Get()
@@ -45,7 +48,10 @@ export class DocumentsController {
       .triggerProcessing(uploadResult.id)
       .catch((error) => {
         // Log error but don't fail the upload
-        console.error(`Failed to trigger AI processing for document ${uploadResult.id}:`, error);
+        this.logger.error(
+          `Failed to trigger AI processing for document ${uploadResult.id}`,
+          error instanceof Error ? error.stack : error,
+        );
       });
 
     return uploadResult;
