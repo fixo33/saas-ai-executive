@@ -1,4 +1,4 @@
-import { Document } from '../../../../../shared/src/types';
+import { Document } from '@saas-ai-executive/shared';
 
 export class DocumentResponseDto {
   id: string;

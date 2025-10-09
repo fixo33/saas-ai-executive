@@ -3,6 +3,7 @@ import {
   BadRequestException,
   InternalServerErrorException,
   NotFoundException,
+  ForbiddenException,
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
@@ -254,5 +255,96 @@ export class DocumentsService {
   private getFileExtension(filename: string): string {
     const lastDotIndex = filename.lastIndexOf('.');
     return lastDotIndex >= 0 ? filename.substring(lastDotIndex) : '';
+  }
+
+  async deleteDocument(documentId: string, tenantId: string): Promise<{ message: string }> {
+    this.logger.log(`Deleting document ${documentId} for tenant ${tenantId}`);
+
+    try {
+      // 1. Find the document and verify tenant ownership
+      const document = await this.prisma.document.findUnique({
+        where: { id: documentId },
+      });
+
+      if (!document) {
+        throw new NotFoundException('Document not found');
+      }
+
+      // CRITICAL SECURITY: Verify document belongs to the requesting tenant
+      if (document.tenantId !== tenantId) {
+        this.logger.warn(
+          `Tenant ${tenantId} attempted to delete document ${documentId} belonging to tenant ${document.tenantId}`
+        );
+        throw new ForbiddenException('You do not have permission to delete this document');
+      }
+
+      // 2. Perform atomic transaction: delete document and decrement usage counter
+      await this.prisma.$transaction(async (tx) => {
+        // Delete the document (cascade delete will remove chunks via database constraints)
+        await tx.document.delete({
+          where: { id: documentId },
+        });
+
+        // Decrement the tenant's document usage counter
+        await tx.tenantUsage.update({
+          where: { tenantId },
+          data: {
+            documentsUploaded: {
+              decrement: 1,
+            },
+          },
+        });
+
+        this.logger.log(
+          `Document ${documentId} deleted and usage counter decremented for tenant ${tenantId}`
+        );
+      });
+
+      // 3. Delete physical file from filesystem (async, don't wait for success/failure)
+      // Note: In tests, we'll expose this for testing purposes
+      const fileDeletionPromise = this.deletePhysicalFile(document.filePath).catch((error) => {
+        this.logger.error(
+          `Failed to delete physical file ${document.filePath} for document ${documentId}`,
+          error
+        );
+        // Don't fail the operation if file deletion fails
+      });
+
+      const result = { message: 'Document deleted successfully' };
+
+      // Expose the promise for testing (only in test environment)
+      if (process.env.NODE_ENV === 'test') {
+        (result as any)._fileDeletionPromise = fileDeletionPromise;
+      }
+
+      return result;
+    } catch (error) {
+      if (
+        error instanceof NotFoundException ||
+        error instanceof ForbiddenException
+      ) {
+        throw error;
+      }
+
+      this.logger.error(
+        `Failed to delete document ${documentId} for tenant ${tenantId}`,
+        error
+      );
+      throw new InternalServerErrorException('Failed to delete document');
+    }
+  }
+
+  private async deletePhysicalFile(filePath: string): Promise<void> {
+    try {
+      const absolutePath = join(process.cwd(), filePath);
+      await fs.unlink(absolutePath);
+      this.logger.log(`Physical file deleted: ${absolutePath}`);
+    } catch (error) {
+      // If file doesn't exist, that's okay - it might have been deleted already
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+        throw error;
+      }
+      this.logger.log(`Physical file already deleted: ${filePath}`);
+    }
   }
 }

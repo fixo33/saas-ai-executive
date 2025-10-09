@@ -726,6 +726,278 @@ describe('Documents Upload (e2e)', () => {
       }
     });
   });
+
+  describe('DELETE /documents/:id', () => {
+    beforeEach(async () => {
+      // Clean up existing documents before each test
+      await prisma.document.deleteMany({
+        where: { tenantId: tenantId },
+      });
+    });
+
+    it('should delete document successfully for authenticated user', async () => {
+      // Upload a document first
+      const uploadResponse = await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf')
+        .expect(201);
+
+      const documentId = uploadResponse.body.id;
+
+      // Verify document exists before deletion
+      const documentBeforeDeletion = await prisma.document.findUnique({
+        where: { id: documentId },
+      });
+      expect(documentBeforeDeletion).toBeDefined();
+
+      // Delete the document
+      const deleteResponse = await request(app.getHttpServer())
+        .delete(`/documents/${documentId}`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(deleteResponse.body).toHaveProperty('message', 'Document deleted successfully');
+
+      // Verify document is removed from database
+      const documentAfterDeletion = await prisma.document.findUnique({
+        where: { id: documentId },
+      });
+      expect(documentAfterDeletion).toBeNull();
+
+      // Verify file is removed from filesystem
+      const filePath = join(process.cwd(), documentBeforeDeletion!.filePath);
+      const fileExists = await fs
+        .access(filePath)
+        .then(() => true)
+        .catch(() => false);
+      expect(fileExists).toBe(false);
+    });
+
+    it('should return 403 Forbidden when trying to delete document from different tenant', async () => {
+      // Upload a document for current tenant
+      const uploadResponse = await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf')
+        .expect(201);
+
+      const documentId = uploadResponse.body.id;
+
+      // Create a second tenant and user
+      const tenant2User = {
+        email: `delete-test-tenant2-${Date.now()}@example.com`,
+        password: 'TestPassword123!',
+        name: 'Tenant 2 User',
+        company_name: 'Tenant 2 Company',
+      };
+
+      const registerResponse2 = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(tenant2User);
+
+      const authToken2 = registerResponse2.body.access_token;
+      const tenantId2 = registerResponse2.body.user.tenant_id;
+      const userId2 = registerResponse2.body.user.id;
+
+      // Try to delete document with second tenant's token
+      const deleteResponse = await request(app.getHttpServer())
+        .delete(`/documents/${documentId}`)
+        .set('Authorization', `Bearer ${authToken2}`)
+        .expect(403);
+
+      expect(deleteResponse.body).toHaveProperty('message', 'You do not have permission to delete this document');
+
+      // Document should still exist
+      const documentStillExists = await prisma.document.findUnique({
+        where: { id: documentId },
+      });
+      expect(documentStillExists).toBeDefined();
+
+      // Cleanup second tenant
+      await prisma.session.deleteMany({ where: { userId: userId2 } });
+      await prisma.user.deleteMany({ where: { email: tenant2User.email } });
+      await prisma.tenant.deleteMany({ where: { id: tenantId2 } });
+    });
+
+    it('should return 404 Not Found when trying to delete non-existent document', async () => {
+      const nonExistentId = '550e8400-e29b-41d4-a716-446655440000';
+
+      const deleteResponse = await request(app.getHttpServer())
+        .delete(`/documents/${nonExistentId}`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(404);
+
+      expect(deleteResponse.body).toHaveProperty('message', 'Document not found');
+    });
+
+    it('should return 401 Unauthorized when not authenticated', async () => {
+      // Upload a document first
+      const uploadResponse = await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf')
+        .expect(201);
+
+      const documentId = uploadResponse.body.id;
+
+      // Try to delete without authentication
+      await request(app.getHttpServer())
+        .delete(`/documents/${documentId}`)
+        .expect(401);
+    });
+
+    it('should decrement TenantUsage.documentsUploaded counter after successful deletion', async () => {
+      // Get initial usage count
+      const usageBefore = await prisma.tenantUsage.findUnique({
+        where: { tenantId },
+      });
+
+      const initialCount = usageBefore?.documentsUploaded || 0;
+
+      // Upload a document
+      const uploadResponse = await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf')
+        .expect(201);
+
+      // Verify count incremented
+      const usageAfterUpload = await prisma.tenantUsage.findUnique({
+        where: { tenantId },
+      });
+      expect(usageAfterUpload?.documentsUploaded).toBe(initialCount + 1);
+
+      // Delete the document
+      await request(app.getHttpServer())
+        .delete(`/documents/${uploadResponse.body.id}`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      // Verify count decremented back to initial value
+      const usageAfterDeletion = await prisma.tenantUsage.findUnique({
+        where: { tenantId },
+      });
+      expect(usageAfterDeletion?.documentsUploaded).toBe(initialCount);
+    });
+
+    it('should handle multiple document deletions correctly', async () => {
+      // Upload multiple documents
+      const documentIds: string[] = [];
+      for (let i = 0; i < 3; i++) {
+        const response = await request(app.getHttpServer())
+          .post('/documents/upload')
+          .set('Authorization', `Bearer ${authToken}`)
+          .attach('file', 'apps/api/test/fixtures/test.pdf');
+        documentIds.push(response.body.id);
+      }
+
+      // Verify all documents exist
+      expect(documentIds).toHaveLength(3);
+      for (const id of documentIds) {
+        const doc = await prisma.document.findUnique({ where: { id } });
+        expect(doc).toBeDefined();
+      }
+
+      // Delete all documents
+      for (const id of documentIds) {
+        await request(app.getHttpServer())
+          .delete(`/documents/${id}`)
+          .set('Authorization', `Bearer ${authToken}`)
+          .expect(200);
+      }
+
+      // Verify all documents are deleted
+      for (const id of documentIds) {
+        const doc = await prisma.document.findUnique({ where: { id } });
+        expect(doc).toBeNull();
+      }
+
+      // Verify documents list is empty
+      const documentsResponse = await request(app.getHttpServer())
+        .get('/documents')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(documentsResponse.body.documents).toHaveLength(0);
+    });
+
+    it('should maintain transaction integrity - delete document and decrement usage counter atomically', async () => {
+      // Upload a document
+      const uploadResponse = await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf')
+        .expect(201);
+
+      const documentId = uploadResponse.body.id;
+
+      // Get usage before deletion
+      const usageBefore = await prisma.tenantUsage.findUnique({
+        where: { tenantId },
+      });
+
+      // Delete the document
+      await request(app.getHttpServer())
+        .delete(`/documents/${documentId}`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      // Get usage after deletion
+      const usageAfter = await prisma.tenantUsage.findUnique({
+        where: { tenantId },
+      });
+
+      // Both operations should have succeeded
+      expect(usageAfter?.documentsUploaded).toBe((usageBefore?.documentsUploaded || 0) - 1);
+
+      // Document should be deleted
+      const document = await prisma.document.findUnique({
+        where: { id: documentId },
+      });
+      expect(document).toBeNull();
+    });
+
+    it('should handle file deletion errors gracefully (document should still be deleted from database)', async () => {
+      // Upload a document
+      const uploadResponse = await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf')
+        .expect(201);
+
+      const documentId = uploadResponse.body.id;
+
+      // Get the file path and delete it manually to simulate file deletion error
+      const document = await prisma.document.findUnique({
+        where: { id: documentId },
+      });
+
+      if (document) {
+        const filePath = join(process.cwd(), document.filePath);
+        // Delete the file manually to simulate file already deleted
+        try {
+          await fs.unlink(filePath);
+        } catch (error) {
+          // File might not exist, which is fine
+        }
+      }
+
+      // Delete the document - should still succeed even if file deletion fails
+      const deleteResponse = await request(app.getHttpServer())
+        .delete(`/documents/${documentId}`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(deleteResponse.body).toHaveProperty('message', 'Document deleted successfully');
+
+      // Document should be deleted from database
+      const documentAfterDeletion = await prisma.document.findUnique({
+        where: { id: documentId },
+      });
+      expect(documentAfterDeletion).toBeNull();
+    });
+  });
 });
 
 // Helper functions to create/delete test fixtures

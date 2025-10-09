@@ -31,3 +31,7 @@ export interface DocumentChunk {
   metadata: Record<string, any>;
   createdAt: Date;
 }
+
+export interface DeleteDocumentResponse {
+  message: string;
+}

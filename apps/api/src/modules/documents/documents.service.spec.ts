@@ -3,19 +3,25 @@ import {
   BadRequestException,
   InternalServerErrorException,
   NotFoundException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { DocumentsService } from './documents.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiWorkerClient } from './ai-worker.client';
 
+// Set test environment
+process.env.NODE_ENV = 'test';
+
 // Mock fs module
 const mockMkdir = jest.fn();
 const mockWriteFile = jest.fn();
+const mockUnlink = jest.fn();
 
 jest.mock('fs', () => ({
   promises: {
     mkdir: mockMkdir,
     writeFile: mockWriteFile,
+    unlink: mockUnlink,
   },
 }));
 
@@ -30,7 +36,12 @@ describe('DocumentsService', () => {
       update: jest.fn(),
       findMany: jest.fn(),
       count: jest.fn(),
+      delete: jest.fn(),
     },
+    tenantUsage: {
+      update: jest.fn(),
+    },
+    $transaction: jest.fn(),
   };
 
   const mockAiWorkerClient = {
@@ -666,6 +677,165 @@ describe('DocumentsService', () => {
 
       expect(mockPrismaService.document.findMany).not.toHaveBeenCalledWith({
         where: { tenantId: otherTenantId },
+      });
+    });
+  });
+
+  describe('deleteDocument', () => {
+    const documentId = 'doc-123';
+    const tenantId = 'tenant-123';
+    const otherTenantId = 'tenant-456';
+
+    const mockDocument = {
+      id: documentId,
+      tenantId,
+      filename: 'test.pdf',
+      fileType: 'pdf',
+      filePath: '/uploads/tenant-123/uuid-test.pdf',
+      fileSizeBytes: 1024,
+      processingStatus: 'completed',
+      uploadDate: new Date(),
+      updatedAt: new Date(),
+    };
+
+    beforeEach(() => {
+      mockUnlink.mockReset();
+    });
+
+    it('should successfully delete document and decrement usage counter', async () => {
+      mockPrismaService.document.findUnique.mockResolvedValue(mockDocument);
+      mockPrismaService.$transaction.mockImplementation(async (callback) => {
+        await callback(mockPrismaService);
+      });
+      mockPrismaService.document.delete.mockResolvedValue(mockDocument);
+      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsUploaded: 9 });
+      mockUnlink.mockResolvedValue(undefined);
+
+      const result = await service.deleteDocument(documentId, tenantId);
+
+      expect(mockPrismaService.document.findUnique).toHaveBeenCalledWith({
+        where: { id: documentId },
+      });
+
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(mockPrismaService.document.delete).toHaveBeenCalledWith({
+        where: { id: documentId },
+      });
+      expect(mockPrismaService.tenantUsage.update).toHaveBeenCalledWith({
+        where: { tenantId },
+        data: {
+          documentsUploaded: { decrement: 1 },
+        },
+      });
+
+      expect(result.message).toBe('Document deleted successfully');
+      expect(result._fileDeletionPromise).toBeDefined();
+    });
+
+    it('should throw NotFoundException when document does not exist', async () => {
+      mockPrismaService.document.findUnique.mockResolvedValue(null);
+
+      await expect(service.deleteDocument(documentId, tenantId)).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(service.deleteDocument(documentId, tenantId)).rejects.toThrow(
+        'Document not found',
+      );
+
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockPrismaService.document.delete).not.toHaveBeenCalled();
+      expect(mockPrismaService.tenantUsage.update).not.toHaveBeenCalled();
+    });
+
+    it('should throw ForbiddenException when document belongs to different tenant', async () => {
+      const otherTenantDocument = { ...mockDocument, tenantId: otherTenantId };
+      mockPrismaService.document.findUnique.mockResolvedValue(otherTenantDocument);
+
+      await expect(service.deleteDocument(documentId, tenantId)).rejects.toThrow(
+        ForbiddenException,
+      );
+      await expect(service.deleteDocument(documentId, tenantId)).rejects.toThrow(
+        'You do not have permission to delete this document',
+      );
+
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      expect(mockPrismaService.document.delete).not.toHaveBeenCalled();
+      expect(mockPrismaService.tenantUsage.update).not.toHaveBeenCalled();
+    });
+
+    it('should handle transaction rollback when database operations fail', async () => {
+      mockPrismaService.document.findUnique.mockResolvedValue(mockDocument);
+      mockPrismaService.$transaction.mockRejectedValue(new Error('Database connection failed'));
+
+      await expect(service.deleteDocument(documentId, tenantId)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+      await expect(service.deleteDocument(documentId, tenantId)).rejects.toThrow(
+        'Failed to delete document',
+      );
+
+      expect(mockPrismaService.document.delete).not.toHaveBeenCalled();
+      expect(mockPrismaService.tenantUsage.update).not.toHaveBeenCalled();
+    });
+
+    it('should handle file deletion errors gracefully', async () => {
+      mockPrismaService.document.findUnique.mockResolvedValue(mockDocument);
+      mockPrismaService.$transaction.mockImplementation(async (callback) => {
+        await callback(mockPrismaService);
+      });
+      mockPrismaService.document.delete.mockResolvedValue(mockDocument);
+      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsUploaded: 9 });
+      mockUnlink.mockRejectedValue(new Error('Permission denied'));
+
+      const result = await service.deleteDocument(documentId, tenantId);
+
+      // Should still succeed even if file deletion fails
+      expect(result.message).toBe('Document deleted successfully');
+      expect(result._fileDeletionPromise).toBeDefined();
+    });
+
+    it('should handle file already deleted case', async () => {
+      mockPrismaService.document.findUnique.mockResolvedValue(mockDocument);
+      mockPrismaService.$transaction.mockImplementation(async (callback) => {
+        await callback(mockPrismaService);
+      });
+      mockPrismaService.document.delete.mockResolvedValue(mockDocument);
+      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsUploaded: 9 });
+
+      const fileNotFoundError = new Error('File not found') as NodeJS.ErrnoException;
+      fileNotFoundError.code = 'ENOENT';
+      mockUnlink.mockRejectedValue(fileNotFoundError);
+
+      const result = await service.deleteDocument(documentId, tenantId);
+
+      // Should still succeed even if file was already deleted
+      expect(result.message).toBe('Document deleted successfully');
+      expect(result._fileDeletionPromise).toBeDefined();
+    });
+
+    it('should verify tenant isolation in database operations', async () => {
+      mockPrismaService.document.findUnique.mockResolvedValue(mockDocument);
+      mockPrismaService.$transaction.mockImplementation(async (callback) => {
+        await callback(mockPrismaService);
+      });
+      mockPrismaService.document.delete.mockResolvedValue(mockDocument);
+      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsUploaded: 9 });
+      mockUnlink.mockResolvedValue(undefined);
+
+      await service.deleteDocument(documentId, tenantId);
+
+      // Verify that tenant usage update uses the correct tenant ID
+      expect(mockPrismaService.tenantUsage.update).toHaveBeenCalledWith({
+        where: { tenantId },
+        data: {
+          documentsUploaded: { decrement: 1 },
+        },
+      });
+
+      // Ensure other tenant's usage is not affected
+      expect(mockPrismaService.tenantUsage.update).not.toHaveBeenCalledWith({
+        where: { tenantId: otherTenantId },
+        data: expect.any(Object),
       });
     });
   });

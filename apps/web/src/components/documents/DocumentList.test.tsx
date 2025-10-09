@@ -1,11 +1,17 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { DocumentList } from './DocumentList';
 import { Document, ProcessingStatus } from '@saas-ai-executive/shared';
 
 // Mock the API hook
 jest.mock('@/lib/api/documents', () => ({
   useDocuments: jest.fn(),
+  useDeleteDocument: jest.fn(() => ({
+    mutate: jest.fn(),
+    isPending: false,
+    reset: jest.fn(),
+  })),
 }));
 
 // Mock the ProcessingStatus component
@@ -26,6 +32,42 @@ jest.mock('@/components/ui/card', () => ({
   ),
 }));
 
+jest.mock('@/components/ui/button', () => ({
+  Button: ({ children, onClick, disabled, className, ...props }: any) => (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={className}
+      data-testid={props['data-testid'] || 'button'}
+      {...props}
+    >
+      {children}
+    </button>
+  ),
+}));
+
+jest.mock('@/components/ui/alert-dialog', () => ({
+  AlertDialog: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  AlertDialogTrigger: ({ children }: { children: React.ReactNode }) => children,
+  AlertDialogContent: ({ children }: { children: React.ReactNode }) => (
+    <div data-testid="alert-dialog-content">{children}</div>
+  ),
+  AlertDialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  AlertDialogTitle: ({ children }: { children: React.ReactNode }) => <div data-testid="alert-dialog-title">{children}</div>,
+  AlertDialogDescription: ({ children }: { children: React.ReactNode }) => <div data-testid="alert-dialog-description">{children}</div>,
+  AlertDialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  AlertDialogAction: ({ children, onClick, disabled }: { children: React.ReactNode; onClick?: () => void; disabled?: boolean }) => (
+    <button onClick={onClick} disabled={disabled} data-testid="alert-dialog-action">
+      {children}
+    </button>
+  ),
+  AlertDialogCancel: ({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) => (
+    <button onClick={onClick} data-testid="alert-dialog-cancel">
+      {children}
+    </button>
+  ),
+}));
+
 // Mock the file helpers
 jest.mock('@/lib/utils/file-helpers', () => ({
   formatFileSize: (bytes: number) => `${bytes} bytes`,
@@ -37,7 +79,27 @@ jest.mock('date-fns', () => ({
   format: (date: Date, formatStr: string, options?: any) => 'January 10, 2025 at 10:00 AM',
 }));
 
+// Mock lucide-react icons
+jest.mock('lucide-react', () => ({
+  Trash2: ({ className }: { className?: string }) => (
+    <div data-testid="trash-icon" className={className} />
+  ),
+}));
+
 const mockUseDocuments = require('@/lib/api/documents').useDocuments;
+const mockUseDeleteDocument = require('@/lib/api/documents').useDeleteDocument;
+
+// Reset all mocks before each test
+beforeEach(() => {
+  jest.clearAllMocks();
+
+  // Set up default mock for useDeleteDocument
+  mockUseDeleteDocument.mockReturnValue({
+    mutate: jest.fn(),
+    isPending: false,
+    reset: jest.fn(),
+  });
+});
 
 const mockDocuments: Document[] = [
   {
@@ -76,9 +138,6 @@ const mockDocuments: Document[] = [
 ];
 
 describe('DocumentList', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
 
   it('renders loading state', () => {
     mockUseDocuments.mockReturnValue({
@@ -184,6 +243,169 @@ describe('DocumentList', () => {
     // Check that cards have proper styling
     cards.forEach(card => {
       expect(card).toHaveClass('p-4');
+    });
+  });
+
+  describe('Delete Functionality', () => {
+    const mockDeleteMutation = {
+      mutate: jest.fn(),
+      isPending: false,
+      reset: jest.fn(),
+    };
+
+    beforeEach(() => {
+      mockUseDeleteDocument.mockReturnValue(mockDeleteMutation);
+    });
+
+    it('renders delete button for each document', () => {
+      mockUseDocuments.mockReturnValue({
+        data: { documents: mockDocuments, pagination: { total: 3, limit: 50, offset: 0 } },
+        isLoading: false,
+        error: null,
+      });
+
+      render(<DocumentList />);
+
+      // Check that delete buttons are rendered for each document
+      const deleteButtons = screen.getAllByTestId('trash-icon');
+      expect(deleteButtons).toHaveLength(3);
+    });
+
+    it('opens confirmation dialog when delete button is clicked', async () => {
+      mockUseDocuments.mockReturnValue({
+        data: { documents: [mockDocuments[0]], pagination: { total: 1, limit: 50, offset: 0 } },
+        isLoading: false,
+        error: null,
+      });
+
+      render(<DocumentList />);
+
+      // Click delete button
+      const deleteButton = screen.getByTestId('trash-icon');
+      await userEvent.click(deleteButton);
+
+      // Check that dialog content is rendered
+      expect(screen.getByTestId('alert-dialog-content')).toBeInTheDocument();
+      expect(screen.getByTestId('alert-dialog-title')).toHaveTextContent('Delete Document');
+      expect(screen.getByTestId('alert-dialog-description')).toHaveTextContent(
+        'Delete test-document.pdf? This cannot be undone. All associated data will be removed.'
+      );
+    });
+
+    it('calls delete mutation when dialog action is confirmed', async () => {
+      mockUseDocuments.mockReturnValue({
+        data: { documents: [mockDocuments[0]], pagination: { total: 1, limit: 50, offset: 0 } },
+        isLoading: false,
+        error: null,
+      });
+
+      render(<DocumentList />);
+
+      // Click delete button
+      const deleteButton = screen.getByTestId('trash-icon');
+      await userEvent.click(deleteButton);
+
+      // Click confirm delete button
+      const confirmButton = screen.getByTestId('alert-dialog-action');
+      await userEvent.click(confirmButton);
+
+      // Check that delete mutation was called with correct document ID
+      expect(mockDeleteMutation.mutate).toHaveBeenCalledWith('doc-1');
+    });
+
+    it('shows loading state during deletion', async () => {
+      mockDeleteMutation.isPending = true;
+      mockUseDeleteDocument.mockReturnValue(mockDeleteMutation);
+
+      mockUseDocuments.mockReturnValue({
+        data: { documents: [mockDocuments[0]], pagination: { total: 1, limit: 50, offset: 0 } },
+        isLoading: false,
+        error: null,
+      });
+
+      render(<DocumentList />);
+
+      // Click delete button
+      const deleteButton = screen.getByTestId('trash-icon');
+      await userEvent.click(deleteButton);
+
+      // Check that confirm button shows loading state
+      const confirmButton = screen.getByTestId('alert-dialog-action');
+      expect(confirmButton).toHaveTextContent('Deleting...');
+      expect(confirmButton).toBeDisabled();
+    });
+
+    it('disables delete button during deletion', async () => {
+      mockDeleteMutation.isPending = true;
+      mockUseDeleteDocument.mockReturnValue(mockDeleteMutation);
+
+      mockUseDocuments.mockReturnValue({
+        data: { documents: [mockDocuments[0]], pagination: { total: 1, limit: 50, offset: 0 } },
+        isLoading: false,
+        error: null,
+      });
+
+      render(<DocumentList />);
+
+      // Check that delete button is disabled during loading
+      const deleteButton = screen.getByTestId('trash-icon');
+      expect(deleteButton.closest('button')).toBeDisabled();
+    });
+
+    it('closes dialog when cancel button is clicked', async () => {
+      mockUseDocuments.mockReturnValue({
+        data: { documents: [mockDocuments[0]], pagination: { total: 1, limit: 50, offset: 0 } },
+        isLoading: false,
+        error: null,
+      });
+
+      render(<DocumentList />);
+
+      // Click delete button
+      const deleteButton = screen.getByTestId('trash-icon');
+      await userEvent.click(deleteButton);
+
+      // Click cancel button
+      const cancelButton = screen.getByTestId('alert-dialog-cancel');
+      await userEvent.click(cancelButton);
+
+      // Delete mutation should not have been called
+      expect(mockDeleteMutation.mutate).not.toHaveBeenCalled();
+    });
+
+    it('displays correct filename in confirmation dialog', async () => {
+      mockUseDocuments.mockReturnValue({
+        data: { documents: [mockDocuments[1]], pagination: { total: 1, limit: 50, offset: 0 } },
+        isLoading: false,
+        error: null,
+      });
+
+      render(<DocumentList />);
+
+      // Click delete button for the second document
+      const deleteButtons = screen.getAllByTestId('trash-icon');
+      await userEvent.click(deleteButtons[1]);
+
+      // Check that the correct filename is displayed
+      expect(screen.getByTestId('alert-dialog-description')).toHaveTextContent(
+        'Delete report.docx? This cannot be undone. All associated data will be removed.'
+      );
+    });
+
+    it('renders delete button with correct styling', () => {
+      mockUseDocuments.mockReturnValue({
+        data: { documents: [mockDocuments[0]], pagination: { total: 1, limit: 50, offset: 0 } },
+        isLoading: false,
+        error: null,
+      });
+
+      render(<DocumentList />);
+
+      // Check delete button styling
+      const deleteButton = screen.getByTestId('trash-icon');
+      const buttonElement = deleteButton.closest('button');
+
+      expect(buttonElement).toHaveClass('h-8', 'w-8', 'text-gray-500');
     });
   });
 });

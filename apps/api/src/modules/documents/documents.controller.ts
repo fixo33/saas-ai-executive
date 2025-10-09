@@ -2,6 +2,8 @@ import {
   Controller,
   Post,
   Get,
+  Delete,
+  Param,
   UseGuards,
   UseInterceptors,
   UploadedFile,
@@ -11,6 +13,8 @@ import {
   Logger,
   Query,
   ValidationPipe,
+  NotFoundException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { DocumentsService } from './documents.service';
@@ -61,5 +65,24 @@ export class DocumentsController {
       });
 
     return uploadResult;
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.OK)
+  async deleteDocument(
+    @Param('id') documentId: string,
+    @CurrentUser() user: UserFromJwt,
+  ) {
+    try {
+      return await this.documentsService.deleteDocument(documentId, user.tenantId);
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw new NotFoundException('Document not found');
+      }
+      if (error instanceof ForbiddenException) {
+        throw new ForbiddenException('You do not have permission to delete this document');
+      }
+      throw error;
+    }
   }
 }
