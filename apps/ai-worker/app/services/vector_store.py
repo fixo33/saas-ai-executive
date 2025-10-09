@@ -1,0 +1,196 @@
+"""
+Vector Store Service for Semantic Search
+
+This service handles semantic similarity search using pgvector and PostgreSQL.
+It performs cosine similarity search on document chunks filtered by tenant_id.
+"""
+
+import logging
+from typing import List, Tuple, Optional
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, func
+from sqlalchemy.sql import text
+from pgvector.sqlalchemy import Vector
+from app.models import DocumentChunk, Document
+
+# Configure logging
+logger = logging.getLogger(__name__)
+
+
+class VectorStore:
+    """Service for performing semantic search using pgvector"""
+
+    def __init__(self, db_session: AsyncSession):
+        """
+        Initialize VectorStore with database session
+
+        Args:
+            db_session: Async SQLAlchemy session
+        """
+        self.db_session = db_session
+        logger.info("VectorStore initialized with database session")
+
+    async def semantic_search(
+        self,
+        query_embedding: List[float],
+        tenant_id: str,
+        top_k: int = 5
+    ) -> List[Tuple[DocumentChunk, str, float]]:
+        """
+        Perform semantic search using cosine similarity
+
+        Args:
+            query_embedding: 3072-dimensional embedding vector
+            tenant_id: Tenant UUID for filtering results
+            top_k: Number of results to return (default: 5, max: 20)
+
+        Returns:
+            List of tuples: (DocumentChunk, document_name, similarity_score)
+
+        Raises:
+            ValueError: If tenant_id is invalid or top_k is out of range
+            Exception: If database query fails
+        """
+        # Validate inputs
+        if not tenant_id or not tenant_id.strip():
+            raise ValueError("tenant_id cannot be empty")
+
+        if not query_embedding or len(query_embedding) != 3072:
+            raise ValueError("query_embedding must be a 3072-dimensional vector")
+
+        if top_k <= 0 or top_k > 20:
+            raise ValueError("top_k must be between 1 and 20")
+
+        logger.info(
+            f"Performing semantic search for tenant_id: {tenant_id}, "
+            f"top_k: {top_k}, embedding dimensions: {len(query_embedding)}"
+        )
+
+        try:
+            # Build semantic search query using pgvector
+            # <=> operator returns cosine distance (0 = identical, 2 = opposite)
+            # Convert to similarity: 1 - distance (range 0-1, higher = more similar)
+            stmt = (
+                select(
+                    DocumentChunk,
+                    Document.filename.label('document_name'),
+                    (1 - DocumentChunk.embedding.cosine_distance(query_embedding)).label('similarity_score')
+                )
+                .join(Document, DocumentChunk.document_id == Document.id)
+                .where(DocumentChunk.tenant_id == tenant_id)
+                .order_by(DocumentChunk.embedding.cosine_distance(query_embedding).asc())
+                .limit(top_k)
+            )
+
+            logger.info(f"Executing semantic search query for tenant: {tenant_id}")
+
+            # Execute query
+            result = await self.db_session.execute(stmt)
+            rows = result.all()
+
+            # Convert to list of tuples
+            search_results = []
+            for row in rows:
+                chunk = row.DocumentChunk
+                document_name = row.document_name
+                similarity_score = float(row.similarity_score)
+
+                search_results.append((chunk, document_name, similarity_score))
+
+            logger.info(
+                f"Semantic search completed: found {len(search_results)} results "
+                f"for tenant: {tenant_id}"
+            )
+
+            return search_results
+
+        except Exception as e:
+            logger.error(
+                f"Semantic search failed for tenant {tenant_id}: {str(e)}"
+            )
+            raise
+
+    async def check_pgvector_extension(self) -> bool:
+        """
+        Check if pgvector extension is enabled in the database
+
+        Returns:
+            True if pgvector extension is available, False otherwise
+
+        Raises:
+            Exception: If database connection fails
+        """
+        try:
+            # Check if pgvector extension exists
+            stmt = text("SELECT 1 FROM pg_extension WHERE extname = 'vector'")
+            result = await self.db_session.execute(stmt)
+            extension_exists = result.scalar() is not None
+
+            if extension_exists:
+                logger.info("pgvector extension is available")
+            else:
+                logger.warning("pgvector extension is not available")
+
+            return extension_exists
+
+        except Exception as e:
+            logger.error(f"Failed to check pgvector extension: {str(e)}")
+            raise
+
+    async def get_tenant_document_count(self, tenant_id: str) -> int:
+        """
+        Get count of documents for a tenant
+
+        Args:
+            tenant_id: Tenant UUID
+
+        Returns:
+            Number of documents for the tenant
+
+        Raises:
+            ValueError: If tenant_id is invalid
+            Exception: If database query fails
+        """
+        if not tenant_id or not tenant_id.strip():
+            raise ValueError("tenant_id cannot be empty")
+
+        try:
+            stmt = select(func.count(Document.id)).where(Document.tenant_id == tenant_id)
+            result = await self.db_session.execute(stmt)
+            count = result.scalar()
+
+            logger.info(f"Tenant {tenant_id} has {count} documents")
+            return count
+
+        except Exception as e:
+            logger.error(f"Failed to get document count for tenant {tenant_id}: {str(e)}")
+            raise
+
+    async def get_tenant_chunk_count(self, tenant_id: str) -> int:
+        """
+        Get count of document chunks for a tenant
+
+        Args:
+            tenant_id: Tenant UUID
+
+        Returns:
+            Number of chunks for the tenant
+
+        Raises:
+            ValueError: If tenant_id is invalid
+            Exception: If database query fails
+        """
+        if not tenant_id or not tenant_id.strip():
+            raise ValueError("tenant_id cannot be empty")
+
+        try:
+            stmt = select(func.count(DocumentChunk.id)).where(DocumentChunk.tenant_id == tenant_id)
+            result = await self.db_session.execute(stmt)
+            count = result.scalar()
+
+            logger.info(f"Tenant {tenant_id} has {count} document chunks")
+            return count
+
+        except Exception as e:
+            logger.error(f"Failed to get chunk count for tenant {tenant_id}: {str(e)}")
+            raise

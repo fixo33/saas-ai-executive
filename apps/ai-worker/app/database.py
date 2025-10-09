@@ -1,10 +1,10 @@
 """
 Database configuration for Python AI Worker
-Manages SQLAlchemy engine and session factory
+Manages async SQLAlchemy engine and session factory
 """
 
-from sqlalchemy import create_engine, text
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy import text
 from sqlalchemy.pool import QueuePool
 import os
 from dotenv import load_dotenv
@@ -18,10 +18,14 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
     raise ValueError("DATABASE_URL environment variable is not set")
 
-# Create SQLAlchemy engine with connection pooling
+# Convert to async URL for PostgreSQL
+# Replace postgresql:// with postgresql+asyncpg://
+ASYNC_DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
+
+# Create async SQLAlchemy engine with connection pooling
 # Pool size: 5 connections, max overflow: 10 additional connections
-engine = create_engine(
-    DATABASE_URL,
+async_engine = create_async_engine(
+    ASYNC_DATABASE_URL,
     poolclass=QueuePool,
     pool_size=5,
     max_overflow=10,
@@ -29,7 +33,56 @@ engine = create_engine(
     echo=False,  # Set to True for SQL query logging during development
 )
 
-# Session factory
+# Async session factory
+AsyncSessionLocal = async_sessionmaker(
+    async_engine,
+    class_=AsyncSession,
+    autocommit=False,
+    autoflush=False,
+    expire_on_commit=False
+)
+
+
+async def get_async_db():
+    """
+    Dependency function for FastAPI to inject async database session
+    Usage: db: AsyncSession = Depends(get_async_db)
+    """
+    async with AsyncSessionLocal() as session:
+        try:
+            yield session
+        finally:
+            await session.close()
+
+
+async def check_database_connection():
+    """
+    Health check function to verify database connectivity
+    Returns True if connection successful, raises exception otherwise
+    """
+    try:
+        async with async_engine.begin() as connection:
+            await connection.execute(text("SELECT 1"))
+        return True
+    except Exception as e:
+        raise ConnectionError(f"Failed to connect to database: {str(e)}")
+
+
+# Legacy sync support for backwards compatibility
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+# Sync engine for legacy operations
+engine = create_engine(
+    DATABASE_URL,
+    poolclass=QueuePool,
+    pool_size=5,
+    max_overflow=10,
+    pool_pre_ping=True,
+    echo=False,
+)
+
+# Sync session factory
 SessionLocal = sessionmaker(
     autocommit=False,
     autoflush=False,
@@ -39,7 +92,7 @@ SessionLocal = sessionmaker(
 
 def get_db():
     """
-    Dependency function for FastAPI to inject database session
+    Legacy sync dependency function for backwards compatibility
     Usage: db: Session = Depends(get_db)
     """
     db = SessionLocal()
@@ -47,16 +100,3 @@ def get_db():
         yield db
     finally:
         db.close()
-
-
-def check_database_connection():
-    """
-    Health check function to verify database connectivity
-    Returns True if connection successful, raises exception otherwise
-    """
-    try:
-        with engine.connect() as connection:
-            connection.execute(text("SELECT 1"))
-        return True
-    except Exception as e:
-        raise ConnectionError(f"Failed to connect to database: {str(e)}")

@@ -1,223 +1,271 @@
 """
-Unit tests for EmbeddingService
+Unit Tests for Embedding Service
 
-Tests cover:
-- Successful embedding generation with correct dimensions
-- Batch processing (15 chunks per batch)
-- OpenAI API error handling (auth, rate limits, network)
-- Retry logic for failed requests
+Tests the OpenAI embedding generation functionality including
+batch processing, error handling, and retry logic.
 """
 
 import pytest
-from unittest.mock import Mock, patch, MagicMock
+from unittest.mock import AsyncMock, patch, MagicMock
 import openai
+from openai import OpenAIError, RateLimitError, AuthenticationError
+
 from app.services.embedding_service import EmbeddingService
-
-
-@pytest.fixture
-def mock_openai_client():
-    """Mock OpenAI client for testing"""
-    with patch('openai.OpenAI') as mock:
-        yield mock
-
-
-@pytest.fixture
-def embedding_service(mock_openai_client):
-    """Create EmbeddingService instance with mocked client"""
-    return EmbeddingService(api_key="test-api-key")
 
 
 class TestEmbeddingService:
     """Test cases for EmbeddingService"""
 
-    def test_initialization_with_api_key(self, mock_openai_client):
-        """Test EmbeddingService initializes correctly with API key"""
-        service = EmbeddingService(api_key="test-key")
-        assert service.client is not None
-        mock_openai_client.assert_called_once_with(api_key="test-key")
+    @pytest.fixture
+    def mock_api_key(self):
+        """Fixture for test API key"""
+        return "test-api-key-12345"
 
-    def test_initialization_without_api_key_raises_error(self):
-        """Test EmbeddingService raises ValueError without API key"""
-        with pytest.raises(ValueError, match="OpenAI API key is required"):
-            EmbeddingService(api_key=None)
+    @pytest.fixture
+    def embedding_service(self, mock_api_key):
+        """Fixture for EmbeddingService instance"""
+        return EmbeddingService(api_key=mock_api_key)
 
-    def test_generate_embeddings_success(self, embedding_service, mock_openai_client):
-        """Test successful embedding generation returns 3072-dim vectors"""
-        # Mock OpenAI response
-        mock_response = Mock()
-        mock_response.data = [
-            Mock(embedding=[0.1] * 3072),
-            Mock(embedding=[0.2] * 3072),
+    @pytest.fixture
+    def sample_texts(self):
+        """Fixture for sample texts"""
+        return [
+            "This is a sample text for testing.",
+            "Another sample text with different content.",
+            "Third sample text to test batch processing."
         ]
-        mock_openai_client.return_value.embeddings.create.return_value = mock_response
+
+    @pytest.fixture
+    def sample_embedding(self):
+        """Fixture for sample embedding vector"""
+        return [0.1] * 3072  # 3072-dimensional vector
+
+    @pytest.fixture
+    def mock_response(self, sample_embedding):
+        """Fixture for mock OpenAI API response"""
+        mock_response = MagicMock()
+        mock_response.data = [
+            MagicMock(embedding=sample_embedding),
+            MagicMock(embedding=sample_embedding),
+            MagicMock(embedding=sample_embedding)
+        ]
+        return mock_response
+
+    def test_init_success(self, mock_api_key):
+        """Test successful initialization"""
+        service = EmbeddingService(api_key=mock_api_key)
+        assert service.client is not None
+        assert service.BATCH_SIZE == 15
+
+    def test_init_no_api_key(self):
+        """Test initialization fails without API key"""
+        with pytest.raises(ValueError, match="OpenAI API key is required"):
+            EmbeddingService(api_key="")
+
+    @pytest.mark.asyncio
+    @patch('app.services.embedding_service.AsyncOpenAI')
+    async def test_generate_embedding_single_text_success(
+        self, mock_openai_client, embedding_service, sample_embedding
+    ):
+        """Test successful single text embedding generation"""
+        # Setup mock
+        mock_client_instance = AsyncMock()
+        mock_openai_client.return_value = mock_client_instance
+        mock_response = MagicMock()
+        mock_response.data = [MagicMock(embedding=sample_embedding)]
+        mock_client_instance.embeddings.create.return_value = mock_response
+
+        # Recreate service with mocked client
+        service = EmbeddingService(api_key="test-key")
 
         # Test
-        texts = ["test text 1", "test text 2"]
-        embeddings = embedding_service.generate_embeddings(texts)
+        result = await service.generate_embedding("Test text")
 
-        # Verify
-        assert len(embeddings) == 2
-        assert len(embeddings[0]) == 3072
-        assert len(embeddings[1]) == 3072
-        assert embeddings[0] == [0.1] * 3072
-        assert embeddings[1] == [0.2] * 3072
-
-        # Verify OpenAI API called correctly
-        mock_openai_client.return_value.embeddings.create.assert_called_once_with(
+        # Assertions
+        assert result == sample_embedding
+        mock_client_instance.embeddings.create.assert_called_once_with(
             model="text-embedding-3-large",
-            input=texts
+            input=["Test text"]
         )
 
-    def test_batch_processing_single_batch(self, embedding_service, mock_openai_client):
-        """Test texts are processed in single batch when <= BATCH_SIZE"""
-        # Mock OpenAI response for 10 texts (less than BATCH_SIZE of 15)
-        mock_response = Mock()
-        mock_response.data = [Mock(embedding=[0.1] * 3072) for _ in range(10)]
-        mock_openai_client.return_value.embeddings.create.return_value = mock_response
+    @pytest.mark.asyncio
+    @patch('app.services.embedding_service.AsyncOpenAI')
+    async def test_generate_embedding_empty_text(
+        self, mock_openai_client, embedding_service
+    ):
+        """Test embedding generation fails with empty text"""
+        service = EmbeddingService(api_key="test-key")
 
-        texts = ["text"] * 10
-        embeddings = embedding_service.generate_embeddings(texts)
+        with pytest.raises(ValueError, match="Text cannot be empty"):
+            await service.generate_embedding("")
 
-        # Verify single API call
-        assert mock_openai_client.return_value.embeddings.create.call_count == 1
-        assert len(embeddings) == 10
+        with pytest.raises(ValueError, match="Text cannot be empty"):
+            await service.generate_embedding("   ")
 
-    def test_batch_processing_multiple_batches(self, embedding_service, mock_openai_client):
-        """Test texts are split into multiple batches when > BATCH_SIZE"""
-        # Mock OpenAI response for 30 texts (2 batches of 15)
-        mock_response = Mock()
-        mock_response.data = [Mock(embedding=[0.1] * 3072) for _ in range(15)]
-        mock_openai_client.return_value.embeddings.create.return_value = mock_response
+    @pytest.mark.asyncio
+    @patch('app.services.embedding_service.AsyncOpenAI')
+    async def test_generate_embeddings_batch_success(
+        self, mock_openai_client, embedding_service, sample_texts, sample_embedding, mock_response
+    ):
+        """Test successful batch embedding generation"""
+        # Setup mock
+        mock_client_instance = AsyncMock()
+        mock_openai_client.return_value = mock_client_instance
+        mock_client_instance.embeddings.create.return_value = mock_response
 
-        texts = ["text"] * 30  # 30 texts should be 2 batches
-        embeddings = embedding_service.generate_embeddings(texts)
+        # Recreate service with mocked client
+        service = EmbeddingService(api_key="test-key")
 
-        # Verify two API calls (2 batches)
-        assert mock_openai_client.return_value.embeddings.create.call_count == 2
-        assert len(embeddings) == 30
+        # Test
+        result = await service.generate_embeddings(sample_texts)
 
-    def test_batch_processing_partial_last_batch(self, embedding_service, mock_openai_client):
-        """Test partial last batch when text count is not divisible by BATCH_SIZE"""
-        # Mock responses: first batch 15, second batch 5
-        mock_response_15 = Mock()
-        mock_response_15.data = [Mock(embedding=[0.1] * 3072) for _ in range(15)]
+        # Assertions
+        assert len(result) == 3
+        assert all(len(emb) == 3072 for emb in result)
+        assert all(emb == sample_embedding for emb in result)
 
-        mock_response_5 = Mock()
-        mock_response_5.data = [Mock(embedding=[0.2] * 3072) for _ in range(5)]
+    @pytest.mark.asyncio
+    @patch('app.services.embedding_service.AsyncOpenAI')
+    async def test_generate_embeddings_empty_list(
+        self, mock_openai_client, embedding_service
+    ):
+        """Test embedding generation fails with empty list"""
+        service = EmbeddingService(api_key="test-key")
 
-        mock_openai_client.return_value.embeddings.create.side_effect = [
-            mock_response_15, mock_response_5
-        ]
-
-        texts = ["text"] * 20  # 20 texts = 1 batch of 15 + 1 batch of 5
-        embeddings = embedding_service.generate_embeddings(texts)
-
-        # Verify two API calls
-        assert mock_openai_client.return_value.embeddings.create.call_count == 2
-        assert len(embeddings) == 20
-
-    def test_empty_texts_list_raises_error(self, embedding_service):
-        """Test that empty texts list raises ValueError"""
         with pytest.raises(ValueError, match="Texts list cannot be empty"):
-            embedding_service.generate_embeddings([])
+            await service.generate_embeddings([])
 
-    def test_openai_authentication_error(self, embedding_service, mock_openai_client):
-        """Test AuthenticationError is raised and propagated"""
-        mock_openai_client.return_value.embeddings.create.side_effect = (
-            openai.AuthenticationError("Invalid API key")
-        )
+    @pytest.mark.asyncio
+    @patch('app.services.embedding_service.AsyncOpenAI')
+    async def test_generate_embeddings_batch_processing(
+        self, mock_openai_client, embedding_service, sample_embedding
+    ):
+        """Test batch processing with multiple batches"""
+        # Create more texts than batch size
+        texts = [f"Sample text {i}" for i in range(35)]  # 35 texts = 3 batches
+        batch_size = 15
 
-        with pytest.raises(openai.AuthenticationError):
-            embedding_service.generate_embeddings(["test text"])
+        # Setup mock
+        mock_client_instance = AsyncMock()
+        mock_openai_client.return_value = mock_client_instance
 
-    def test_openai_rate_limit_error(self, embedding_service, mock_openai_client):
-        """Test RateLimitError is raised and propagated"""
-        mock_openai_client.return_value.embeddings.create.side_effect = (
-            openai.RateLimitError("Rate limit exceeded")
-        )
+        # Configure mock to return appropriate responses for each batch
+        def mock_create(*args, **kwargs):
+            input_texts = kwargs['input']
+            mock_response = MagicMock()
+            mock_response.data = [
+                MagicMock(embedding=[i] * 3072)
+                for i in range(len(input_texts))
+            ]
+            return mock_response
 
-        with pytest.raises(openai.RateLimitError):
-            embedding_service.generate_embeddings(["test text"])
+        mock_client_instance.embeddings.create.side_effect = mock_create
 
-    def test_openai_api_error(self, embedding_service, mock_openai_client):
-        """Test generic OpenAIError is raised and propagated"""
-        mock_openai_client.return_value.embeddings.create.side_effect = (
-            openai.OpenAIError("API error")
-        )
+        # Recreate service with mocked client
+        service = EmbeddingService(api_key="test-key")
+        service.BATCH_SIZE = batch_size  # Override batch size for testing
 
-        with pytest.raises(openai.OpenAIError):
-            embedding_service.generate_embeddings(["test text"])
+        # Test
+        result = await service.generate_embeddings(texts)
 
-    def test_embedding_dimension_verification(self, embedding_service, mock_openai_client):
-        """Test that incorrect embedding dimensions raise ValueError"""
-        # Mock response with wrong dimensions (1536 instead of 3072)
-        mock_response = Mock()
-        mock_response.data = [Mock(embedding=[0.1] * 1536)]  # Wrong dimensions
-        mock_openai_client.return_value.embeddings.create.return_value = mock_response
+        # Assertions
+        assert len(result) == 35
+        assert all(len(emb) == 3072 for emb in result)
 
-        with pytest.raises(ValueError, match="Expected 3072 dimensions, got 1536"):
-            embedding_service.generate_embeddings(["test text"])
+        # Verify create was called 3 times (3 batches)
+        assert mock_client_instance.embeddings.create.call_count == 3
 
-    def test_retry_logic_on_rate_limit(self, embedding_service, mock_openai_client):
-        """Test that retry logic works for rate limit errors"""
-        from tenacity import RetryError
+    @pytest.mark.asyncio
+    @patch('app.services.embedding_service.AsyncOpenAI')
+    async def test_rate_limit_retry(
+        self, mock_openai_client, embedding_service, sample_embedding
+    ):
+        """Test retry logic on rate limit errors"""
+        # Setup mock
+        mock_client_instance = AsyncMock()
+        mock_openai_client.return_value = mock_client_instance
 
-        # Mock rate limit error that succeeds on retry
-        mock_openai_client.return_value.embeddings.create.side_effect = [
-            openai.RateLimitError("Rate limit exceeded"),
-            Mock(data=[Mock(embedding=[0.1] * 3072)])
+        # First call raises rate limit, second call succeeds
+        mock_response = MagicMock()
+        mock_response.data = [MagicMock(embedding=sample_embedding)]
+        mock_client_instance.embeddings.create.side_effect = [
+            RateLimitError("Rate limit exceeded", response=MagicMock(), body={}),
+            mock_response
         ]
 
-        # Should succeed after retry
-        embeddings = embedding_service.generate_embeddings(["test text"])
-        assert len(embeddings) == 1
-        assert len(embeddings[0]) == 3072
+        # Recreate service with mocked client
+        service = EmbeddingService(api_key="test-key")
 
-        # Should have been called twice (initial + retry)
-        assert mock_openai_client.return_value.embeddings.create.call_count == 2
+        # Test
+        result = await service.generate_embedding("Test text")
 
-    def test_retry_logic_exhausted(self, embedding_service, mock_openai_client):
-        """Test that retry logic eventually gives up after max attempts"""
+        # Assertions
+        assert result == sample_embedding
+        assert mock_client_instance.embeddings.create.call_count == 2
+
+    @pytest.mark.asyncio
+    @patch('app.services.embedding_service.AsyncOpenAI')
+    async def test_authentication_error(
+        self, mock_openai_client, embedding_service
+    ):
+        """Test authentication error handling"""
         from tenacity import RetryError
 
-        # Mock persistent rate limit error
-        mock_openai_client.return_value.embeddings.create.side_effect = (
-            openai.RateLimitError("Rate limit exceeded")
+        # Setup mock
+        mock_client_instance = AsyncMock()
+        mock_openai_client.return_value = mock_client_instance
+        mock_client_instance.embeddings.create.side_effect = AuthenticationError(
+            "Invalid API key", response=MagicMock(), body={}
         )
 
+        # Recreate service with mocked client
+        service = EmbeddingService(api_key="invalid-key")
+
+        # Test - should raise RetryError after retry attempts
         with pytest.raises(RetryError):
-            embedding_service.generate_embeddings(["test text"])
+            await service.generate_embedding("Test text")
 
-        # Should have been called 3 times (initial + 2 retries)
-        assert mock_openai_client.return_value.embeddings.create.call_count == 3
+    @pytest.mark.asyncio
+    @patch('app.services.embedding_service.AsyncOpenAI')
+    async def test_embedding_dimensions_validation(
+        self, mock_openai_client, embedding_service
+    ):
+        """Test validation of embedding dimensions"""
+        # Setup mock with wrong dimensions
+        mock_client_instance = AsyncMock()
+        mock_openai_client.return_value = mock_client_instance
 
-    def test_logging_on_success(self, embedding_service, mock_openai_client, caplog):
-        """Test that success is logged correctly"""
-        mock_response = Mock()
-        mock_response.data = [Mock(embedding=[0.1] * 3072)]
-        mock_openai_client.return_value.embeddings.create.return_value = mock_response
+        mock_response = MagicMock()
+        # Return embedding with wrong dimensions
+        mock_response.data = [MagicMock(embedding=[0.1] * 1000)]  # 1000 dimensions instead of 3072
+        mock_client_instance.embeddings.create.return_value = mock_response
 
-        with caplog.at_level("INFO"):
-            embedding_service.generate_embeddings(["test text"])
+        # Recreate service with mocked client
+        service = EmbeddingService(api_key="test-key")
 
-        # Check that success was logged
-        assert "Generated 1 embeddings" in caplog.text
-        assert "Successfully generated 1 embeddings total" in caplog.text
+        # Test
+        with pytest.raises(ValueError, match="Expected 3072 dimensions, got 1000"):
+            await service.generate_embedding("Test text")
 
-    def test_logging_on_batch_processing(self, embedding_service, mock_openai_client, caplog):
-        """Test that batch processing is logged correctly"""
-        mock_response = Mock()
-        mock_response.data = [Mock(embedding=[0.1] * 3072) for _ in range(15)]
-        mock_openai_client.return_value.embeddings.create.return_value = mock_response
+    @pytest.mark.asyncio
+    @patch('app.services.embedding_service.AsyncOpenAI')
+    async def test_max_retries_exceeded(
+        self, mock_openai_client, embedding_service
+    ):
+        """Test behavior when max retries are exceeded"""
+        from tenacity import RetryError
 
-        texts = ["text"] * 30  # 2 batches
+        # Setup mock that always fails
+        mock_client_instance = AsyncMock()
+        mock_openai_client.return_value = mock_client_instance
+        mock_client_instance.embeddings.create.side_effect = OpenAIError("Persistent error")
 
-        with caplog.at_level("INFO"):
-            embedding_service.generate_embeddings(texts)
+        # Recreate service with mocked client
+        service = EmbeddingService(api_key="test-key")
 
-        # Check that batch processing was logged
-        assert "Generating embeddings for 30 texts in batches of 15" in caplog.text
-        assert "Processing batch 1/2 with 15 texts" in caplog.text
-        assert "Processing batch 2/2 with 15 texts" in caplog.text
-        assert "Completed batch 1/2" in caplog.text
-        assert "Completed batch 2/2" in caplog.text
+        # Test - should raise RetryError after retry attempts
+        with pytest.raises(RetryError):
+            await service.generate_embedding("Test text")
+
+        # Verify retry attempts (should be called 3 times)
+        assert mock_client_instance.embeddings.create.call_count == 3
