@@ -462,6 +462,156 @@ describe('Documents Upload (e2e)', () => {
       expect(fileTypes).toContain('docx');
       expect(fileTypes).toContain('xlsx');
     });
+
+    it('should include pagination metadata', async () => {
+      // Upload a document
+      await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf');
+
+      // Fetch documents
+      const response = await request(app.getHttpServer())
+        .get('/documents')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(response.body).toHaveProperty('pagination');
+      expect(response.body.pagination).toHaveProperty('total', 1);
+      expect(response.body.pagination).toHaveProperty('limit', 50);
+      expect(response.body.pagination).toHaveProperty('offset', 0);
+    });
+
+    it('should support pagination with limit and offset', async () => {
+      // Upload multiple documents
+      const docIds: string[] = [];
+      for (let i = 0; i < 5; i++) {
+        const response = await request(app.getHttpServer())
+          .post('/documents/upload')
+          .set('Authorization', `Bearer ${authToken}`)
+          .attach('file', 'apps/api/test/fixtures/test.pdf');
+        docIds.push(response.body.id);
+      }
+
+      // Fetch with limit=2, offset=0
+      const response1 = await request(app.getHttpServer())
+        .get('/documents?limit=2&offset=0')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(response1.body.documents).toHaveLength(2);
+      expect(response1.body.pagination.limit).toBe(2);
+      expect(response1.body.pagination.offset).toBe(0);
+      expect(response1.body.pagination.total).toBe(5);
+
+      // Fetch with limit=2, offset=2
+      const response2 = await request(app.getHttpServer())
+        .get('/documents?limit=2&offset=2')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(response2.body.documents).toHaveLength(2);
+      expect(response2.body.pagination.limit).toBe(2);
+      expect(response2.body.pagination.offset).toBe(2);
+      expect(response2.body.pagination.total).toBe(5);
+
+      // Fetch with limit=2, offset=4 (should return 1 document)
+      const response3 = await request(app.getHttpServer())
+        .get('/documents?limit=2&offset=4')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(response3.body.documents).toHaveLength(1);
+      expect(response3.body.pagination.limit).toBe(2);
+      expect(response3.body.pagination.offset).toBe(4);
+      expect(response3.body.pagination.total).toBe(5);
+    });
+
+    it('should support status filtering', async () => {
+      // Upload documents
+      await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf');
+
+      await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.docx');
+
+      // Give time for processing status changes
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      // Fetch all documents
+      const allResponse = await request(app.getHttpServer())
+        .get('/documents')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(allResponse.body.documents.length).toBeGreaterThan(0);
+
+      // Filter by pending status
+      const pendingResponse = await request(app.getHttpServer())
+        .get('/documents?status=pending')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      // Filter by failed status
+      const failedResponse = await request(app.getHttpServer())
+        .get('/documents?status=failed')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      // Verify filtering works (documents should be either pending or failed due to AI Worker being unavailable)
+      expect(allResponse.body.documents.length).toBe(
+        pendingResponse.body.documents.length + failedResponse.body.documents.length
+      );
+    });
+
+    it('should support combined status filtering and pagination', async () => {
+      // Upload documents
+      for (let i = 0; i < 3; i++) {
+        await request(app.getHttpServer())
+          .post('/documents/upload')
+          .set('Authorization', `Bearer ${authToken}`)
+          .attach('file', 'apps/api/test/fixtures/test.pdf');
+      }
+
+      // Give time for processing status changes
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      // Filter by failed status with pagination
+      const response = await request(app.getHttpServer())
+        .get('/documents?status=failed&limit=2&offset=0')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(response.body.documents.length).toBeLessThanOrEqual(2);
+      expect(response.body.pagination.limit).toBe(2);
+      expect(response.body.pagination.offset).toBe(0);
+
+      // All documents should have failed status
+      response.body.documents.forEach((doc: any) => {
+        expect(doc.processing_status).toBe('failed');
+      });
+    });
+
+    it('should return default pagination values when no query params provided', async () => {
+      // Upload a document
+      await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf');
+
+      // Fetch without query params
+      const response = await request(app.getHttpServer())
+        .get('/documents')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(response.body.pagination.limit).toBe(50);
+      expect(response.body.pagination.offset).toBe(0);
+    });
   });
 
   describe('AI Processing Integration', () => {

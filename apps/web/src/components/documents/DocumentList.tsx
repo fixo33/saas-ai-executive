@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { formatFileSize, getFileIcon } from '@/lib/utils/file-helpers';
+import { Document } from '@saas-ai-executive/shared';
 
 export function DocumentList() {
   const { data, isLoading, error } = useDocuments();
@@ -43,7 +44,7 @@ export function DocumentList() {
   if (!data || data.documents.length === 0) {
     return (
       <Card className="p-8 text-center">
-        <p className="text-gray-500">No documents uploaded yet</p>
+        <p className="text-gray-500">No documents uploaded yet. Upload your first document to get started.</p>
       </Card>
     );
   }

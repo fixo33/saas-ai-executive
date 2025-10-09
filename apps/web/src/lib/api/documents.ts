@@ -1,23 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from './api-client';
+import { Document, DocumentListResponse } from '@saas-ai-executive/shared';
 import { env } from '../env';
-
-const API_BASE_URL = env.apiUrl;
-
-export interface Document {
-  id: string;
-  filename: string;
-  file_type: 'pdf' | 'docx' | 'xlsx';
-  file_path: string;
-  file_size_bytes: number;
-  processing_status: 'pending' | 'processing' | 'completed' | 'failed';
-  error_message: string | null;
-  upload_date: string;
-  updated_at: string;
-}
-
-export interface DocumentsResponse {
-  documents: Document[];
-}
 
 export interface UploadDocumentResponse {
   id: string;
@@ -30,22 +14,9 @@ export interface UploadDocumentResponse {
  * Hook to fetch all documents with automatic polling every 3 seconds
  */
 export function useDocuments() {
-  return useQuery<DocumentsResponse>({
+  return useQuery<DocumentListResponse>({
     queryKey: ['documents'],
-    queryFn: async () => {
-      const token = localStorage.getItem('auth_token');
-      const response = await fetch(`${API_BASE_URL}/documents`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch documents');
-      }
-
-      return response.json();
-    },
+    queryFn: () => apiClient<DocumentListResponse>('/documents'),
     refetchInterval: 3000, // Poll every 3 seconds
   });
 }
@@ -97,7 +68,7 @@ export function useUploadDocument(
 
         // Send request
         const token = localStorage.getItem('auth_token');
-        xhr.open('POST', `${API_BASE_URL}/documents/upload`);
+        xhr.open('POST', `${env.apiUrl}/documents/upload`);
         if (token) {
           xhr.setRequestHeader('Authorization', `Bearer ${token}`);
         }

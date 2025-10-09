@@ -28,6 +28,8 @@ describe('DocumentsService', () => {
       create: jest.fn(),
       findUnique: jest.fn(),
       update: jest.fn(),
+      findMany: jest.fn(),
+      count: jest.fn(),
     },
   };
 
@@ -430,6 +432,241 @@ describe('DocumentsService', () => {
 
       // Should not attempt to update status when document doesn't exist
       expect(mockPrismaService.document.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('findAll', () => {
+    const tenantId = 'tenant-123';
+    const mockDocuments = [
+      {
+        id: 'doc-1',
+        tenantId,
+        filename: 'document1.pdf',
+        fileType: 'pdf',
+        filePath: '/uploads/tenant-123/uuid1-document1.pdf',
+        fileSizeBytes: 1024,
+        processingStatus: 'completed',
+        errorMessage: null,
+        uploadDate: new Date('2025-01-10T10:00:00Z'),
+        updatedAt: new Date('2025-01-10T10:05:00Z'),
+      },
+      {
+        id: 'doc-2',
+        tenantId,
+        filename: 'document2.docx',
+        fileType: 'docx',
+        filePath: '/uploads/tenant-123/uuid2-document2.docx',
+        fileSizeBytes: 2048,
+        processingStatus: 'processing',
+        errorMessage: null,
+        uploadDate: new Date('2025-01-10T09:00:00Z'),
+        updatedAt: new Date('2025-01-10T09:30:00Z'),
+      },
+      {
+        id: 'doc-3',
+        tenantId,
+        filename: 'document3.xlsx',
+        fileType: 'xlsx',
+        filePath: '/uploads/tenant-123/uuid3-document3.xlsx',
+        fileSizeBytes: 3072,
+        processingStatus: 'failed',
+        errorMessage: 'AI processing failed',
+        uploadDate: new Date('2025-01-10T08:00:00Z'),
+        updatedAt: new Date('2025-01-10T08:15:00Z'),
+      },
+    ];
+
+    it('should return documents sorted by upload date DESC', async () => {
+      mockPrismaService.document.count.mockResolvedValue(3);
+      mockPrismaService.document.findMany.mockResolvedValue(mockDocuments);
+
+      const result = await service.findAll(tenantId);
+
+      expect(mockPrismaService.document.count).toHaveBeenCalledWith({
+        where: { tenantId },
+      });
+
+      expect(mockPrismaService.document.findMany).toHaveBeenCalledWith({
+        where: { tenantId },
+        orderBy: { uploadDate: 'desc' },
+        take: 50,
+        skip: 0,
+      });
+
+      expect(result).toEqual({
+        documents: [
+          {
+            id: 'doc-1',
+            filename: 'document1.pdf',
+            file_type: 'pdf',
+            file_path: '/uploads/tenant-123/uuid1-document1.pdf',
+            file_size_bytes: 1024,
+            processing_status: 'completed',
+            error_message: null,
+            upload_date: new Date('2025-01-10T10:00:00Z'),
+            updated_at: new Date('2025-01-10T10:05:00Z'),
+          },
+          {
+            id: 'doc-2',
+            filename: 'document2.docx',
+            file_type: 'docx',
+            file_path: '/uploads/tenant-123/uuid2-document2.docx',
+            file_size_bytes: 2048,
+            processing_status: 'processing',
+            error_message: null,
+            upload_date: new Date('2025-01-10T09:00:00Z'),
+            updated_at: new Date('2025-01-10T09:30:00Z'),
+          },
+          {
+            id: 'doc-3',
+            filename: 'document3.xlsx',
+            file_type: 'xlsx',
+            file_path: '/uploads/tenant-123/uuid3-document3.xlsx',
+            file_size_bytes: 3072,
+            processing_status: 'failed',
+            error_message: 'AI processing failed',
+            upload_date: new Date('2025-01-10T08:00:00Z'),
+            updated_at: new Date('2025-01-10T08:15:00Z'),
+          },
+        ],
+        pagination: {
+          total: 3,
+          limit: 50,
+          offset: 0,
+        },
+      });
+    });
+
+    it('should filter documents by status', async () => {
+      const completedDocuments = mockDocuments.filter(doc => doc.processingStatus === 'completed');
+
+      mockPrismaService.document.count.mockResolvedValue(1);
+      mockPrismaService.document.findMany.mockResolvedValue(completedDocuments);
+
+      const result = await service.findAll(tenantId, { status: 'completed' });
+
+      expect(mockPrismaService.document.count).toHaveBeenCalledWith({
+        where: { tenantId, processingStatus: 'completed' },
+      });
+
+      expect(mockPrismaService.document.findMany).toHaveBeenCalledWith({
+        where: { tenantId, processingStatus: 'completed' },
+        orderBy: { uploadDate: 'desc' },
+        take: 50,
+        skip: 0,
+      });
+
+      expect(result.documents).toHaveLength(1);
+      expect(result.documents[0].processing_status).toBe('completed');
+    });
+
+    it('should handle pagination correctly', async () => {
+      mockPrismaService.document.count.mockResolvedValue(100);
+      mockPrismaService.document.findMany.mockResolvedValue(mockDocuments);
+
+      const result = await service.findAll(tenantId, { limit: 10, offset: 20 });
+
+      expect(mockPrismaService.document.count).toHaveBeenCalledWith({
+        where: { tenantId },
+      });
+
+      expect(mockPrismaService.document.findMany).toHaveBeenCalledWith({
+        where: { tenantId },
+        orderBy: { uploadDate: 'desc' },
+        take: 10,
+        skip: 20,
+      });
+
+      expect(result.pagination).toEqual({
+        total: 100,
+        limit: 10,
+        offset: 20,
+      });
+    });
+
+    it('should handle combined status filtering and pagination', async () => {
+      const processingDocuments = mockDocuments.filter(doc => doc.processingStatus === 'processing');
+
+      mockPrismaService.document.count.mockResolvedValue(1);
+      mockPrismaService.document.findMany.mockResolvedValue(processingDocuments);
+
+      const result = await service.findAll(tenantId, {
+        status: 'processing',
+        limit: 5,
+        offset: 10
+      });
+
+      expect(mockPrismaService.document.count).toHaveBeenCalledWith({
+        where: { tenantId, processingStatus: 'processing' },
+      });
+
+      expect(mockPrismaService.document.findMany).toHaveBeenCalledWith({
+        where: { tenantId, processingStatus: 'processing' },
+        orderBy: { uploadDate: 'desc' },
+        take: 5,
+        skip: 10,
+      });
+
+      expect(result.documents).toHaveLength(1);
+      expect(result.documents[0].processing_status).toBe('processing');
+      expect(result.pagination).toEqual({
+        total: 1,
+        limit: 5,
+        offset: 10,
+      });
+    });
+
+    it('should return empty result when no documents found', async () => {
+      mockPrismaService.document.count.mockResolvedValue(0);
+      mockPrismaService.document.findMany.mockResolvedValue([]);
+
+      const result = await service.findAll(tenantId);
+
+      expect(result).toEqual({
+        documents: [],
+        pagination: {
+          total: 0,
+          limit: 50,
+          offset: 0,
+        },
+      });
+    });
+
+    it('should handle database errors', async () => {
+      mockPrismaService.document.count.mockRejectedValue(new Error('Database connection failed'));
+
+      await expect(service.findAll(tenantId)).rejects.toThrow(InternalServerErrorException);
+      await expect(service.findAll(tenantId)).rejects.toThrow('Failed to fetch documents');
+    });
+
+    it('should ensure tenant isolation', async () => {
+      const otherTenantId = 'tenant-456';
+
+      mockPrismaService.document.count.mockResolvedValue(3);
+      mockPrismaService.document.findMany.mockResolvedValue(mockDocuments);
+
+      await service.findAll(tenantId);
+
+      // Verify that the query is filtered by tenantId
+      expect(mockPrismaService.document.count).toHaveBeenCalledWith({
+        where: { tenantId },
+      });
+
+      expect(mockPrismaService.document.findMany).toHaveBeenCalledWith({
+        where: { tenantId },
+        orderBy: { uploadDate: 'desc' },
+        take: 50,
+        skip: 0,
+      });
+
+      // Ensure other tenant's documents are not queried
+      expect(mockPrismaService.document.count).not.toHaveBeenCalledWith({
+        where: { tenantId: otherTenantId },
+      });
+
+      expect(mockPrismaService.document.findMany).not.toHaveBeenCalledWith({
+        where: { tenantId: otherTenantId },
+      });
     });
   });
 });

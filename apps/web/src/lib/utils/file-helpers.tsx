@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, FileSpreadsheet, File as FileIcon } from 'lucide-react';
+import { FileText, FileSpreadsheet, FileCode2, File as FileIcon } from 'lucide-react';
 
 /**
  * Format file size in bytes to human-readable format
@@ -31,7 +31,7 @@ export const getFileIcon = (fileTypeOrExtension: string) => {
     case 'xlsx':
       return <FileSpreadsheet className="h-5 w-5 text-green-500" />;
     case 'docx':
-      return <FileIcon className="h-5 w-5 text-blue-500" />;
+      return <FileCode2 className="h-5 w-5 text-blue-500" />;
     default:
       return <FileIcon className="h-5 w-5 text-gray-500" />;
   }

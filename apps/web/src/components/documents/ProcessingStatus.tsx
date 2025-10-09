@@ -1,16 +1,16 @@
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Clock, Loader2, CheckCircle, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
-
-export type ProcessingStatusType = 'pending' | 'processing' | 'completed' | 'failed';
+import { ProcessingStatus as SharedProcessingStatus } from '@saas-ai-executive/shared';
 
 interface ProcessingStatusProps {
-  status: ProcessingStatusType;
+  status: SharedProcessingStatus;
   errorMessage?: string | null;
 }
 
-const getStatusIcon = (status: ProcessingStatusType) => {
+const getStatusIcon = (status: SharedProcessingStatus) => {
   switch (status) {
     case 'pending':
       return <Clock className="h-4 w-4" />;
@@ -23,7 +23,7 @@ const getStatusIcon = (status: ProcessingStatusType) => {
   }
 };
 
-const getStatusVariant = (status: ProcessingStatusType) => {
+const getStatusVariant = (status: SharedProcessingStatus) => {
   switch (status) {
     case 'pending':
       return 'secondary'; // Gray
@@ -36,7 +36,7 @@ const getStatusVariant = (status: ProcessingStatusType) => {
   }
 };
 
-const getStatusLabel = (status: ProcessingStatusType) => {
+const getStatusLabel = (status: SharedProcessingStatus) => {
   switch (status) {
     case 'pending':
       return 'Pending';
@@ -54,21 +54,33 @@ export function ProcessingStatus({ status, errorMessage }: ProcessingStatusProps
   const icon = getStatusIcon(status);
   const label = getStatusLabel(status);
 
-  return (
-    <div className="flex flex-col gap-1">
-      <Badge
-        variant={variant}
-        className={cn(
-          'flex items-center gap-1',
-          status === 'completed' && 'bg-green-100 text-green-800 border-green-200 hover:bg-green-100/80'
-        )}
-      >
-        {icon}
-        <span>{label}</span>
-      </Badge>
-      {status === 'failed' && errorMessage && (
-        <p className="text-xs text-red-600 mt-1">{errorMessage}</p>
+  const statusBadge = (
+    <Badge
+      variant={variant}
+      className={cn(
+        'flex items-center gap-1',
+        status === 'completed' && 'bg-green-100 text-green-800 border-green-200 hover:bg-green-100/80'
       )}
-    </div>
+    >
+      {icon}
+      <span>{label}</span>
+    </Badge>
   );
+
+  if (status === 'failed' && errorMessage) {
+    return (
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            {statusBadge}
+          </TooltipTrigger>
+          <TooltipContent>
+            <p className="text-sm max-w-xs">{errorMessage}</p>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    );
+  }
+
+  return statusBadge;
 }

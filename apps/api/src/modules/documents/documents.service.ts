@@ -28,11 +28,27 @@ export class DocumentsService {
     private aiWorkerClient: AiWorkerClient,
   ) {}
 
-  async findAll(tenantId: string) {
+  async findAll(tenantId: string, options?: { status?: string; limit?: number; offset?: number }) {
     try {
+      const { status, limit = 50, offset = 0 } = options || {};
+
+      // Build where clause
+      const whereClause: any = { tenantId };
+      if (status) {
+        whereClause.processingStatus = status;
+      }
+
+      // Get total count for pagination
+      const total = await this.prisma.document.count({
+        where: whereClause,
+      });
+
+      // Get documents with pagination
       const documents = await this.prisma.document.findMany({
-        where: { tenantId },
+        where: whereClause,
         orderBy: { uploadDate: 'desc' },
+        take: limit,
+        skip: offset,
       });
 
       return {
@@ -47,6 +63,11 @@ export class DocumentsService {
           upload_date: doc.uploadDate,
           updated_at: doc.updatedAt,
         })),
+        pagination: {
+          total,
+          limit,
+          offset,
+        },
       };
     } catch (error) {
       this.logger.error('Error fetching documents', error);

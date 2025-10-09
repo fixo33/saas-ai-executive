@@ -9,12 +9,15 @@ import {
   HttpStatus,
   HttpCode,
   Logger,
+  Query,
+  ValidationPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { DocumentsService } from './documents.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { UserFromJwt } from '../auth/strategies/jwt.strategy';
+import { GetDocumentsDto } from './dto/get-documents.dto';
 
 @Controller('documents')
 @UseGuards(JwtAuthGuard)
@@ -25,8 +28,11 @@ export class DocumentsController {
 
   @Get()
   @HttpCode(HttpStatus.OK)
-  async getDocuments(@CurrentUser() user: UserFromJwt) {
-    return this.documentsService.findAll(user.tenantId);
+  async getDocuments(
+    @CurrentUser() user: UserFromJwt,
+    @Query() query: GetDocumentsDto,
+  ) {
+    return this.documentsService.findAll(user.tenantId, query);
   }
 
   @Post('upload')
