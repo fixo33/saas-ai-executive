@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from './api-client';
-import { Document, DocumentListResponse } from '@saas-ai-executive/shared';
+import { Document, DocumentListResponse, DeleteDocumentResponse } from '@saas-ai-executive/shared';
 import { env } from '../env';
 
 export interface UploadDocumentResponse {

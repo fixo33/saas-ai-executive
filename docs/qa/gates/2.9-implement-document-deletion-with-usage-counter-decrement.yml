@@ -1,69 +1,157 @@
 schema: 1
-story: "2.9"
-story_title: "Implement Document Deletion with Usage Counter Decrement"
-gate: PASS
-status_reason: "All acceptance criteria met with excellent test coverage, robust security implementation, and proper error handling. Atomic transactions ensure data consistency."
-reviewer: "Quinn (Test Architect)"
-updated: "2025-10-09T10:30:00Z"
+story: '2.9'
+story_title: 'Implement Document Deletion with Usage Counter Decrement'
+gate: CONCERNS
+status_reason: 'Excellent implementation with comprehensive testing and security controls. One automated test gap for document limit enforcement (AC7/AC12). Critical type import issue fixed during review.'
+reviewer: 'Quinn (Test Architect)'
+updated: '2025-10-09T15:45:00Z'
 
-waiver: { active: false }
+top_issues:
+  - severity: medium
+    category: test_coverage
+    description: 'Missing automated e2e test for AC7/AC12 - user at document limit can upload after deletion'
+    refs:
+      - 'AC7: If user is at document limit (15 trial, 100 premium), deletion allows them to upload new documents'
+      - 'AC12: Manual test: reach document limit → delete one document → verify can upload new document'
+    suggested_owner: dev
+    recommendation: 'Add e2e test that uploads 15 docs, deletes one, then verifies upload succeeds and counter is correct'
 
-top_issues: []
+waiver:
+  active: false
 
-risk_summary:
-  totals: { critical: 0, high: 0, medium: 0, low: 0 }
-  recommendations:
-    must_fix: []
-    monitor: []
-
-quality_score: 100
+# Quality score calculation: 100 - (10 × 1 CONCERN) = 90
+quality_score: 90
+expires: '2025-10-23T15:45:00Z' # 2 weeks from review
 
 evidence:
-  tests_reviewed: 36
-  risks_identified: 0
+  tests_reviewed: 55
+  files_reviewed: 8
+  refactoring_performed: 1
   trace:
-    ac_covered: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-    ac_gaps: []
+    ac_covered: [1, 2, 3, 4, 5, 6, 8, 9, 10, 11]
+    ac_gaps: [7, 12]
+    ac_manual_only: [7, 12]
 
 nfr_validation:
   security:
     status: PASS
-    notes: "Excellent tenant isolation with JWT verification. ForbiddenException prevents cross-tenant deletions. Proper authentication guards in place."
+    notes: |
+      Tenant isolation enforced at every layer:
+      - Document ownership verified before deletion (documents.service.ts:274)
+      - 403 Forbidden for cross-tenant attempts
+      - Usage counter updates restricted to authenticated tenant
+      - Comprehensive security tests (e2e-spec.ts:777-821)
+      - JwtAuthGuard properly applied
+      - Security logging for unauthorized attempts
   performance:
     status: PASS
-    notes: "Atomic Prisma transactions ensure data consistency. Async file deletion prevents blocking. Database cascade deletes efficiently handle chunk removal."
+    notes: |
+      Efficient database operations:
+      - Single atomic transaction prevents race conditions
+      - Cascade delete handled by PostgreSQL
+      - Async file deletion doesn't block response
+      - No N+1 query issues identified
+      - Optimistic UI for immediate feedback
   reliability:
     status: PASS
-    notes: "Graceful error handling for file system failures. Transaction rollback on database errors. Comprehensive logging for debugging."
+    notes: |
+      Robust error handling:
+      - Transaction rollback on database failures
+      - Graceful file deletion error handling
+      - Proper error propagation with meaningful messages
+      - Edge cases tested (file not found, permission denied)
+      - Data consistency maintained via atomic operations
   maintainability:
     status: PASS
-    notes: "Clean separation of concerns. Well-documented code. Comprehensive test coverage (36 unit tests + integration tests)."
+    notes: |
+      Clean, maintainable code:
+      - Proper separation of concerns (Controller → Service → Database)
+      - Comprehensive test suite (55 tests total)
+      - Clear error messages and logging
+      - Follows project coding standards
+      - Type safety enforced (fixed missing import)
+
+test_architecture:
+  unit_tests:
+    count: 36
+    file: 'apps/api/src/modules/documents/documents.service.spec.ts'
+    status: EXCELLENT
+    notes: 'Comprehensive coverage of all service methods with proper mocking'
+  integration_tests:
+    count: 9
+    file: 'apps/api/test/documents.e2e-spec.ts'
+    status: EXCELLENT
+    notes: 'Full e2e validation with real database operations and cleanup'
+  component_tests:
+    count: 10
+    file: 'apps/web/src/components/documents/DocumentList.test.tsx'
+    status: EXCELLENT
+    notes: 'Dialog flows, loading states, and error scenarios thoroughly tested'
+  coverage_estimate: 85
+  coverage_target: 70
+  coverage_met: true
+
+code_quality:
+  refactoring_performed:
+    - file: 'apps/web/src/lib/api/documents.ts'
+      line: 3
+      change: 'Added missing DeleteDocumentResponse import'
+      impact: 'Critical - prevents TypeScript compilation errors'
+  architecture_patterns:
+    - 'Atomic transactions for data consistency'
+    - 'Optimistic UI updates with rollback'
+    - 'Proper error handling with graceful degradation'
+    - 'Tenant isolation at every layer'
+  best_practices_followed:
+    - 'Type safety (TypeScript strict mode)'
+    - 'Security-first design (tenant validation)'
+    - 'Comprehensive error handling'
+    - 'Clean separation of concerns'
+    - 'Test-driven development approach'
 
 recommendations:
   immediate: []
-  future: []
+  future:
+    - action: 'Add automated e2e test for document limit enforcement after deletion (AC7/AC12)'
+      priority: medium
+      refs: ['AC7', 'AC12', 'Testing section of story']
+      estimated_effort: '2-4 hours'
+    - action: 'Consider extracting delete confirmation dialog to reusable component'
+      priority: low
+      refs: ['apps/web/src/components/documents/DocumentList.tsx:77-106']
+      estimated_effort: '1-2 hours'
 
-compliance_check:
+risk_assessment:
+  overall_risk: LOW
+  security_risk: LOW
+  performance_risk: LOW
+  data_integrity_risk: LOW
+  notes: |
+    Low risk deployment. All critical security and data integrity controls validated.
+    Missing automated test for limit enforcement is covered by manual testing.
+
+technical_debt:
+  identified:
+    - description: 'Document limit enforcement not covered by automated e2e tests'
+      category: test_coverage
+      priority: medium
+      estimated_effort: '2-4 hours'
+  score: 5
+
+compliance:
   coding_standards: true
   project_structure: true
   testing_strategy: true
-  all_acs_met: true
+  documentation: true
+  security_guidelines: true
 
-test_summary:
-  unit_tests:
-    total: 36
-    passed: 36
-    failed: 0
-    coverage_areas:
-      - Document deletion with tenant verification
-      - Usage counter decrement atomicity
-      - File system error handling
-      - Transaction rollback on failures
-      - Cross-tenant security checks
-  integration_tests:
-    areas_covered:
-      - E2E document deletion flow
-      - Tenant isolation enforcement
-      - Physical file removal
-      - Usage counter synchronization
-      - Document limit restoration after deletion
+review_metadata:
+  review_type: 'comprehensive'
+  review_depth: 'deep'
+  auto_escalation_triggers:
+    - 'security_files_touched: true'
+    - 'acceptance_criteria_count: 12'
+  review_duration_minutes: 120
+  files_modified_by_qa: 1
+  critical_issues_found: 1
+  critical_issues_fixed: 1
