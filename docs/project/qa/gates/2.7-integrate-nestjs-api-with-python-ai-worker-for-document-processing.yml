@@ -1,0 +1,114 @@
+schema: 1
+story: '2.7'
+story_title: 'Integrate NestJS API with Python AI Worker for Document Processing'
+gate: FAIL
+status_reason: 'Critical tenant isolation vulnerability (SEC-001) allows any authenticated user to process documents belonging to other users. Must fix before production.'
+reviewer: 'Quinn (Test Architect)'
+updated: '2025-01-10T10:30:00Z'
+
+top_issues:
+  - id: 'SEC-001'
+    severity: high
+    finding: 'Tenant isolation vulnerability in triggerProcessing() - no tenant ownership validation allows cross-tenant document access'
+    suggested_action: 'Add tenantId parameter and validate document ownership with findFirst({ where: { id: documentId, userId: tenantId } }) before processing'
+    suggested_owner: dev
+    refs: ['apps/api/src/modules/documents/documents.service.ts:63']
+
+waiver: 
+  active: false
+
+quality_score: 80
+expires: '2025-01-24T10:30:00Z'
+
+evidence:
+  tests_reviewed: 14
+  risks_identified: 8
+  trace:
+    ac_covered: [1, 2, 3, 4]
+    ac_gaps: []
+
+test_design:
+  scenarios_total: 11
+  by_level:
+    unit: 3
+    integration: 5
+    e2e: 3
+  by_priority:
+    p0: 6
+    p1: 3
+    p2: 2
+  coverage_gaps: []
+
+trace:
+  totals:
+    requirements: 4
+    full: 4
+    partial: 0
+    none: 0
+  planning_ref: 'docs/project/qa/assessments/2.7-test-design-20250110.md'
+  uncovered: []
+  notes: 'Complete coverage - all ACs mapped to tests via Given-When-Then'
+
+nfr_validation:
+  _assessed: [security, performance, reliability, maintainability]
+  security:
+    status: FAIL
+    notes: 'SEC-001: Missing tenant isolation in triggerProcessing(). SEC-002: No message signature validation (medium risk).'
+  performance:
+    status: PASS
+    notes: 'Async processing pattern appropriate. Recommend monitoring queue depth and processing times.'
+  reliability:
+    status: PASS
+    notes: 'Error handling present. Recommend retry logic for transient Redis failures.'
+  maintainability:
+    status: PASS
+    notes: 'Clean service boundaries. Test coverage strong at unit/integration levels.'
+
+risk_summary:
+  totals:
+    critical: 1
+    high: 0
+    medium: 4
+    low: 3
+  highest:
+    id: SEC-001
+    score: 9
+    title: 'Tenant Isolation Bypass in Document Processing'
+  recommendations:
+    must_fix:
+      - 'Add tenant validation to triggerProcessing() with tenantId parameter'
+      - 'Add integration test verifying 403 response for cross-tenant processing attempts'
+    monitor:
+      - 'Queue depth metrics to detect PERF-001 saturation'
+      - 'Document status transition logs for DATA-001 inconsistency detection'
+      - 'Error propagation patterns for TECH-001 debugging'
+
+recommendations:
+  immediate:
+    - action: 'Fix SEC-001: Add tenantId parameter to triggerProcessing() and validate ownership'
+      refs: ['apps/api/src/modules/documents/documents.service.ts:63']
+      code_example: |
+        async triggerProcessing(documentId: string, tenantId: string) {
+          const document = await this.prisma.document.findFirst({
+            where: { id: documentId, userId: tenantId }
+          });
+          if (!document) {
+            throw new ForbiddenException('Document not found or access denied');
+          }
+          // proceed with processing
+        }
+    - action: 'Add integration test for cross-tenant processing prevention'
+      refs: ['apps/api/test/documents.e2e-spec.ts']
+  future:
+    - action: 'Implement Redis connection retry logic with exponential backoff'
+      refs: ['apps/api/src/modules/documents/documents.service.ts']
+    - action: 'Add queue depth monitoring and alerting'
+      refs: ['apps/ai-worker/app/main.py']
+    - action: 'Consider message signature validation for queue messages (SEC-002)'
+      refs: ['apps/api/src/modules/documents/documents.service.ts', 'apps/ai-worker/app/main.py']
+
+assessment_refs:
+  trace: 'docs/project/qa/assessments/2.7-trace-20250110.md'
+  test_design: 'docs/project/qa/assessments/2.7-test-design-20250110.md'
+  nfr: 'docs/project/qa/assessments/2.7-nfr-20250110.md'
+  risk: 'docs/project/qa/assessments/2.7-risk-20250110.md'

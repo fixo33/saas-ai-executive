@@ -2,9 +2,11 @@ import { Test, TestingModule } from '@nestjs/testing';
 import {
   BadRequestException,
   InternalServerErrorException,
+  NotFoundException,
 } from '@nestjs/common';
 import { DocumentsService } from './documents.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AiWorkerClient } from './ai-worker.client';
 
 // Mock fs module
 const mockMkdir = jest.fn();
@@ -24,7 +26,13 @@ describe('DocumentsService', () => {
   const mockPrismaService = {
     document: {
       create: jest.fn(),
+      findUnique: jest.fn(),
+      update: jest.fn(),
     },
+  };
+
+  const mockAiWorkerClient = {
+    processDocument: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -34,6 +42,10 @@ describe('DocumentsService', () => {
         {
           provide: PrismaService,
           useValue: mockPrismaService,
+        },
+        {
+          provide: AiWorkerClient,
+          useValue: mockAiWorkerClient,
         },
       ],
     }).compile();
@@ -303,6 +315,121 @@ describe('DocumentsService', () => {
       await expect(
         service.uploadDocument(mockFile, 'tenant-123'),
       ).rejects.toThrow(InternalServerErrorException);
+    });
+  });
+
+  describe('triggerProcessing', () => {
+    const mockDocumentId = 'doc-123';
+    const mockDocument = {
+      id: mockDocumentId,
+      tenantId: 'tenant-123',
+      filename: 'test.pdf',
+      fileType: 'pdf',
+      filePath: '/uploads/tenant-123/uuid-test.pdf',
+      fileSizeBytes: 1024,
+      processingStatus: 'pending',
+      uploadDate: new Date(),
+      updatedAt: new Date(),
+    };
+
+    it('should successfully trigger AI processing', async () => {
+      mockPrismaService.document.findUnique.mockResolvedValue(mockDocument);
+      mockPrismaService.document.update.mockResolvedValue({ ...mockDocument, processingStatus: 'processing' });
+      mockAiWorkerClient.processDocument.mockResolvedValue({ status: 'processing', jobId: 'job-123' });
+
+      await service.triggerProcessing(mockDocumentId);
+
+      expect(mockPrismaService.document.findUnique).toHaveBeenCalledWith({
+        where: { id: mockDocumentId },
+      });
+
+      expect(mockPrismaService.document.update).toHaveBeenCalledWith({
+        where: { id: mockDocumentId },
+        data: {
+          processingStatus: 'processing',
+          updatedAt: expect.any(Date),
+        },
+      });
+
+      expect(mockAiWorkerClient.processDocument).toHaveBeenCalledWith(
+        mockDocumentId,
+        expect.any(String), // The absolute path will vary by system
+        mockDocument.fileType,
+      );
+
+      // Verify that the path contains the expected relative path (normalize path separators)
+      const [calledId, calledPath, calledType] = mockAiWorkerClient.processDocument.mock.calls[0];
+      expect(calledId).toBe(mockDocumentId);
+      expect(calledPath.replace(/\\/g, '/')).toContain('uploads/tenant-123/uuid-test.pdf');
+      expect(calledType).toBe(mockDocument.fileType);
+    });
+
+    it('should throw NotFoundException when document does not exist', async () => {
+      mockPrismaService.document.findUnique.mockResolvedValue(null);
+
+      await expect(service.triggerProcessing(mockDocumentId)).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(service.triggerProcessing(mockDocumentId)).rejects.toThrow(
+        `Document with ID ${mockDocumentId} not found`,
+      );
+
+      expect(mockPrismaService.document.update).not.toHaveBeenCalled();
+      expect(mockAiWorkerClient.processDocument).not.toHaveBeenCalled();
+    });
+
+    it('should update status to failed and rethrow when AI Worker client throws error', async () => {
+      const error = new Error('AI Worker unavailable');
+      mockPrismaService.document.findUnique.mockResolvedValue(mockDocument);
+      mockPrismaService.document.update
+        .mockResolvedValueOnce({ ...mockDocument, processingStatus: 'processing' })
+        .mockResolvedValueOnce({ ...mockDocument, processingStatus: 'failed', errorMessage: error.message });
+      mockAiWorkerClient.processDocument.mockRejectedValue(error);
+
+      await expect(service.triggerProcessing(mockDocumentId)).rejects.toThrow(error);
+
+      // Should update status to 'processing' first
+      expect(mockPrismaService.document.update).toHaveBeenNthCalledWith(1, {
+        where: { id: mockDocumentId },
+        data: {
+          processingStatus: 'processing',
+          updatedAt: expect.any(Date),
+        },
+      });
+
+      // Should update status to 'failed' on error
+      expect(mockPrismaService.document.update).toHaveBeenNthCalledWith(2, {
+        where: { id: mockDocumentId },
+        data: {
+          processingStatus: 'failed',
+          errorMessage: error.message,
+          updatedAt: expect.any(Date),
+        },
+      });
+    });
+
+    it('should handle database update failure when setting status to failed', async () => {
+      const error = new Error('AI Worker unavailable');
+      const dbError = new Error('Database update failed');
+      mockPrismaService.document.findUnique.mockResolvedValue(mockDocument);
+      mockPrismaService.document.update
+        .mockResolvedValueOnce({ ...mockDocument, processingStatus: 'processing' })
+        .mockRejectedValueOnce(dbError);
+      mockAiWorkerClient.processDocument.mockRejectedValue(error);
+
+      await expect(service.triggerProcessing(mockDocumentId)).rejects.toThrow(error);
+
+      // Should still attempt to update status to 'failed' even if it fails
+      expect(mockPrismaService.document.update).toHaveBeenCalledTimes(2);
+    });
+
+    it('should not update status to failed when error is NotFoundException', async () => {
+      mockPrismaService.document.findUnique.mockResolvedValue(null);
+
+      await expect(service.triggerProcessing(mockDocumentId)).rejects.toThrow(NotFoundException);
+
+      // Should not attempt to update status when document doesn't exist
+      expect(mockPrismaService.document.update).not.toHaveBeenCalled();
     });
   });
 });

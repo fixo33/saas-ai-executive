@@ -37,6 +37,17 @@ export class DocumentsController {
       throw new BadRequestException('No file uploaded');
     }
 
-    return this.documentsService.uploadDocument(file, user.tenantId);
+    // Upload document first
+    const uploadResult = await this.documentsService.uploadDocument(file, user.tenantId);
+
+    // Trigger AI processing asynchronously (don't wait for it)
+    this.documentsService
+      .triggerProcessing(uploadResult.id)
+      .catch((error) => {
+        // Log error but don't fail the upload
+        console.error(`Failed to trigger AI processing for document ${uploadResult.id}:`, error);
+      });
+
+    return uploadResult;
   }
 }

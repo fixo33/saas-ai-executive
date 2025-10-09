@@ -463,6 +463,119 @@ describe('Documents Upload (e2e)', () => {
       expect(fileTypes).toContain('xlsx');
     });
   });
+
+  describe('AI Processing Integration', () => {
+    beforeEach(async () => {
+      // Clean up existing documents before each test
+      await prisma.document.deleteMany({
+        where: { tenantId: tenantId },
+      });
+    });
+
+    it('should handle AI processing gracefully when AI Worker is unavailable', async () => {
+      // Upload document - should succeed even if AI Worker is not available
+      const uploadResponse = await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf')
+        .expect(201);
+
+      // Give some time for async processing to be attempted
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      // Fetch document status - should be 'failed' due to AI Worker unavailability
+      const getResponse = await request(app.getHttpServer())
+        .get('/documents')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(getResponse.body.documents).toHaveLength(1);
+      expect(getResponse.body.documents[0].processing_status).toBe('failed');
+      expect(getResponse.body.documents[0].error_message).toContain('AI Worker');
+    });
+
+    it('should maintain initial pending status immediately after upload', async () => {
+      // Upload document
+      const uploadResponse = await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf')
+        .expect(201);
+
+      // Document should initially have 'pending' status in upload response
+      expect(uploadResponse.body.upload_status).toBe('pending');
+
+      // Fetch document immediately - should still be 'pending' or transition to 'processing'
+      const getResponse = await request(app.getHttpServer())
+        .get('/documents')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(getResponse.body.documents).toHaveLength(1);
+      expect(['pending', 'processing', 'failed']).toContain(
+        getResponse.body.documents[0].processing_status,
+      );
+    });
+
+    it('should upload successfully even if AI processing fails', async () => {
+      // Upload document - should succeed regardless of AI Worker status
+      const uploadResponse = await request(app.getHttpServer())
+        .post('/documents/upload')
+        .set('Authorization', `Bearer ${authToken}`)
+        .attach('file', 'apps/api/test/fixtures/test.pdf')
+        .expect(201);
+
+      // Upload should return document details
+      expect(uploadResponse.body).toHaveProperty('id');
+      expect(uploadResponse.body).toHaveProperty('filename', 'test.pdf');
+      expect(uploadResponse.body).toHaveProperty('upload_status', 'pending');
+
+      // Document should be saved to database
+      const document = await prisma.document.findUnique({
+        where: { id: uploadResponse.body.id },
+      });
+      expect(document).toBeDefined();
+      expect(document?.filename).toBe('test.pdf');
+
+      // Give time for async processing to be attempted
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    });
+
+    it('should trigger AI processing for all supported file types', async () => {
+      const fileTypes = ['test.pdf', 'test.docx', 'test.xlsx'];
+      const documentIds: string[] = [];
+
+      // Upload each file type
+      for (const fileName of fileTypes) {
+        const response = await request(app.getHttpServer())
+          .post('/documents/upload')
+          .set('Authorization', `Bearer ${authToken}`)
+          .attach('file', `apps/api/test/fixtures/${fileName}`)
+          .expect(201);
+
+        documentIds.push(response.body.id);
+      }
+
+      // Give time for async processing to be attempted
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+
+      // Check status for all documents
+      const getResponse = await request(app.getHttpServer())
+        .get('/documents')
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      expect(getResponse.body.documents).toHaveLength(3);
+
+      // All documents should have attempted AI processing (and failed since AI Worker is not running)
+      for (const doc of getResponse.body.documents) {
+        expect(['processing', 'failed']).toContain(doc.processing_status);
+        if (doc.processing_status === 'failed') {
+          expect(doc.error_message).toBeTruthy();
+        }
+      }
+    });
+  });
 });
 
 // Helper functions to create/delete test fixtures

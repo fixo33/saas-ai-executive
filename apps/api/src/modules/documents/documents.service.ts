@@ -2,9 +2,11 @@ import {
   Injectable,
   BadRequestException,
   InternalServerErrorException,
+  NotFoundException,
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AiWorkerClient } from './ai-worker.client';
 import { promises as fs } from 'fs';
 import { join } from 'path';
 import { v4 as uuid } from 'uuid';
@@ -21,7 +23,10 @@ const ALLOWED_EXTENSIONS = ['.pdf', '.docx', '.xlsx'];
 export class DocumentsService {
   private readonly logger = new Logger(DocumentsService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private aiWorkerClient: AiWorkerClient,
+  ) {}
 
   async findAll(tenantId: string) {
     try {
@@ -90,6 +95,75 @@ export class DocumentsService {
 
       this.logger.error('Unexpected error during file upload', error);
       throw new InternalServerErrorException('Failed to upload document');
+    }
+  }
+
+  async triggerProcessing(documentId: string): Promise<void> {
+    this.logger.log(`Triggering AI processing for documentId: ${documentId}`);
+
+    try {
+      // 1. Fetch document from database
+      const document = await this.prisma.document.findUnique({
+        where: { id: documentId },
+      });
+
+      if (!document) {
+        throw new NotFoundException(`Document with ID ${documentId} not found`);
+      }
+
+      // 2. Update status to 'processing'
+      await this.prisma.document.update({
+        where: { id: documentId },
+        data: {
+          processingStatus: 'processing',
+          updatedAt: new Date(),
+        },
+      });
+
+      this.logger.log(
+        `Document ${documentId} status updated to 'processing'`,
+      );
+
+      // 3. Get absolute file path for AI Worker
+      const absoluteFilePath = join(process.cwd(), document.filePath);
+
+      // 4. Call AI Worker to process the document
+      await this.aiWorkerClient.processDocument(
+        documentId,
+        absoluteFilePath,
+        document.fileType,
+      );
+
+      this.logger.log(
+        `AI processing initiated successfully for documentId: ${documentId}`,
+      );
+    } catch (error) {
+      // If the error is not a NotFoundException, update status to 'failed'
+      if (!(error instanceof NotFoundException)) {
+        try {
+          await this.prisma.document.update({
+            where: { id: documentId },
+            data: {
+              processingStatus: 'failed',
+              errorMessage: error instanceof Error ? error.message : 'Unknown error',
+              updatedAt: new Date(),
+            },
+          });
+        } catch (updateError) {
+          this.logger.error(
+            `Failed to update document ${documentId} status to 'failed'`,
+            updateError,
+          );
+        }
+      }
+
+      this.logger.error(
+        `Failed to trigger AI processing for documentId: ${documentId}`,
+        error,
+      );
+
+      // Re-throw the original error
+      throw error;
     }
   }
 
