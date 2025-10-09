@@ -24,6 +24,7 @@ model Tenant {
   // Relations
   users        User[]
   documents    Document[]
+  chatSessions ChatSession[]
   tenantLimits TenantLimits?
   tenantUsage  TenantUsage?
 
@@ -43,8 +44,9 @@ model User {
   updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   // Relations
-  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   sessions Session[]
+  chatSessions ChatSession[]
 
   @@index([tenantId])
   @@index([email])
@@ -116,6 +118,38 @@ model Document {
 
   @@index([tenantId])
   @@map("documents")
+}
+
+model ChatSession {
+  id        String   @id @default(uuid())
+  tenantId  String   @map("tenant_id")
+  userId    String   @map("user_id")
+  title     String   @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages ChatMessage[]
+
+  @@index([tenantId, userId])
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id        String   @id @default(uuid())
+  sessionId String   @map("session_id")
+  role      String   @db.VarChar(20)
+  content   String   @db.Text
+  citations Json?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  // Relations
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId, createdAt])
+  @@map("chat_messages")
 }
 
 // Note: DocumentChunk table is managed by Python AI Worker via SQLAlchemy
