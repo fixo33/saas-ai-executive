@@ -137,6 +137,81 @@ class DocumentProcessor:
             logger.error(f"Failed to extract text from PDF: {str(e)}", exc_info=True)
             raise DocumentProcessingError(f"Failed to extract text from PDF: {str(e)}")
 
+    def extract_text_from_docx(self, file_path: str) -> List[Any]:
+        """
+        Extract text from DOCX using Docx2txtLoader
+
+        Args:
+            file_path: Path to the DOCX file
+
+        Returns:
+            List of LangChain Document objects with page_content and metadata
+
+        Raises:
+            DocumentProcessingError: If DOCX loading fails
+        """
+        try:
+            from langchain_community.document_loaders import Docx2txtLoader
+            from zipfile import BadZipFile
+
+            logger.info(f"Loading DOCX: {file_path}")
+            loader = Docx2txtLoader(file_path)
+            documents = loader.load()
+
+            logger.info(f"Extracted {len(documents)} documents from DOCX")
+            return documents
+
+        except BadZipFile as e:
+            logger.error(f"Corrupted DOCX file: {file_path}", exc_info=True)
+            raise DocumentProcessingError("Document file is corrupted")
+        except Exception as e:
+            error_msg = str(e).lower()
+            if "password" in error_msg or "encrypted" in error_msg:
+                logger.warning(f"Password-protected DOCX file: {file_path}")
+                raise DocumentProcessingError("Password-protected files are not supported")
+            logger.error(f"Failed to extract text from DOCX: {str(e)}", exc_info=True)
+            raise DocumentProcessingError(f"Failed to extract text from DOCX: {str(e)}")
+
+    def extract_text_from_xlsx(self, file_path: str) -> List[Any]:
+        """
+        Extract text from XLSX using UnstructuredExcelLoader
+
+        Args:
+            file_path: Path to the XLSX file
+
+        Returns:
+            List of LangChain Document objects with page_content and metadata
+
+        Raises:
+            DocumentProcessingError: If XLSX loading fails
+        """
+        try:
+            from langchain_community.document_loaders import UnstructuredExcelLoader
+            from zipfile import BadZipFile
+
+            logger.info(f"Loading XLSX: {file_path}")
+            loader = UnstructuredExcelLoader(file_path)
+            documents = loader.load()
+
+            # Preserve sheet names in metadata
+            for doc in documents:
+                if 'sheet_name' in doc.metadata:
+                    doc.metadata['sheet'] = doc.metadata['sheet_name']
+
+            logger.info(f"Extracted {len(documents)} documents from XLSX")
+            return documents
+
+        except BadZipFile as e:
+            logger.error(f"Corrupted XLSX file: {file_path}", exc_info=True)
+            raise DocumentProcessingError("Spreadsheet file is corrupted")
+        except Exception as e:
+            error_msg = str(e).lower()
+            if "password" in error_msg or "encrypted" in error_msg:
+                logger.warning(f"Password-protected XLSX file: {file_path}")
+                raise DocumentProcessingError("Password-protected files are not supported")
+            logger.error(f"Failed to extract text from XLSX: {str(e)}", exc_info=True)
+            raise DocumentProcessingError(f"Failed to extract text from XLSX: {str(e)}")
+
     def chunk_text(self, pages: List[Any]) -> List[Any]:
         """
         Split text into chunks using RecursiveCharacterTextSplitter
@@ -160,7 +235,8 @@ class DocumentProcessor:
         self,
         document_id: str,
         tenant_id: str,
-        chunks: List[Any]
+        chunks: List[Any],
+        file_type: str = None
     ) -> int:
         """
         Store chunks in DocumentChunk table using bulk insert
@@ -169,6 +245,7 @@ class DocumentProcessor:
             document_id: UUID of the document
             tenant_id: UUID of the tenant
             chunks: List of LangChain Document objects
+            file_type: File type ('pdf', 'docx', 'xlsx')
 
         Returns:
             Number of chunks created
@@ -178,9 +255,19 @@ class DocumentProcessor:
             # Prepare chunk mappings for bulk insert
             chunk_mappings = []
             for idx, chunk in enumerate(chunks):
-                # Extract page number from metadata if available
+                # Extract metadata from chunk
                 metadata = chunk.metadata or {}
                 page_number = metadata.get("page")
+                sheet_name = metadata.get("sheet")
+
+                # Build metadata JSON
+                chunk_metadata = {}
+                if page_number is not None:
+                    chunk_metadata["page"] = page_number
+                if sheet_name is not None:
+                    chunk_metadata["sheet"] = sheet_name
+                if file_type:
+                    chunk_metadata["file_type"] = file_type
 
                 chunk_data = {
                     "id": str(uuid.uuid4()),  # Generate UUID string for chunk ID
@@ -188,7 +275,7 @@ class DocumentProcessor:
                     "tenant_id": tenant_id,
                     "chunk_index": idx,
                     "content": chunk.page_content,
-                    "metadata_": {"page": page_number} if page_number is not None else {}
+                    "metadata_": chunk_metadata
                 }
                 chunk_mappings.append(chunk_data)
 
@@ -208,15 +295,17 @@ class DocumentProcessor:
         self,
         document_id: str,
         tenant_id: str,
-        file_path: str
+        file_path: str,
+        file_type: str = "pdf"
     ) -> Dict[str, Any]:
         """
-        Main processing pipeline for PDF documents
+        Main processing pipeline for documents (PDF, DOCX, XLSX)
 
         Args:
             document_id: UUID of the document
             tenant_id: UUID of the tenant
-            file_path: Path to the PDF file
+            file_path: Path to the document file
+            file_type: File type ('pdf', 'docx', 'xlsx')
 
         Returns:
             Dict with processing results (document_id, status, chunks_created)
@@ -224,7 +313,7 @@ class DocumentProcessor:
         Raises:
             DocumentProcessingError: If any step fails
         """
-        logger.info(f"Starting document processing: {document_id}, tenant: {tenant_id}")
+        logger.info(f"Starting document processing: {document_id}, tenant: {tenant_id}, file_type: {file_type}")
 
         try:
             # Step 1: Validate tenant access
@@ -236,14 +325,21 @@ class DocumentProcessor:
             # Step 3: Validate file exists
             self.validate_file_path(file_path)
 
-            # Step 4: Extract text from PDF
-            pages = self.extract_text_from_pdf(file_path)
+            # Step 4: Extract text based on file type
+            if file_type == 'pdf':
+                documents = self.extract_text_from_pdf(file_path)
+            elif file_type == 'docx':
+                documents = self.extract_text_from_docx(file_path)
+            elif file_type == 'xlsx':
+                documents = self.extract_text_from_xlsx(file_path)
+            else:
+                raise ValueError(f"Unsupported file type: {file_type}")
 
             # Step 5: Chunk text
-            chunks = self.chunk_text(pages)
+            chunks = self.chunk_text(documents)
 
-            # Step 6: Store chunks
-            chunks_created = self.store_chunks(document_id, tenant_id, chunks)
+            # Step 6: Store chunks with file_type metadata
+            chunks_created = self.store_chunks(document_id, tenant_id, chunks, file_type)
 
             # Step 7: Update status to 'completed'
             self.update_processing_status(document_id, "completed")

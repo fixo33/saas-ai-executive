@@ -274,3 +274,243 @@ class TestProcessDocumentAPI:
         # Check that at least some chunks have page metadata
         chunks_with_page = [c for c in chunks if c.metadata_.get('page') is not None]
         assert len(chunks_with_page) > 0
+
+    # DOCX Processing Tests
+
+    @pytest.mark.asyncio
+    @patch('app.services.document_processor.Docx2txtLoader')
+    async def test_process_document_docx_returns_200(
+        self,
+        mock_loader_class,
+        override_get_db,
+        db_session,
+        test_document,
+        tmp_path,
+        mock_langchain_pages
+    ):
+        """Test POST /ai/process-document with DOCX returns 200 OK"""
+        # Create temporary DOCX file
+        test_file = tmp_path / "test.docx"
+        test_file.write_text("dummy docx content")
+
+        # Update test document
+        test_document.file_path = str(test_file)
+        test_document.file_type = 'docx'
+        db_session.commit()
+
+        # Mock Docx2txtLoader
+        mock_loader = Mock()
+        mock_loader.load.return_value = mock_langchain_pages
+        mock_loader_class.return_value = mock_loader
+
+        async with AsyncClient(app=app, base_url="http://test") as client:
+            response = await client.post("/ai/process-document", json={
+                "document_id": str(test_document.id),
+                "tenant_id": test_document.tenant_id,
+                "file_path": str(test_file),
+                "file_type": "docx"
+            })
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["document_id"] == str(test_document.id)
+        assert data["status"] == "completed"
+        assert data["chunks_created"] > 0
+
+    @pytest.mark.asyncio
+    @patch('app.services.document_processor.Docx2txtLoader')
+    async def test_docx_response_includes_chunks_created(
+        self,
+        mock_loader_class,
+        override_get_db,
+        db_session,
+        test_document,
+        tmp_path,
+        mock_langchain_pages
+    ):
+        """Test DOCX response includes chunks_created count"""
+        test_file = tmp_path / "test.docx"
+        test_file.write_text("dummy content")
+        test_document.file_path = str(test_file)
+        db_session.commit()
+
+        # Mock loader
+        mock_loader = Mock()
+        mock_loader.load.return_value = mock_langchain_pages
+        mock_loader_class.return_value = mock_loader
+
+        async with AsyncClient(app=app, base_url="http://test") as client:
+            response = await client.post("/ai/process-document", json={
+                "document_id": str(test_document.id),
+                "tenant_id": test_document.tenant_id,
+                "file_path": str(test_file),
+                "file_type": "docx"
+            })
+
+        assert response.status_code == 200
+        data = response.json()
+        assert "chunks_created" in data
+        assert isinstance(data["chunks_created"], int)
+        assert data["chunks_created"] > 0
+
+    @pytest.mark.asyncio
+    @patch('app.services.document_processor.Docx2txtLoader')
+    async def test_docx_chunks_stored_in_database(
+        self,
+        mock_loader_class,
+        override_get_db,
+        db_session,
+        test_document,
+        tmp_path,
+        mock_langchain_pages
+    ):
+        """Test DocumentChunk records created for DOCX"""
+        test_file = tmp_path / "test.docx"
+        test_file.write_text("dummy content")
+        test_document.file_path = str(test_file)
+        db_session.commit()
+
+        # Mock loader
+        mock_loader = Mock()
+        mock_loader.load.return_value = mock_langchain_pages
+        mock_loader_class.return_value = mock_loader
+
+        async with AsyncClient(app=app, base_url="http://test") as client:
+            response = await client.post("/ai/process-document", json={
+                "document_id": str(test_document.id),
+                "tenant_id": test_document.tenant_id,
+                "file_path": str(test_file),
+                "file_type": "docx"
+            })
+
+        assert response.status_code == 200
+
+        # Verify chunks stored with file_type metadata
+        chunks = db_session.query(DocumentChunk).filter(
+            DocumentChunk.document_id == test_document.id
+        ).all()
+        assert len(chunks) > 0
+
+        # Verify file_type metadata
+        for chunk in chunks:
+            assert chunk.metadata_.get('file_type') == 'docx'
+
+    # XLSX Processing Tests
+
+    @pytest.mark.asyncio
+    @patch('app.services.document_processor.UnstructuredExcelLoader')
+    async def test_process_document_xlsx_returns_200(
+        self,
+        mock_loader_class,
+        override_get_db,
+        db_session,
+        test_document,
+        tmp_path,
+        mock_langchain_pages
+    ):
+        """Test POST /ai/process-document with XLSX returns 200 OK"""
+        # Create temporary XLSX file
+        test_file = tmp_path / "test.xlsx"
+        test_file.write_text("dummy xlsx content")
+
+        # Update test document
+        test_document.file_path = str(test_file)
+        test_document.file_type = 'xlsx'
+        db_session.commit()
+
+        # Mock UnstructuredExcelLoader
+        mock_loader = Mock()
+        mock_loader.load.return_value = mock_langchain_pages
+        mock_loader_class.return_value = mock_loader
+
+        async with AsyncClient(app=app, base_url="http://test") as client:
+            response = await client.post("/ai/process-document", json={
+                "document_id": str(test_document.id),
+                "tenant_id": test_document.tenant_id,
+                "file_path": str(test_file),
+                "file_type": "xlsx"
+            })
+
+        assert response.status_code == 200
+        data = response.json()
+        assert data["document_id"] == str(test_document.id)
+        assert data["status"] == "completed"
+        assert data["chunks_created"] > 0
+
+    @pytest.mark.asyncio
+    @patch('app.services.document_processor.UnstructuredExcelLoader')
+    async def test_xlsx_response_includes_chunks_created(
+        self,
+        mock_loader_class,
+        override_get_db,
+        db_session,
+        test_document,
+        tmp_path,
+        mock_langchain_pages
+    ):
+        """Test XLSX response includes chunks_created count"""
+        test_file = tmp_path / "test.xlsx"
+        test_file.write_text("dummy content")
+        test_document.file_path = str(test_file)
+        db_session.commit()
+
+        # Mock loader
+        mock_loader = Mock()
+        mock_loader.load.return_value = mock_langchain_pages
+        mock_loader_class.return_value = mock_loader
+
+        async with AsyncClient(app=app, base_url="http://test") as client:
+            response = await client.post("/ai/process-document", json={
+                "document_id": str(test_document.id),
+                "tenant_id": test_document.tenant_id,
+                "file_path": str(test_file),
+                "file_type": "xlsx"
+            })
+
+        assert response.status_code == 200
+        data = response.json()
+        assert "chunks_created" in data
+        assert isinstance(data["chunks_created"], int)
+        assert data["chunks_created"] > 0
+
+    @pytest.mark.asyncio
+    @patch('app.services.document_processor.UnstructuredExcelLoader')
+    async def test_xlsx_chunks_stored_in_database(
+        self,
+        mock_loader_class,
+        override_get_db,
+        db_session,
+        test_document,
+        tmp_path,
+        mock_langchain_pages
+    ):
+        """Test DocumentChunk records created for XLSX"""
+        test_file = tmp_path / "test.xlsx"
+        test_file.write_text("dummy content")
+        test_document.file_path = str(test_file)
+        db_session.commit()
+
+        # Mock loader
+        mock_loader = Mock()
+        mock_loader.load.return_value = mock_langchain_pages
+        mock_loader_class.return_value = mock_loader
+
+        async with AsyncClient(app=app, base_url="http://test") as client:
+            response = await client.post("/ai/process-document", json={
+                "document_id": str(test_document.id),
+                "tenant_id": test_document.tenant_id,
+                "file_path": str(test_file),
+                "file_type": "xlsx"
+            })
+
+        assert response.status_code == 200
+
+        # Verify chunks stored with file_type metadata
+        chunks = db_session.query(DocumentChunk).filter(
+            DocumentChunk.document_id == test_document.id
+        ).all()
+        assert len(chunks) > 0
+
+        # Verify file_type metadata
+        for chunk in chunks:
+            assert chunk.metadata_.get('file_type') == 'xlsx'

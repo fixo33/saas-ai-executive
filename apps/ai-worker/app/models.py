@@ -5,8 +5,7 @@ Manages Document and DocumentChunk tables with pgvector embeddings
 
 from sqlalchemy import Column, String, Integer, Text, TIMESTAMP, ForeignKey, text
 from sqlalchemy.dialects.postgresql import UUID, JSONB
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import declarative_base, relationship
 from pgvector.sqlalchemy import Vector
 
 Base = declarative_base()

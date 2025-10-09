@@ -5,10 +5,17 @@ Python-based AI Worker service for document processing, text extraction, and RAG
 ## Overview
 
 The AI Worker service handles:
-- PDF text extraction using LangChain's PyPDFLoader
-- Text chunking with RecursiveCharacterTextSplitter
+- **PDF text extraction** using LangChain's PyPDFLoader
+- **DOCX text extraction** using LangChain's Docx2txtLoader
+- **XLSX text extraction** using LangChain's UnstructuredExcelLoader
+- Text chunking with RecursiveCharacterTextSplitter (1000 chars, 200 overlap)
 - Vector embeddings generation (OpenAI text-embedding-3-large)
 - Semantic search and RAG query processing
+
+### Supported File Types
+- **PDF** (.pdf) - Multi-page document processing
+- **DOCX** (.docx) - Microsoft Word documents
+- **XLSX** (.xlsx) - Microsoft Excel spreadsheets (multi-sheet support)
 
 ## Tech Stack
 
@@ -16,9 +23,18 @@ The AI Worker service handles:
 - **FastAPI**: Web framework for REST API
 - **Uvicorn**: ASGI server
 - **LangChain**: Document loaders and text splitters
+  - `PyPDFLoader`: PDF text extraction
+  - `Docx2txtLoader`: DOCX text extraction
+  - `UnstructuredExcelLoader`: XLSX text extraction
 - **SQLAlchemy**: Database ORM
 - **PostgreSQL**: Database with pgvector extension
 - **pytest**: Testing framework
+
+### Dependencies for Document Processing
+- **pypdf**: PDF parsing
+- **docx2txt**: DOCX text extraction
+- **unstructured**: Advanced document parsing
+- **openpyxl**: Excel file parsing
 
 ## Prerequisites
 
@@ -120,13 +136,33 @@ GET /health
 POST /ai/process-document
 ```
 
-**Request Body:**
+**Request Body (PDF):**
 ```json
 {
   "document_id": "550e8400-e29b-41d4-a716-446655440000",
   "tenant_id": "660e8400-e29b-41d4-a716-446655440000",
   "file_path": "/uploads/tenant-id/uuid-filename.pdf",
   "file_type": "pdf"
+}
+```
+
+**Request Body (DOCX):**
+```json
+{
+  "document_id": "550e8400-e29b-41d4-a716-446655440000",
+  "tenant_id": "660e8400-e29b-41d4-a716-446655440000",
+  "file_path": "/uploads/tenant-id/uuid-document.docx",
+  "file_type": "docx"
+}
+```
+
+**Request Body (XLSX):**
+```json
+{
+  "document_id": "550e8400-e29b-41d4-a716-446655440000",
+  "tenant_id": "660e8400-e29b-41d4-a716-446655440000",
+  "file_path": "/uploads/tenant-id/uuid-spreadsheet.xlsx",
+  "file_type": "xlsx"
 }
 ```
 
@@ -142,7 +178,12 @@ POST /ai/process-document
 **Error Responses:**
 - `400 Bad Request`: Invalid file path or file not found
 - `403 Forbidden`: Tenant ID mismatch (security violation)
-- `500 Internal Server Error`: Processing failed (corrupted PDF, extraction error, etc.)
+- `500 Internal Server Error`: Processing failed (corrupted file, password-protected, extraction error, etc.)
+
+**Notes:**
+- Password-protected DOCX/XLSX files are not supported and return 500 error
+- Corrupted files are detected and return appropriate error messages
+- Multi-sheet XLSX files: all sheets processed and stored with sheet name in metadata
 
 ## Testing
 
@@ -166,6 +207,12 @@ View coverage report: `htmlcov/index.html`
 ```bash
 # Unit tests
 pytest tests/test_document_processor.py
+
+# DOCX extraction tests
+pytest tests/test_docx_extraction.py
+
+# XLSX extraction tests
+pytest tests/test_xlsx_extraction.py
 
 # Integration tests
 pytest tests/test_process_document_api.py
@@ -196,7 +243,14 @@ apps/ai-worker/
 ├── tests/
 │   ├── __init__.py
 │   ├── conftest.py                # Pytest fixtures
-│   ├── test_document_processor.py # Unit tests
+│   ├── fixtures/                  # Test fixture files
+│   │   ├── sample.docx           # Valid DOCX for testing
+│   │   ├── sample.xlsx           # Valid XLSX for testing
+│   │   ├── corrupted.docx        # Corrupted DOCX for error testing
+│   │   └── corrupted.xlsx        # Corrupted XLSX for error testing
+│   ├── test_document_processor.py # Unit tests (PDF)
+│   ├── test_docx_extraction.py   # Unit tests (DOCX)
+│   ├── test_xlsx_extraction.py   # Unit tests (XLSX)
 │   └── test_process_document_api.py # Integration tests
 ├── venv/                          # Virtual environment (not in git)
 ├── .env                           # Environment variables (not in git)
@@ -214,9 +268,15 @@ apps/ai-worker/
 3. **Validation**: AI Worker validates tenant_id matches document
 4. **Processing**:
    - Updates status to 'processing'
-   - Extracts text from PDF using PyPDFLoader
+   - **Routes based on file_type**:
+     - **PDF**: PyPDFLoader extracts text by page
+     - **DOCX**: Docx2txtLoader extracts text from Word document
+     - **XLSX**: UnstructuredExcelLoader extracts cell content from all sheets
    - Splits text into chunks (1000 chars, 200 overlap)
-   - Stores chunks in DocumentChunk table
+   - Stores chunks in DocumentChunk table with metadata:
+     - **PDF chunks**: `{"page": 0, "file_type": "pdf"}`
+     - **DOCX chunks**: `{"file_type": "docx"}`
+     - **XLSX chunks**: `{"sheet": "Sheet1", "file_type": "xlsx"}`
 5. **Completion**: Updates status to 'completed' or 'failed'
 6. **Frontend**: User sees status updates via polling (Story 2.3)
 

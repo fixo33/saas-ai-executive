@@ -20,13 +20,8 @@ router = APIRouter(prefix="/ai", tags=["document-processing"])
 # Request/Response DTOs
 class ProcessDocumentRequest(BaseModel):
     """Request body for process-document endpoint"""
-    document_id: str = Field(..., description="UUID of the document to process")
-    tenant_id: str = Field(..., description="UUID of the tenant")
-    file_path: str = Field(..., description="Absolute path to the PDF file")
-    file_type: str = Field(..., description="Type of file (e.g., 'pdf')")
-
-    class Config:
-        json_schema_extra = {
+    model_config = {
+        "json_schema_extra": {
             "example": {
                 "document_id": "550e8400-e29b-41d4-a716-446655440000",
                 "tenant_id": "660e8400-e29b-41d4-a716-446655440000",
@@ -34,30 +29,35 @@ class ProcessDocumentRequest(BaseModel):
                 "file_type": "pdf"
             }
         }
+    }
+
+    document_id: str = Field(..., description="UUID of the document to process")
+    tenant_id: str = Field(..., description="UUID of the tenant")
+    file_path: str = Field(..., description="Absolute path to the PDF file")
+    file_type: str = Field(..., description="Type of file (e.g., 'pdf')")
 
 
 class ProcessDocumentResponse(BaseModel):
     """Response body for successful processing"""
-    document_id: str
-    status: str
-    chunks_created: int
-
-    class Config:
-        json_schema_extra = {
+    model_config = {
+        "json_schema_extra": {
             "example": {
                 "document_id": "550e8400-e29b-41d4-a716-446655440000",
                 "status": "completed",
                 "chunks_created": 78
             }
         }
+    }
+
+    document_id: str
+    status: str
+    chunks_created: int
 
 
 class ErrorResponse(BaseModel):
     """Error response format"""
-    error: dict
-
-    class Config:
-        json_schema_extra = {
+    model_config = {
+        "json_schema_extra": {
             "example": {
                 "error": {
                     "code": "PROCESSING_FAILED",
@@ -66,6 +66,9 @@ class ErrorResponse(BaseModel):
                 }
             }
         }
+    }
+
+    error: dict
 
 
 @router.post(
@@ -83,14 +86,14 @@ async def process_document(
     db: Session = Depends(get_db)
 ) -> ProcessDocumentResponse:
     """
-    Process a PDF document: extract text and create chunks
+    Process a document (PDF, DOCX, XLSX): extract text and create chunks
 
     This endpoint:
     1. Validates tenant_id matches Document.tenant_id (security check)
     2. Updates Document.processing_status to 'processing'
-    3. Extracts text from PDF using PyPDFLoader
+    3. Extracts text based on file_type (PDF/DOCX/XLSX)
     4. Splits text into chunks (1000 chars, 200 overlap)
-    5. Stores chunks in DocumentChunk table
+    5. Stores chunks in DocumentChunk table with file_type metadata
     6. Updates Document.processing_status to 'completed' or 'failed'
 
     Args:
@@ -116,7 +119,8 @@ async def process_document(
         result = processor.process_document(
             document_id=request.document_id,
             tenant_id=request.tenant_id,
-            file_path=request.file_path
+            file_path=request.file_path,
+            file_type=request.file_type
         )
 
         return ProcessDocumentResponse(**result)
