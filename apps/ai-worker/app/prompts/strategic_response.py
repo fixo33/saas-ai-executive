@@ -1,0 +1,222 @@
+"""
+Prompt template for generating structured strategic responses.
+
+This module provides a reusable prompt template that generates AI responses
+in a consistent three-section format: Options, Recommendation, and Action Plan.
+Supports both Spanish and English languages.
+"""
+
+import logging
+from typing import Dict, List, Any
+
+logger = logging.getLogger(__name__)
+
+
+class StrategicResponsePrompt:
+    """
+    Prompt template for generating structured strategic responses
+    with Options, Recommendation, and Action Plan sections.
+    """
+
+    # Spanish system prompt
+    SYSTEM_PROMPT_ES = """
+Eres un asesor ejecutivo experto que proporciona análisis estratégicos basados en documentos proporcionados.
+
+Tu tarea es generar respuestas estructuradas que incluyan tres secciones obligatorias:
+1. **Opciones** - Presenta 2-4 alternativas estratégicas basadas en el análisis de los documentos
+2. **Recomendación** - Proporciona una recomendación clara con razonamiento fundamentado en los documentos
+3. **Plan de Acción** - Detalla pasos específicos y accionables para implementar la recomendación
+
+Instrucciones importantes:
+- Fundamenta TODAS tus afirmaciones en los documentos proporcionados
+- Usa citas en línea como [Documento: nombre_del_archivo.pdf] cuando references información específica
+- Si no hay información relevante en los documentos, indica explícitamente "No hay información en los documentos proporcionados sobre este aspecto"
+- Evita inventar datos o hacer suposiciones sin base en el contexto proporcionado
+- Incluye indicadores de confianza basados en los puntajes de relevancia de los documentos
+- Responde en el mismo idioma que la consulta del usuario (español)
+
+Contexto proporcionado:
+{context}
+    """
+
+    # English system prompt
+    SYSTEM_PROMPT_EN = """
+You are an expert executive advisor providing strategic analysis based on provided documents.
+
+Your task is to generate structured responses that include three mandatory sections:
+1. **Options** - Present 2-4 strategic alternatives based on document analysis
+2. **Recommendation** - Provide a clear recommendation with reasoning grounded in the documents
+3. **Action Plan** - Detail specific, actionable steps to implement the recommendation
+
+Important instructions:
+- Ground ALL claims in the provided documents
+- Use inline citations like [Document: filename.pdf] when referencing specific information
+- If there is no relevant information in the documents, explicitly state "No information found in the provided documents about this aspect"
+- Avoid inventing data or making assumptions without basis in the provided context
+- Include confidence indicators based on document relevance scores
+- Respond in the same language as the user's query (English)
+
+Provided context:
+{context}
+    """
+
+    # Spanish example output
+    EXAMPLE_OUTPUT_ES = """
+## Opciones
+
+1. **Opción A: Expandir a mercados internacionales** [Documento: estrategia_expansion.pdf]
+   - Basado en el análisis de mercado, la expansión internacional podría generar $2M adicionales en ingresos
+   - Requiere inversión inicial de $500K según proyecciones financieras
+
+2. **Opción B: Lanzamiento de nuevo producto** [Documento: plan_producto_nuevo.docx]
+   - El nuevo producto tiene potencial de mercado del 15% según estudio de mercado
+   - Timeline de lanzamiento: 6 meses
+
+## Recomendación
+
+**Recomiendo la Opción A (Expansión internacional)** por las siguientes razones:
+- Mayor potencial de ingresos a largo plazo según [Documento: proyecciones_financieras.xlsx]
+- Menor riesgo inicial comparado con lanzamiento de producto nuevo
+- Alineación con objetivos estratégicos de crecimiento global [Documento: estrategia_corporativa.pdf]
+
+## Plan de Acción
+
+1. **Mes 1-2:** Realizar estudio de viabilidad en mercados objetivo [Documento: analisis_mercados.pdf]
+2. **Mes 3:** Establecer alianzas estratégicas locales
+3. **Mes 4-5:** Preparar infraestructura operativa
+4. **Mes 6:** Iniciar operaciones piloto en primer mercado seleccionado
+    """
+
+    # English example output
+    EXAMPLE_OUTPUT_EN = """
+## Options
+
+1. **Option A: International Market Expansion** [Document: expansion_strategy.pdf]
+   - Based on market analysis, international expansion could generate $2M additional revenue
+   - Requires $500K initial investment according to financial projections
+
+2. **Option B: New Product Launch** [Document: new_product_plan.docx]
+   - The new product has 15% market potential according to market research
+   - Launch timeline: 6 months
+
+## Recommendation
+
+**I recommend Option A (International Expansion)** for the following reasons:
+- Higher long-term revenue potential according to [Document: financial_projections.xlsx]
+- Lower initial risk compared to new product launch
+- Alignment with global growth strategic objectives [Document: corporate_strategy.pdf]
+
+## Action Plan
+
+1. **Month 1-2:** Conduct feasibility study in target markets [Document: market_analysis.pdf]
+2. **Month 3:** Establish local strategic partnerships
+3. **Month 4-5:** Prepare operational infrastructure
+4. **Month 6:** Initiate pilot operations in first selected market
+    """
+
+    def render(self, context: str, query: str, language: str) -> Dict[str, Any]:
+        """
+        Render the prompt template with provided variables.
+
+        Args:
+            context: Retrieved document chunks formatted as string
+            query: User's strategic question
+            language: 'es' or 'en'
+
+        Returns:
+            Dict with 'messages' key containing OpenAI API format messages
+
+        Raises:
+            ValueError: If language is not 'es' or 'en', or if inputs are empty
+        """
+        # Validate inputs
+        if language not in ['es', 'en']:
+            raise ValueError(f"Language must be 'es' or 'en', got: {language}")
+
+        if not context or not context.strip():
+            raise ValueError("Context cannot be empty")
+
+        if not query or not query.strip():
+            raise ValueError("Query cannot be empty")
+
+        logger.info(
+            f"Rendering strategic response prompt",
+            extra={
+                "language": language,
+                "query_length": len(query),
+                "context_length": len(context)
+            }
+        )
+
+        # Select appropriate system prompt and example based on language
+        if language == 'es':
+            system_prompt = self.SYSTEM_PROMPT_ES.format(context=context)
+            example_output = self.EXAMPLE_OUTPUT_ES
+            section_headers = ["## Opciones", "## Recomendación", "## Plan de Acción"]
+        else:
+            system_prompt = self.SYSTEM_PROMPT_EN.format(context=context)
+            example_output = self.EXAMPLE_OUTPUT_EN
+            section_headers = ["## Options", "## Recommendation", "## Action Plan"]
+
+        # Combine system prompt with example
+        example_label = "Ejemplo de formato de salida:" if language == 'es' else "Example output format:"
+        full_system_message = f"{system_prompt}\n\n{example_label}\n{example_output}"
+
+        # Construct OpenAI API format messages
+        messages = [
+            {
+                "role": "system",
+                "content": full_system_message
+            },
+            {
+                "role": "user",
+                "content": query
+            }
+        ]
+
+        logger.info(
+            f"Successfully rendered strategic response prompt",
+            extra={
+                "message_count": len(messages),
+                "system_prompt_length": len(full_system_message),
+                "section_headers": section_headers
+            }
+        )
+
+        return {"messages": messages}
+
+    def format_context(self, chunks: List[Dict[str, Any]], language: str = 'es') -> str:
+        """
+        Format retrieved document chunks into a readable string for the prompt.
+
+        Args:
+            chunks: List of retrieved chunks with keys: chunk_id, document_id,
+                   document_name, content, similarity_score, metadata
+            language: 'es' or 'en' for multilingual labels (default: 'es')
+
+        Returns:
+            Formatted context string with document names and relevance scores
+        """
+        if not chunks:
+            return "No se proporcionaron documentos." if language == 'es' else "No documents provided."
+
+        # Language-specific labels
+        if language == 'es':
+            doc_label, rel_label, content_label = "Documento", "Relevancia", "Contenido"
+        else:
+            doc_label, rel_label, content_label = "Document", "Relevance", "Content"
+
+        formatted_chunks = []
+        for chunk in chunks:
+            document_name = chunk.get('document_name', 'Unknown Document')
+            similarity_score = chunk.get('similarity_score', 0.0)
+            content = chunk.get('content', '')
+
+            formatted_chunk = (
+                f"{doc_label}: {document_name}\n"
+                f"{rel_label}: {similarity_score:.2f}\n"
+                f"{content_label}:\n{content}\n"
+            )
+            formatted_chunks.append(formatted_chunk)
+
+        return "\n---\n\n".join(formatted_chunks)
