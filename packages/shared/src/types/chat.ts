@@ -25,6 +25,15 @@ export interface ChatSession {
   updated_at: Date;
 }
 
+export interface ChatSessionWithStats {
+  id: string;
+  title: string;
+  message_count: number;
+  last_message_preview: string | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
 // For streaming responses (AI SDK format)
 export interface StreamingMessage {
   id: string;

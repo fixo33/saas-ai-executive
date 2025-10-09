@@ -5,6 +5,15 @@ export class ChatSessionResponseDto {
   updated_at: Date;
 }
 
+export class ChatSessionWithStatsResponseDto {
+  id: string;
+  title: string;
+  message_count: number;
+  last_message_preview: string | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
 export class ChatMessageResponseDto {
   id: string;
   role: string;
@@ -18,5 +27,5 @@ export class GetMessagesResponseDto {
 }
 
 export class GetSessionsResponseDto {
-  sessions: ChatSessionResponseDto[];
+  sessions: ChatSessionWithStatsResponseDto[];
 }

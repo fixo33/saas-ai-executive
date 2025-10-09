@@ -2,6 +2,8 @@ import {
   Controller,
   Post,
   Get,
+  Delete,
+  Patch,
   Param,
   Body,
   UseGuards,
@@ -15,6 +17,7 @@ import type { UserFromJwt } from '../../modules/auth/strategies/jwt.strategy';
 import { ChatService } from './chat.service';
 import { CreateSessionDto } from './dto/create-session.dto';
 import { CreateMessageDto } from './dto/create-message.dto';
+import { UpdateSessionDto } from './dto/update-session.dto';
 import { ChatSessionResponseDto, ChatMessageResponseDto, GetMessagesResponseDto, GetSessionsResponseDto } from './dto/chat-response.dto';
 
 @UseGuards(JwtAuthGuard)
@@ -36,8 +39,8 @@ export class ChatController {
   async getSessions(
     @CurrentTenant() tenantId: string,
     @CurrentUser() user: UserFromJwt,
-  ): Promise<ChatSessionResponseDto[]> {
-    return this.chatService.getSessions(tenantId, user.userId);
+  ): Promise<GetSessionsResponseDto> {
+    return this.chatService.getAllSessionsWithStats(tenantId, user.userId);
   }
 
   @Post('messages')
@@ -55,5 +58,23 @@ export class ChatController {
     @CurrentTenant() tenantId: string,
   ): Promise<GetMessagesResponseDto> {
     return this.chatService.getMessages(sessionId, tenantId);
+  }
+
+  @Delete('sessions/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async deleteSession(
+    @Param('id') sessionId: string,
+    @CurrentTenant() tenantId: string,
+  ): Promise<void> {
+    return this.chatService.deleteSession(sessionId, tenantId);
+  }
+
+  @Patch('sessions/:id')
+  async updateSession(
+    @Param('id') sessionId: string,
+    @CurrentTenant() tenantId: string,
+    @Body() dto: UpdateSessionDto,
+  ): Promise<ChatSessionResponseDto> {
+    return this.chatService.updateSession(sessionId, tenantId, dto);
   }
 }

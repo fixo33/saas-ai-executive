@@ -1,9 +1,11 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { useChat } from 'ai/react';
 import { Card } from '@/components/ui/card';
 import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
+import { useChatMessages, useRenameSession } from '@/lib/api/chat';
 import { cn } from '@/lib/utils';
 
 interface ChatInterfaceProps {
@@ -12,6 +14,7 @@ interface ChatInterfaceProps {
 }
 
 export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
+  const [hasRenamedSession, setHasRenamedSession] = useState(false);
   const { messages, input, handleInputChange, handleSubmit, isLoading, error } = useChat({
     api: `/api/chat/${sessionId}`,
     initialMessages: [], // Will be loaded from DB in Story 3.2
@@ -19,6 +22,48 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
       console.error('Chat error:', error);
     },
   });
+
+  const { data: messagesData } = useChatMessages(sessionId);
+  const renameSessionMutation = useRenameSession();
+
+  // Track messages from database to detect first user message
+  const dbMessages = messagesData?.messages || [];
+  const userMessageCount = dbMessages.filter(msg => msg.role === 'user').length;
+
+  useEffect(() => {
+    // Only auto-rename if this is the first user message and we haven't renamed yet
+    if (
+      userMessageCount === 1 &&
+      !hasRenamedSession &&
+      dbMessages.length > 0 &&
+      renameSessionMutation.isPending === false
+    ) {
+      const firstUserMessage = dbMessages.find(msg => msg.role === 'user');
+
+      if (firstUserMessage && firstUserMessage.content) {
+        const newTitle = firstUserMessage.content
+          .substring(0, 50) // Truncate to 50 characters
+          .trim();
+
+        if (newTitle) {
+          handleAutoRenameSession(newTitle);
+        }
+      }
+    }
+  }, [userMessageCount, dbMessages, hasRenamedSession, renameSessionMutation.isPending]);
+
+  const handleAutoRenameSession = async (title: string) => {
+    try {
+      await renameSessionMutation.mutateAsync({
+        sessionId,
+        title,
+      });
+      setHasRenamedSession(true);
+    } catch (error) {
+      console.error('Failed to auto-rename session:', error);
+      // Don't set hasRenamedSession to true on error, so we can retry
+    }
+  };
 
   return (
     <Card className={cn("h-full flex flex-col", className)}>
