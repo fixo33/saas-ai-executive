@@ -9,7 +9,7 @@ The AI Worker service handles:
 - **DOCX text extraction** using LangChain's Docx2txtLoader
 - **XLSX text extraction** using LangChain's UnstructuredExcelLoader
 - Text chunking with RecursiveCharacterTextSplitter (1000 chars, 200 overlap)
-- Vector embeddings generation (OpenAI text-embedding-3-large)
+- **Vector embeddings generation** using OpenAI text-embedding-3-large (3072 dimensions)
 - Semantic search and RAG query processing
 
 ### Supported File Types
@@ -28,6 +28,9 @@ The AI Worker service handles:
   - `UnstructuredExcelLoader`: XLSX text extraction
 - **SQLAlchemy**: Database ORM
 - **PostgreSQL**: Database with pgvector extension
+- **OpenAI**: Embeddings API (text-embedding-3-large model)
+- **pgvector**: Vector similarity search extension
+- **tenacity**: Retry logic for API calls
 - **pytest**: Testing framework
 
 ### Dependencies for Document Processing
@@ -175,6 +178,13 @@ POST /ai/process-document
 }
 ```
 
+**Embedding Generation Details:**
+- **Model**: OpenAI `text-embedding-3-large` (3072 dimensions)
+- **Batch Processing**: 15 chunks per API call to optimize usage
+- **Storage**: Embeddings stored as `vector(3072)` type in PostgreSQL
+- **Index**: IVFFlat index for efficient similarity search
+- **Error Handling**: API failures set document status to 'failed' with detailed logging
+
 **Error Responses:**
 - `400 Bad Request`: Invalid file path or file not found
 - `403 Forbidden`: Tenant ID mismatch (security violation)
@@ -208,13 +218,19 @@ View coverage report: `htmlcov/index.html`
 # Unit tests
 pytest tests/test_document_processor.py
 
+# Embedding service tests (Story 2.6)
+pytest tests/test_embedding_service.py
+
+# Vector operations tests (pgvector)
+pytest tests/test_vector_operations.py
+
 # DOCX extraction tests
 pytest tests/test_docx_extraction.py
 
 # XLSX extraction tests
 pytest tests/test_xlsx_extraction.py
 
-# Integration tests
+# Integration tests (including embedding pipeline)
 pytest tests/test_process_document_api.py
 ```
 
@@ -239,7 +255,8 @@ apps/ai-worker/
 │   │   └── document_processing.py # Document processing endpoints
 │   └── services/
 │       ├── __init__.py
-│       └── document_processor.py  # PDF extraction and chunking logic
+│       ├── document_processor.py  # Document extraction, chunking, and embedding logic
+│       └── embedding_service.py   # OpenAI embedding generation service
 ├── tests/
 │   ├── __init__.py
 │   ├── conftest.py                # Pytest fixtures
@@ -251,9 +268,14 @@ apps/ai-worker/
 │   ├── test_document_processor.py # Unit tests (PDF)
 │   ├── test_docx_extraction.py   # Unit tests (DOCX)
 │   ├── test_xlsx_extraction.py   # Unit tests (XLSX)
+│   ├── test_embedding_service.py # Unit tests (EmbeddingService)
+│   ├── test_vector_operations.py # pgvector index and similarity tests
 │   └── test_process_document_api.py # Integration tests
 ├── venv/                          # Virtual environment (not in git)
 ├── .env                           # Environment variables (not in git)
+├── alembic/                       # Database migrations
+│   └── versions/
+│       └── 001_add_embedding_column.py # Migration for embedding column
 ├── .env.example                   # Environment template
 ├── requirements.txt               # Python dependencies
 └── README.md                      # This file
@@ -273,10 +295,12 @@ apps/ai-worker/
      - **DOCX**: Docx2txtLoader extracts text from Word document
      - **XLSX**: UnstructuredExcelLoader extracts cell content from all sheets
    - Splits text into chunks (1000 chars, 200 overlap)
-   - Stores chunks in DocumentChunk table with metadata:
+   - **NEW (Story 2.6)**: Generates embeddings for chunks using OpenAI text-embedding-3-large
+   - Stores chunks in DocumentChunk table with embeddings and metadata:
      - **PDF chunks**: `{"page": 0, "file_type": "pdf"}`
      - **DOCX chunks**: `{"file_type": "docx"}`
      - **XLSX chunks**: `{"sheet": "Sheet1", "file_type": "xlsx"}`
+     - **All chunks**: `embedding` field with 3072-dimensional vector
 5. **Completion**: Updates status to 'completed' or 'failed'
 6. **Frontend**: User sees status updates via polling (Story 2.3)
 
@@ -324,10 +348,26 @@ pip install -r requirements.txt
 
 ## Future Enhancements
 
-- **Story 2.6**: Generate embeddings for chunks using OpenAI API
+- **Story 2.6**: ✅ **COMPLETED** - Generate embeddings for chunks using OpenAI API
 - **Story 2.7**: Integrate with NestJS API for automatic processing
 - **Story 2.8**: Implement semantic search endpoint
 - **Story 2.9**: Build RAG query pipeline
+
+## Recent Implementation (Story 2.6)
+
+### What's New:
+- **EmbeddingService**: OpenAI integration with text-embedding-3-large model
+- **Vector Storage**: pgvector extension with 3072-dimensional embeddings
+- **Batch Processing**: 15 chunks per API call for optimal performance
+- **Error Handling**: Comprehensive retry logic and failure handling
+- **Comprehensive Testing**: Unit tests, integration tests, and vector operations tests
+
+### Key Features:
+- **3072-dimensional embeddings** for high-precision semantic search
+- **IVFFlat index** for efficient vector similarity queries
+- **Tenant isolation** maintained for all embedding operations
+- **Batch processing** to optimize OpenAI API usage
+- **Robust error handling** with automatic retries and proper status updates
 
 ## Contributing
 

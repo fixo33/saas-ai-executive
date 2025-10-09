@@ -15,6 +15,9 @@ from langchain.text_splitter import RecursiveCharacterTextSplitter
 from sqlalchemy.orm import Session
 from sqlalchemy import update
 from app.models import Document, DocumentChunk
+from app.services.embedding_service import EmbeddingService
+from app.config import OPENAI_API_KEY
+import openai
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -39,6 +42,8 @@ class DocumentProcessor:
             length_function=len,
             separators=["\n\n", "\n", " ", ""]
         )
+        # Initialize embedding service with OpenAI API key
+        self.embedding_service = EmbeddingService(api_key=OPENAI_API_KEY)
 
     def validate_tenant_access(self, document_id: str, tenant_id: str) -> Document:
         """
@@ -236,6 +241,7 @@ class DocumentProcessor:
         document_id: str,
         tenant_id: str,
         chunks: List[Any],
+        embeddings: List[List[float]] = None,
         file_type: str = None
     ) -> int:
         """
@@ -245,6 +251,7 @@ class DocumentProcessor:
             document_id: UUID of the document
             tenant_id: UUID of the tenant
             chunks: List of LangChain Document objects
+            embeddings: List of embedding vectors (optional, for RAG)
             file_type: File type ('pdf', 'docx', 'xlsx')
 
         Returns:
@@ -277,6 +284,11 @@ class DocumentProcessor:
                     "content": chunk.page_content,
                     "metadata_": chunk_metadata
                 }
+
+                # Add embedding if available
+                if embeddings and idx < len(embeddings):
+                    chunk_data["embedding"] = embeddings[idx]
+
                 chunk_mappings.append(chunk_data)
 
             # Bulk insert all chunks
@@ -338,8 +350,18 @@ class DocumentProcessor:
             # Step 5: Chunk text
             chunks = self.chunk_text(documents)
 
-            # Step 6: Store chunks with file_type metadata
-            chunks_created = self.store_chunks(document_id, tenant_id, chunks, file_type)
+            # Step 5.5: Generate embeddings for chunks
+            chunk_texts = [chunk.page_content for chunk in chunks]
+
+            try:
+                embeddings = self.embedding_service.generate_embeddings(chunk_texts)
+            except openai.OpenAIError as e:
+                logger.error(f"Embedding generation failed: {str(e)}")
+                self.update_processing_status(document_id, "failed", "Embedding generation failed")
+                raise DocumentProcessingError("Embedding generation failed")
+
+            # Step 6: Store chunks with embeddings and file_type metadata
+            chunks_created = self.store_chunks(document_id, tenant_id, chunks, embeddings, file_type)
 
             # Step 7: Update status to 'completed'
             self.update_processing_status(document_id, "completed")

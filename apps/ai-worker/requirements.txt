@@ -16,3 +16,5 @@ python-dotenv
 pytest>=7.0.0
 pytest-asyncio
 httpx
+openai>=1.0.0
+tenacity>=8.0.0

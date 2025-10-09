@@ -514,3 +514,190 @@ class TestProcessDocumentAPI:
         # Verify file_type metadata
         for chunk in chunks:
             assert chunk.metadata_.get('file_type') == 'xlsx'
+
+    # Embedding Generation Tests (Story 2.6)
+
+    @pytest.mark.asyncio
+    @patch('app.services.document_processor.PyPDFLoader')
+    @patch('app.services.embedding_service.EmbeddingService')
+    async def test_end_to_end_pdf_processing_with_embeddings(
+        self,
+        mock_embedding_service_class,
+        mock_loader_class,
+        override_get_db,
+        db_session,
+        test_document,
+        tmp_path,
+        mock_langchain_pages
+    ):
+        """Test complete pipeline: PDF upload → embeddings stored"""
+        # Create temporary PDF file
+        test_file = tmp_path / "test.pdf"
+        test_file.write_text("dummy pdf content")
+        test_document.file_path = str(test_file)
+        db_session.commit()
+
+        # Mock PyPDFLoader
+        mock_loader = Mock()
+        mock_loader.load.return_value = mock_langchain_pages
+        mock_loader_class.return_value = mock_loader
+
+        # Mock EmbeddingService
+        mock_embedding_service = Mock()
+        mock_embeddings = [[0.1] * 3072 for _ in range(len(mock_langchain_pages))]
+        mock_embedding_service.generate_embeddings.return_value = mock_embeddings
+        mock_embedding_service_class.return_value = mock_embedding_service
+
+        async with AsyncClient(app=app, base_url="http://test") as client:
+            response = await client.post("/ai/process-document", json={
+                "document_id": str(test_document.id),
+                "tenant_id": test_document.tenant_id,
+                "file_path": str(test_file),
+                "file_type": "pdf"
+            })
+
+        assert response.status_code == 200
+        assert response.json()["status"] == "completed"
+
+        # Verify embeddings stored
+        chunks = db_session.query(DocumentChunk).filter_by(document_id=str(test_document.id)).all()
+        assert len(chunks) > 0
+        assert all(chunk.embedding is not None for chunk in chunks)
+        assert all(len(chunk.embedding) == 3072 for chunk in chunks)
+
+    @pytest.mark.asyncio
+    @patch('app.services.document_processor.PyPDFLoader')
+    @patch('app.services.embedding_service.EmbeddingService')
+    async def test_embeddings_are_3072_dimensions(
+        self,
+        mock_embedding_service_class,
+        mock_loader_class,
+        override_get_db,
+        db_session,
+        test_document,
+        tmp_path,
+        mock_langchain_pages
+    ):
+        """Test embeddings stored have correct 3072 dimensions"""
+        test_file = tmp_path / "test.pdf"
+        test_file.write_text("content")
+        test_document.file_path = str(test_file)
+        db_session.commit()
+
+        # Mock PDF loader
+        mock_loader = Mock()
+        mock_loader.load.return_value = mock_langchain_pages
+        mock_loader_class.return_value = mock_loader
+
+        # Mock embedding service with 3072-dim vectors
+        mock_embedding_service = Mock()
+        mock_embeddings = [[0.5] * 3072 for _ in range(len(mock_langchain_pages))]
+        mock_embedding_service.generate_embeddings.return_value = mock_embeddings
+        mock_embedding_service_class.return_value = mock_embedding_service
+
+        async with AsyncClient(app=app, base_url="http://test") as client:
+            response = await client.post("/ai/process-document", json={
+                "document_id": str(test_document.id),
+                "tenant_id": test_document.tenant_id,
+                "file_path": str(test_file),
+                "file_type": "pdf"
+            })
+
+        assert response.status_code == 200
+
+        # Verify all chunks have 3072-dim embeddings
+        chunks = db_session.query(DocumentChunk).filter_by(document_id=str(test_document.id)).all()
+        for chunk in chunks:
+            assert chunk.embedding is not None
+            assert len(chunk.embedding) == 3072
+
+    @pytest.mark.asyncio
+    @patch('app.services.document_processor.PyPDFLoader')
+    @patch('app.services.embedding_service.EmbeddingService')
+    async def test_processing_status_completed_after_embeddings(
+        self,
+        mock_embedding_service_class,
+        mock_loader_class,
+        override_get_db,
+        db_session,
+        test_document,
+        tmp_path,
+        mock_langchain_pages
+    ):
+        """Test status = 'completed' after embeddings generated"""
+        test_file = tmp_path / "test.pdf"
+        test_file.write_text("content")
+        test_document.file_path = str(test_file)
+        db_session.commit()
+
+        # Mock PDF loader
+        mock_loader = Mock()
+        mock_loader.load.return_value = mock_langchain_pages
+        mock_loader_class.return_value = mock_loader
+
+        # Mock embedding service
+        mock_embedding_service = Mock()
+        mock_embeddings = [[0.3] * 3072 for _ in range(len(mock_langchain_pages))]
+        mock_embedding_service.generate_embeddings.return_value = mock_embeddings
+        mock_embedding_service_class.return_value = mock_embedding_service
+
+        async with AsyncClient(app=app, base_url="http://test") as client:
+            response = await client.post("/ai/process-document", json={
+                "document_id": str(test_document.id),
+                "tenant_id": test_document.tenant_id,
+                "file_path": str(test_file),
+                "file_type": "pdf"
+            })
+
+        assert response.status_code == 200
+        assert response.json()["status"] == "completed"
+
+        # Verify document status in database
+        db_session.refresh(test_document)
+        assert test_document.processing_status == "completed"
+
+    @pytest.mark.asyncio
+    @patch('app.services.document_processor.PyPDFLoader')
+    @patch('app.services.embedding_service.EmbeddingService')
+    async def test_openai_api_error_sets_status_failed(
+        self,
+        mock_embedding_service_class,
+        mock_loader_class,
+        override_get_db,
+        db_session,
+        test_document,
+        tmp_path,
+        mock_langchain_pages
+    ):
+        """Test OpenAI API error sets Document.processing_status to 'failed'"""
+        import openai
+
+        test_file = tmp_path / "test.pdf"
+        test_file.write_text("content")
+        test_document.file_path = str(test_file)
+        db_session.commit()
+
+        # Mock PDF loader
+        mock_loader = Mock()
+        mock_loader.load.return_value = mock_langchain_pages
+        mock_loader_class.return_value = mock_loader
+
+        # Mock embedding service to raise OpenAI error
+        mock_embedding_service = Mock()
+        mock_embedding_service.generate_embeddings.side_effect = openai.OpenAIError("API Error")
+        mock_embedding_service_class.return_value = mock_embedding_service
+
+        async with AsyncClient(app=app, base_url="http://test") as client:
+            response = await client.post("/ai/process-document", json={
+                "document_id": str(test_document.id),
+                "tenant_id": test_document.tenant_id,
+                "file_path": str(test_file),
+                "file_type": "pdf"
+            })
+
+        assert response.status_code == 500
+
+        # Verify document status in database
+        db_session.refresh(test_document)
+        assert test_document.processing_status == "failed"
+        assert "Embedding generation failed" in test_document.error_message
