@@ -1,16 +1,34 @@
+export type MessageRole = 'user' | 'assistant' | 'system';
+
+export interface Citation {
+  document_id: string;
+  document_name: string;
+  chunk_content: string;
+  relevance_score: number;
+}
+
 export interface ChatMessage {
   id: string;
-  sessionId: string;
-  role: 'user' | 'assistant' | 'system';
+  session_id: string;
+  role: MessageRole;
   content: string;
-  createdAt: Date;
+  citations: Citation[] | null; // Only for assistant messages
+  created_at: Date;
 }
 
 export interface ChatSession {
   id: string;
-  tenantId: string;
-  userId: string;
+  tenant_id: string;
+  user_id: string;
   title: string;
-  createdAt: Date;
-  updatedAt: Date;
+  created_at: Date;
+  updated_at: Date;
+}
+
+// For streaming responses (AI SDK format)
+export interface StreamingMessage {
+  id: string;
+  role: MessageRole;
+  content: string; // Incrementally updated
+  citations?: Citation[];
 }
