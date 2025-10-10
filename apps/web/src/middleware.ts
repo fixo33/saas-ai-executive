@@ -8,6 +8,7 @@ const intlMiddleware = createMiddleware({
   locales,
   defaultLocale,
   localePrefix: 'always', // Always use locale prefix in URL (/es/chat, /en/chat)
+  localeDetection: true, // Enable cookie-based locale detection for persistence
 });
 
 export default function middleware(request: NextRequest) {

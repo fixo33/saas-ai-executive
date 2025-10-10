@@ -1,19 +1,21 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useTranslations, useLocale } from 'next-intl';
 import { useAuth } from '@/lib/contexts/auth-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
+import { LanguageSelector } from '@/components/layout/LanguageSelector';
 
 export default function DashboardPage() {
   const t = useTranslations();
+  const locale = useLocale();
   const { user, logout } = useAuth();
   const router = useRouter();
 
   const handleLogout = () => {
     logout();
-    router.push('/login');
+    router.push(`/${locale}/login`);
   };
 
   return (
@@ -23,9 +25,12 @@ export default function DashboardPage() {
           <CardHeader>
             <div className="flex justify-between items-center">
               <h1 className="text-3xl font-bold">{t('dashboard.title')}</h1>
-              <Button onClick={handleLogout} variant="outline">
-                {t('nav.logout')}
-              </Button>
+              <div className="flex items-center gap-4">
+                <LanguageSelector />
+                <Button onClick={handleLogout} variant="outline">
+                  {t('nav.logout')}
+                </Button>
+              </div>
             </div>
           </CardHeader>
           <CardContent>

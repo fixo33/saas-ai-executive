@@ -3,17 +3,21 @@
 import { useTranslations } from 'next-intl';
 import { DocumentUpload } from '@/components/documents/DocumentUpload';
 import { DocumentList } from '@/components/documents/DocumentList';
+import { LanguageSelector } from '@/components/layout/LanguageSelector';
 
 export default function DocumentsPage() {
   const t = useTranslations('documents');
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="mb-6">
-        <h1 className="text-3xl font-bold text-gray-900">{t('title')}</h1>
-        <p className="mt-2 text-gray-600">
-          {t('description')}
-        </p>
+      <div className="mb-6 flex justify-between items-start">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">{t('title')}</h1>
+          <p className="mt-2 text-gray-600">
+            {t('description')}
+          </p>
+        </div>
+        <LanguageSelector />
       </div>
 
       <div className="space-y-8">

@@ -1,0 +1,77 @@
+schema: 1
+story: '4.3'
+story_title: 'Implement Language Selector Component'
+gate: CONCERNS
+status_reason: 'Implementation is functional but lacks automated tests and has incomplete manual testing coverage (8 of 16 tasks incomplete). Critical navigation bugs were found and fixed during review.'
+reviewer: 'Quinn (Test Architect)'
+updated: '2025-10-10T00:00:00.000Z'
+
+top_issues:
+  - issue: 'No automated tests exist for LanguageSelector component'
+    severity: medium
+    refs:
+      - 'apps/web/src/components/layout/LanguageSelector.tsx'
+    suggested_owner: dev
+  - issue: 'Critical locale navigation bugs found in login, register, and dashboard pages (FIXED during review)'
+    severity: high
+    refs:
+      - 'apps/web/src/app/[locale]/(auth)/login/page.tsx:140'
+      - 'apps/web/src/app/[locale]/(auth)/register/page.tsx:213'
+      - 'apps/web/src/app/[locale]/(dashboard)/dashboard/page.tsx:17'
+    suggested_owner: dev
+  - issue: 'Manual testing tasks 8-16 incomplete (keyboard navigation, accessibility, cross-browser)'
+    severity: medium
+    refs: []
+    suggested_owner: dev
+
+waiver:
+  active: false
+
+quality_score: 70
+expires: '2025-10-24T00:00:00.000Z'
+
+evidence:
+  tests_reviewed: 0
+  risks_identified: 3
+  trace:
+    ac_covered: [1, 2, 3, 4, 5, 6, 7]
+    ac_gaps: [8, 9]
+
+nfr_validation:
+  security:
+    status: PASS
+    notes: 'No security concerns. Locale switching is client-side only, no sensitive data handling. Locale values validated against config constants.'
+  performance:
+    status: PASS
+    notes: 'Component is lightweight (<2KB). Client-side navigation prevents full page reloads. Cookie persistence reduces server redirects. No performance concerns.'
+  reliability:
+    status: CONCERNS
+    notes: 'Locale persistence depends on browser cookies which may fail if disabled. Pathname replacement logic assumes specific URL structure - could break with complex routes. Error handling not implemented for navigation failures.'
+  maintainability:
+    status: PASS
+    notes: 'Code follows Next.js 15 conventions and coding standards. Component is well-structured with clear separation of concerns. Type safety ensured with TypeScript. Responsive design implemented with Tailwind classes.'
+  accessibility:
+    status: CONCERNS
+    notes: 'shadcn/ui Select component provides ARIA support by default, but keyboard navigation and screen reader testing not completed (Tasks 8, 14 incomplete). Focus indicators need verification.'
+
+recommendations:
+  immediate:
+    - action: 'Complete manual testing tasks 8-16 to verify keyboard navigation, screen reader support, cookie persistence, and cross-browser compatibility'
+      refs:
+        - 'docs/stories/4.3.story.md:476-573'
+    - action: 'Add automated component tests for LanguageSelector using Jest and React Testing Library'
+      refs:
+        - 'apps/web/src/components/layout/LanguageSelector.tsx'
+    - action: 'Test locale persistence edge cases (cookies disabled, complex routes with multiple path segments)'
+      refs:
+        - 'apps/web/src/middleware.ts'
+  future:
+    - action: 'Consider extracting locale navigation logic to a custom hook (useLocalizedNavigation) for better reusability'
+      refs:
+        - 'apps/web/src/components/layout/LanguageSelector.tsx:19-23'
+    - action: 'Add error boundary handling for language switching failures'
+      refs:
+        - 'apps/web/src/components/layout/LanguageSelector.tsx'
+    - action: 'Consider adding animation/transition for language switch to improve UX'
+      refs:
+        - 'apps/web/src/components/layout/LanguageSelector.tsx'
