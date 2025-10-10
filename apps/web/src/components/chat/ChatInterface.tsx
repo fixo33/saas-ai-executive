@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useChat } from 'ai/react';
+import { useChat } from '@ai-sdk/react';
 import { Card } from '@/components/ui/card';
 import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
@@ -16,10 +16,17 @@ interface ChatInterfaceProps {
 export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
   const [hasRenamedSession, setHasRenamedSession] = useState(false);
   const { messages, input, handleInputChange, handleSubmit, isLoading, error } = useChat({
-    api: `/api/chat/${sessionId}`,
-    initialMessages: [], // Will be loaded from DB in Story 3.2
+    api: '/api/chat/stream',
+    body: {
+      session_id: sessionId,
+      language: 'es', // TODO: Get from user preferences
+    },
     onError: (error) => {
       console.error('Chat error:', error);
+    },
+    onFinish: (message) => {
+      console.log('Streaming complete:', message);
+      // Optional: Trigger any post-completion actions
     },
   });
 

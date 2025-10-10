@@ -1,13 +1,20 @@
-import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Injectable, ForbiddenException, NotFoundException, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AIWorkerClient, StreamEvent } from './ai-worker.client';
 import { CreateSessionDto } from './dto/create-session.dto';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { UpdateSessionDto } from './dto/update-session.dto';
 import { ChatSessionResponseDto, ChatSessionWithStatsResponseDto, ChatMessageResponseDto, GetMessagesResponseDto, GetSessionsResponseDto } from './dto/chat-response.dto';
+import { StreamChatDto } from './dto/stream-chat.dto';
 
 @Injectable()
 export class ChatService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(ChatService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly aiWorkerClient: AIWorkerClient
+  ) {}
 
   async createSession(tenantId: string, userId: string, dto: CreateSessionDto): Promise<ChatSessionResponseDto> {
     const title = dto.title || 'New Conversation';
@@ -108,7 +115,7 @@ export class ChatService {
           sessionId,
           role: dto.role,
           content: dto.content,
-          citations: dto.citations || undefined,
+          citations: dto.citations as any || undefined,
         },
       });
 
@@ -212,5 +219,135 @@ export class ChatService {
       created_at: updatedSession.createdAt,
       updated_at: updatedSession.updatedAt,
     };
+  }
+
+  /**
+   * Stream chat response with real-time content generation
+   *
+   * @param dto Streaming chat request
+   * @param tenantId Tenant ID for data isolation
+   * @param correlationId Request correlation ID
+   * @returns Async iterator of stream events
+   */
+  async *streamChatResponse(
+    dto: StreamChatDto,
+    tenantId: string,
+    correlationId?: string
+  ): AsyncGenerator<StreamEvent> {
+    const effectiveCorrelationId = correlationId || `chat_stream_${Date.now()}`;
+
+    this.logger.log(
+      `Starting streaming chat response`,
+      {
+        correlationId: effectiveCorrelationId,
+        tenantId,
+        sessionId: dto.session_id,
+        language: dto.language,
+        contentLength: dto.content.length
+      }
+    );
+
+    // Step 1: Validate session belongs to tenant
+    const session = await this.prisma.chatSession.findFirst({
+      where: {
+        id: dto.session_id,
+        tenantId,
+      },
+    });
+
+    if (!session) {
+      throw new ForbiddenException('Session does not belong to this tenant');
+    }
+
+    // Step 2: Save user ChatMessage to database immediately
+    const userMessageDto: CreateMessageDto = {
+      session_id: dto.session_id,
+      role: 'user',
+      content: dto.content,
+    };
+    await this.createMessage(dto.session_id, tenantId, userMessageDto);
+
+    // Step 3: Call AIWorkerClient.streamGenerate with stream=true
+    // Buffer content deltas and citations in memory
+    let fullResponse = '';
+    const citations: any[] = [];
+
+    try {
+      for await (const event of this.aiWorkerClient.streamGenerate(
+        {
+          query_text: dto.content,
+          tenant_id: tenantId,
+          language: dto.language,
+          session_id: dto.session_id,
+          stream: true
+        },
+        effectiveCorrelationId
+      )) {
+        // Step 4: Yield events to controller for SSE streaming to client
+        yield event;
+
+        // Buffer content and citations for database save
+        if (event.type === 'content' && event.delta) {
+          fullResponse += event.delta;
+        } else if (event.type === 'citation') {
+          citations.push({
+            document_id: event.document_id,
+            document_name: event.document_name,
+            chunk_content: event.chunk_content,
+            relevance_score: event.relevance_score
+          });
+        } else if (event.type === 'done') {
+          // Step 5: Save assistant ChatMessage to database after streaming completes
+          const assistantMessageDto: CreateMessageDto = {
+            session_id: dto.session_id,
+            role: 'assistant',
+            content: fullResponse,
+            citations: citations.length > 0 ? citations : undefined,
+          };
+          await this.createMessage(dto.session_id, tenantId, assistantMessageDto);
+
+          this.logger.log(
+            `Streaming chat response completed and saved to database`,
+            {
+              correlationId: effectiveCorrelationId,
+              tenantId,
+              sessionId: dto.session_id,
+              responseLength: fullResponse.length,
+              citationCount: citations.length
+            }
+          );
+        } else if (event.type === 'error') {
+          this.logger.error(
+            `Error received from AI worker during streaming`,
+            {
+              correlationId: effectiveCorrelationId,
+              errorCode: event.code,
+              errorMessage: event.message
+            }
+          );
+        }
+      }
+    } catch (error) {
+      this.logger.error(
+        `Streaming chat response failed`,
+        {
+          correlationId: effectiveCorrelationId,
+          tenantId,
+          sessionId: dto.session_id,
+          error: error instanceof Error ? error.message : 'Unknown error',
+          stack: error instanceof Error ? error.stack : undefined
+        }
+      );
+
+      // Handle errors: Send error event to client
+      yield {
+        type: 'error',
+        code: 'STREAMING_ERROR',
+        message: error instanceof Error ? error.message : 'Unknown streaming error'
+      };
+
+      // Optionally: Rollback user message if streaming fails
+      // For now, we keep the user message for transparency
+    }
   }
 }

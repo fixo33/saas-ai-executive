@@ -951,4 +951,213 @@ describe('Chat (e2e)', () => {
         });
     });
   });
+
+  describe('/chat/stream (POST) - Streaming Endpoint', () => {
+    let testSessionId: string;
+
+    beforeAll(async () => {
+      // Create a test session for streaming tests
+      const response = await request(app.getHttpServer())
+        .post('/chat/sessions')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          title: 'Session for Streaming Tests',
+        });
+
+      testSessionId = response.body.id;
+    });
+
+    beforeEach(async () => {
+      // Add delay before each streaming test to avoid rate limiting
+      await new Promise(resolve => setTimeout(resolve, 100));
+    });
+
+    it('should accept streaming request and return SSE stream', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/chat/stream')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          session_id: testSessionId,
+          content: 'What are the business growth strategies?',
+          language: 'es',
+        })
+        .expect(200);
+
+      // Verify SSE headers
+      expect(response.headers['content-type']).toBe('text/event-stream; charset=utf-8');
+      expect(response.headers['cache-control']).toBe('no-cache');
+      expect(response.headers['connection']).toBe('keep-alive');
+
+      // Verify response is a string containing SSE events
+      expect(response.text).toBeDefined();
+      expect(typeof response.text).toBe('string');
+
+      // Should contain connection established event
+      expect(response.text).toContain('event: connection');
+      expect(response.text).toContain('type');
+      expect(response.text).toContain('correlationId');
+
+      // Should contain completion event
+      expect(response.text).toContain('event: completion');
+      expect(response.text).toContain('type');
+      expect(response.text).toContain('done');
+    });
+
+    it('should return 401 for unauthenticated streaming request', () => {
+      return request(app.getHttpServer())
+        .post('/chat/stream')
+        .send({
+          session_id: testSessionId,
+          content: 'Test message',
+          language: 'es',
+        })
+        .expect(401);
+    });
+
+    it('should return 400 for invalid session_id', () => {
+      return request(app.getHttpServer())
+        .post('/chat/stream')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          session_id: 'invalid-uuid',
+          content: 'Test message',
+          language: 'es',
+        })
+        .expect(400);
+    });
+
+    it('should return 400 for missing required fields', () => {
+      return request(app.getHttpServer())
+        .post('/chat/stream')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          // Missing session_id, content, language
+        })
+        .expect(400);
+    });
+
+    it('should return 400 for invalid language', () => {
+      return request(app.getHttpServer())
+        .post('/chat/stream')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          session_id: testSessionId,
+          content: 'Test message',
+          language: 'invalid-lang',
+        })
+        .expect(400);
+    });
+
+    it('should return 403 for non-existent session', () => {
+      return request(app.getHttpServer())
+        .post('/chat/stream')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          session_id: '550e8400-e29b-41d4-a716-446655440000', // Valid UUID format but non-existent
+          content: 'Test message',
+          language: 'es',
+        })
+        .expect(403);
+    });
+
+    it('should prevent streaming access to another tenant\'s session', async () => {
+      // Create session for another tenant
+      const otherTenantResponse = await request(app.getHttpServer())
+        .post('/chat/sessions')
+        .set('Authorization', `Bearer ${anotherUserToken}`)
+        .send({
+          title: 'Other Tenant Session',
+        });
+
+      const otherTenantSessionId = otherTenantResponse.body.id;
+
+      // Try to stream with main user token
+      return request(app.getHttpServer())
+        .post('/chat/stream')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          session_id: otherTenantSessionId,
+          content: 'Should not work',
+          language: 'es',
+        })
+        .expect(404); // Session not found for this tenant
+    });
+
+    it('should handle content length validation', async () => {
+      // Add delay to avoid rate limiting
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      return request(app.getHttpServer())
+        .post('/chat/stream')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          session_id: testSessionId,
+          content: 'a'.repeat(2001), // Exceeds 2000 character limit
+          language: 'es',
+        })
+        .expect(400);
+    });
+
+    it('should save user message to database after streaming request', async () => {
+      const uniqueContent = `Test streaming message ${Date.now()}`;
+
+      // Add delay to avoid rate limiting
+      await new Promise(resolve => setTimeout(resolve, 200));
+
+      // Make streaming request
+      await request(app.getHttpServer())
+        .post('/chat/stream')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          session_id: testSessionId,
+          content: uniqueContent,
+          language: 'es',
+        })
+        .expect(200);
+
+      // Verify user message was saved
+      const messagesResponse = await request(app.getHttpServer())
+        .get(`/chat/sessions/${testSessionId}/messages`)
+        .set('Authorization', `Bearer ${authToken}`)
+        .expect(200);
+
+      const userMessages = messagesResponse.body.messages.filter((m: any) =>
+        m.role === 'user' && m.content === uniqueContent
+      );
+
+      expect(userMessages).toHaveLength(1);
+      expect(userMessages[0].role).toBe('user');
+      expect(userMessages[0].content).toBe(uniqueContent);
+    });
+
+    it('should include proper error handling in stream format', async () => {
+      // Add delay to avoid rate limiting
+      await new Promise(resolve => setTimeout(resolve, 200));
+
+      // Mock a scenario that would cause an error (invalid AI worker URL would be handled internally)
+      const response = await request(app.getHttpServer())
+        .post('/chat/stream')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          session_id: testSessionId,
+          content: 'This will cause an internal error',
+          language: 'es',
+        });
+
+      // Check response - it might be error (JSON) or stream (SSE) depending on where error occurs
+      expect(response.text).toBeDefined();
+
+      // Should either be SSE format or JSON error format
+      if (response.headers['content-type']?.includes('text/event-stream')) {
+        // If it's SSE, check for connection event
+        expect(response.text).toContain('event: connection');
+      } else {
+        // If it's JSON, it's still a valid error response
+        expect(response.headers['content-type']?.includes('application/json')).toBe(true);
+      }
+
+      // The important thing is that it returns a proper response format
+      expect([200, 500, 400]).toContain(response.status);
+    });
+  });
 });

@@ -24,8 +24,14 @@ import { envValidationSchema } from './config/env.validation';
     }),
     ThrottlerModule.forRoot([
       {
+        name: 'short',
         ttl: 60000, // Time window: 60 seconds (1 minute)
-        limit: 5, // Max 5 requests per time window
+        limit: 5, // Max 5 requests per time window for general endpoints
+      },
+      {
+        name: 'streaming',
+        ttl: 60000, // Time window: 60 seconds (1 minute)
+        limit: 10, // Max 10 streaming requests per time window
       },
     ]),
     AuthModule,

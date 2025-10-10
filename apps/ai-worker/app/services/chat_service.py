@@ -14,7 +14,7 @@ import logging
 import json
 import uuid
 from datetime import datetime
-from typing import Dict, List, Any, Optional
+from typing import Dict, List, Any, Optional, AsyncIterator
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.embedding_service import EmbeddingService
@@ -239,6 +239,226 @@ class ChatService:
                     "error_type": type(e).__name__
                 }
             )
+            raise LLMGenerationError(f"Chat response generation failed: {str(e)}")
+
+    async def generate_response_stream(
+        self,
+        query_text: str,
+        tenant_id: str,
+        language: str,
+        session_id: str,
+        db_session: AsyncSession,
+        correlation_id: Optional[str] = None
+    ) -> AsyncIterator[Dict[str, Any]]:
+        """
+        Execute full RAG pipeline with streaming response.
+
+        Steps:
+        1. Generate query embedding
+        2. Retrieve top 5 chunks using semantic search
+        3. Format context using StrategicResponsePrompt.format_context()
+        4. Construct prompt using StrategicResponsePrompt.render()
+        5. Call LLMService.generate_completion_stream (streaming mode)
+        6. Yield content deltas: {"type": "content", "delta": "..."}
+        7. After content completes, yield citations: {"type": "citation", ...}
+        8. Yield done signal: {"type": "done"}
+
+        Args:
+            query_text: User's question
+            tenant_id: Tenant UUID for data isolation
+            language: 'es' or 'en'
+            session_id: Chat session UUID
+            db_session: Database session for persistence
+            correlation_id: Unique identifier for request tracking
+
+        Yields:
+            Streaming events: content deltas, citations, and completion signal
+
+        Raises:
+            ValueError: If input parameters are invalid
+            TenantNotFoundError: If tenant has no documents
+            LLMGenerationError: If LLM generation fails
+        """
+        correlation_id = correlation_id or f"chat_stream_{uuid.uuid4().hex[:8]}"
+
+        logger.info(
+            "Starting streaming RAG pipeline",
+            extra={
+                "correlation_id": correlation_id,
+                "tenant_id": tenant_id,
+                "session_id": session_id,
+                "language": language,
+                "query_length": len(query_text)
+            }
+        )
+
+        # Validate inputs
+        self._validate_inputs(query_text, tenant_id, language, session_id)
+
+        retrieved_chunks = []
+        citations = []
+
+        try:
+            # Step 1: Generate query embedding
+            logger.info(
+                "Step 1: Generating query embedding for streaming",
+                extra={"correlation_id": correlation_id}
+            )
+            query_embedding = await self.embedding_service.generate_embedding(query_text)
+
+            # Step 2: Retrieve top 5 chunks using semantic search
+            logger.info(
+                "Step 2: Retrieving relevant document chunks for streaming",
+                extra={"correlation_id": correlation_id}
+            )
+            search_results = await self.vector_store.semantic_search(
+                query_embedding=query_embedding,
+                tenant_id=tenant_id,
+                top_k=5
+            )
+
+            if not search_results:
+                logger.warning(
+                    "No documents found for tenant during streaming",
+                    extra={"correlation_id": correlation_id, "tenant_id": tenant_id}
+                )
+                # For streaming, we'll still yield a response but indicate no documents
+                yield {
+                    "type": "content",
+                    "delta": "No se encontraron documentos relevantes para responder tu pregunta. Por favor, intenta con otra consulta o carga más documentos en tu base de conocimiento." if language == 'es' else "No relevant documents were found to answer your question. Please try another query or load more documents into your knowledge base."
+                }
+                yield {"type": "done"}
+                return
+
+            # Convert search results to chunk dicts for prompt template
+            retrieved_chunks = []
+            for chunk, document_name, similarity_score in search_results:
+                chunk_dict = {
+                    "chunk_id": chunk.id,
+                    "document_id": chunk.document_id,
+                    "document_name": document_name,
+                    "content": chunk.content,
+                    "similarity_score": similarity_score,
+                    "metadata": chunk.metadata_
+                }
+                retrieved_chunks.append(chunk_dict)
+
+            logger.info(
+                f"Retrieved {len(retrieved_chunks)} document chunks for streaming",
+                extra={
+                    "correlation_id": correlation_id,
+                    "chunk_count": len(retrieved_chunks),
+                    "avg_similarity": sum(c["similarity_score"] for c in retrieved_chunks) / len(retrieved_chunks)
+                }
+            )
+
+            # Step 3: Format context using StrategicResponsePrompt.format_context()
+            logger.info(
+                "Step 3: Formatting context for streaming prompt",
+                extra={"correlation_id": correlation_id}
+            )
+            formatted_context = self.prompt_template.format_context(retrieved_chunks, language)
+
+            # Step 4: Construct prompt using StrategicResponsePrompt.render()
+            logger.info(
+                "Step 4: Constructing streaming prompt with context and query",
+                extra={"correlation_id": correlation_id}
+            )
+            prompt_messages = self.prompt_template.render(
+                context=formatted_context,
+                query=query_text,
+                language=language
+            )
+
+            # Step 5: Call LLMService.generate_completion_stream (streaming mode)
+            logger.info(
+                "Step 5: Starting LLM streaming completion",
+                extra={"correlation_id": correlation_id}
+            )
+
+            # Buffer to accumulate full response for database save
+            full_response = ""
+
+            # Stream content deltas
+            async for delta in self.llm_service.generate_completion_stream(
+                messages=prompt_messages["messages"],
+                correlation_id=correlation_id
+            ):
+                full_response += delta
+                yield {
+                    "type": "content",
+                    "delta": delta
+                }
+
+            logger.info(
+                "LLM streaming completed, yielding citations",
+                extra={
+                    "correlation_id": correlation_id,
+                    "response_length": len(full_response)
+                }
+            )
+
+            # Step 6: Construct citations array from retrieved chunks
+            citations = self._construct_citations(retrieved_chunks)
+
+            # Step 7: Yield citation events
+            for citation in citations:
+                yield {
+                    "type": "citation",
+                    "document_id": citation["document_id"],
+                    "document_name": citation["document_name"],
+                    "chunk_content": citation["chunk_content"],
+                    "relevance_score": citation["relevance_score"]
+                }
+
+            # Step 8: Yield done signal
+            yield {
+                "type": "done",
+                "citations_count": len(citations)
+            }
+
+            logger.info(
+                "Streaming RAG pipeline completed successfully",
+                extra={
+                    "correlation_id": correlation_id,
+                    "response_length": len(full_response),
+                    "citation_count": len(citations)
+                }
+            )
+
+        except TenantNotFoundError:
+            # Re-raise tenant-specific errors
+            yield {
+                "type": "error",
+                "code": "TENANT_NOT_FOUND",
+                "message": f"No documents available for tenant {tenant_id}"
+            }
+            raise
+
+        except LLMGenerationError as e:
+            # Send error event to client
+            yield {
+                "type": "error",
+                "code": "LLM_GENERATION_ERROR",
+                "message": str(e)
+            }
+            raise
+
+        except Exception as e:
+            logger.error(
+                f"Streaming RAG pipeline failed: {str(e)}",
+                extra={
+                    "correlation_id": correlation_id,
+                    "tenant_id": tenant_id,
+                    "session_id": session_id,
+                    "error_type": type(e).__name__
+                }
+            )
+            yield {
+                "type": "error",
+                "code": "PIPELINE_ERROR",
+                "message": f"Chat response generation failed: {str(e)}"
+            }
             raise LLMGenerationError(f"Chat response generation failed: {str(e)}")
 
     async def save_chat_message(

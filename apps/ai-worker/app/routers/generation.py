@@ -7,8 +7,10 @@ strategic AI responses with citations using RAG pipeline.
 
 import logging
 import uuid
+import json
 from typing import Dict, List, Any
 from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -33,6 +35,7 @@ class GenerateRequest(BaseModel):
     tenant_id: str = Field(..., description="Tenant UUID for data isolation")
     language: str = Field(..., pattern="^(es|en)$", description="Language code: 'es' or 'en'")
     session_id: str = Field(..., description="Chat session UUID")
+    stream: bool = Field(False, description="Enable streaming response mode")
 
     @field_validator('tenant_id', 'session_id')
     @classmethod
@@ -85,7 +88,88 @@ async def get_chat_service(db_session: AsyncSession = Depends(get_async_db)) -> 
     )
 
 
-@router.post("/generate", response_model=GenerateResponse, status_code=status.HTTP_200_OK)
+async def stream_generator(
+    request: GenerateRequest,
+    chat_service: ChatService,
+    db_session: AsyncSession,
+    correlation_id: str
+):
+    """
+    Generator function for streaming responses.
+
+    Yields Server-Sent Events (SSE) formatted data.
+    """
+    try:
+        # Save user message to database first
+        await chat_service.save_chat_message(
+            session_id=request.session_id,
+            role='user',
+            content=request.query_text,
+            db_session=db_session
+        )
+
+        # Start streaming response
+        full_response = ""
+        citations = []
+
+        async for event in chat_service.generate_response_stream(
+            query_text=request.query_text,
+            tenant_id=request.tenant_id,
+            language=request.language,
+            session_id=request.session_id,
+            db_session=db_session,
+            correlation_id=correlation_id
+        ):
+            # Format as SSE
+            yield f"data: {json.dumps(event)}\n\n"
+
+            # Collect data for database save
+            if event.get("type") == "content":
+                full_response += event.get("delta", "")
+            elif event.get("type") == "citation":
+                citations.append({
+                    "document_id": event.get("document_id"),
+                    "document_name": event.get("document_name"),
+                    "chunk_content": event.get("chunk_content"),
+                    "relevance_score": event.get("relevance_score")
+                })
+            elif event.get("type") == "done":
+                # Save assistant message to database after streaming completes
+                await chat_service.save_chat_message(
+                    session_id=request.session_id,
+                    role='assistant',
+                    content=full_response,
+                    citations=citations,
+                    db_session=db_session
+                )
+                logger.info(
+                    "Streaming response saved to database",
+                    extra={
+                        "correlation_id": correlation_id,
+                        "session_id": request.session_id,
+                        "response_length": len(full_response),
+                        "citation_count": len(citations)
+                    }
+                )
+
+    except Exception as e:
+        logger.error(
+            f"Streaming generator error: {str(e)}",
+            extra={
+                "correlation_id": correlation_id,
+                "error_type": type(e).__name__
+            }
+        )
+        # Send error event to client
+        error_event = {
+            "type": "error",
+            "code": "STREAMING_ERROR",
+            "message": str(e)
+        }
+        yield f"data: {json.dumps(error_event)}\n\n"
+
+
+@router.post("/generate", status_code=status.HTTP_200_OK)
 async def generate_response(
     request: GenerateRequest,
     chat_service: ChatService = Depends(get_chat_service),
@@ -94,21 +178,32 @@ async def generate_response(
     """
     Generate strategic AI response with citations using RAG pipeline.
 
-    This endpoint:
+    This endpoint supports both streaming and non-streaming modes based on the `stream` parameter:
+
+    Non-streaming mode (stream=false):
     1. Generates query embedding
     2. Retrieves top 5 relevant document chunks
     3. Constructs prompt with retrieved context
     4. Calls OpenAI GPT-5 for completion
     5. Returns response with citations
-    6. Saves chat message to database
+    6. Saves chat messages to database
+
+    Streaming mode (stream=true):
+    1. Saves user message to database
+    2. Generates query embedding
+    3. Retrieves top 5 relevant document chunks
+    4. Constructs prompt with retrieved context
+    5. Streams OpenAI GPT-5 completion via Server-Sent Events
+    6. Yields content deltas and citations
+    7. Saves assistant message to database after completion
 
     Args:
-        request: Generate request with query_text, tenant_id, language, session_id
+        request: Generate request with query_text, tenant_id, language, session_id, stream
         chat_service: ChatService instance with all dependencies
         db_session: Database session for persistence
 
     Returns:
-        GenerateResponse with response_text, citations, session_id
+        GenerateResponse (non-streaming) or StreamingResponse (streaming)
 
     Raises:
         HTTPException: For validation errors, service errors, or failures
@@ -122,11 +217,43 @@ async def generate_response(
             "tenant_id": request.tenant_id,
             "session_id": request.session_id,
             "language": request.language,
-            "query_length": len(request.query_text)
+            "query_length": len(request.query_text),
+            "stream": request.stream
         }
     )
 
+    # Handle streaming mode
+    if request.stream:
+        logger.info(
+            "Starting streaming response mode",
+            extra={"correlation_id": correlation_id}
+        )
+
+        return StreamingResponse(
+            stream_generator(
+                request=request,
+                chat_service=chat_service,
+                db_session=db_session,
+                correlation_id=correlation_id
+            ),
+            media_type="text/event-stream",
+            headers={
+                "Cache-Control": "no-cache",
+                "Connection": "keep-alive",
+                "Access-Control-Allow-Origin": "*",
+                "Access-Control-Allow-Headers": "Cache-Control"
+            }
+        )
+
     try:
+        # Save user message to database
+        await chat_service.save_chat_message(
+            session_id=request.session_id,
+            role='user',
+            content=request.query_text,
+            db_session=db_session
+        )
+
         # Generate response using ChatService
         response_data = await chat_service.generate_response(
             query_text=request.query_text,
@@ -179,6 +306,14 @@ async def generate_response(
         logger.info(
             f"No documents found for tenant: {str(e)}",
             extra={"correlation_id": correlation_id, "tenant_id": request.tenant_id}
+        )
+
+        # Save user message to database
+        await chat_service.save_chat_message(
+            session_id=request.session_id,
+            role='user',
+            content=request.query_text,
+            db_session=db_session
         )
 
         # Generate "no documents available" response

@@ -7,7 +7,7 @@ import { Loader2, Send } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface MessageInputProps {
-  value: string;
+  value?: string;
   onChange: (value: string) => void;
   onSubmit: (e: React.FormEvent) => void;
   disabled?: boolean;
@@ -30,7 +30,7 @@ export function MessageInput({
     // Submit on Enter (but not when composing with IME)
     if (e.key === 'Enter' && !e.shiftKey && !isComposing) {
       e.preventDefault();
-      if (value.trim() && !disabled) {
+      if (value?.trim() && !disabled) {
         onSubmit(e as any);
       }
     }
@@ -38,12 +38,12 @@ export function MessageInput({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (value.trim() && !disabled) {
+    if (value?.trim() && !disabled) {
       onSubmit(e);
     }
   };
 
-  const isSendDisabled = disabled || !value.trim() || value.trim().length === 0;
+  const isSendDisabled = disabled || !value?.trim() || value.trim().length === 0;
 
   return (
     <div className={cn("border-t bg-background p-4", className)}>
@@ -52,7 +52,7 @@ export function MessageInput({
           <div className="flex-1 relative">
             <Input
               ref={inputRef}
-              value={value}
+              value={value || ''}
               onChange={(e) => onChange(e.target.value)}
               onKeyDown={handleKeyDown}
               onCompositionStart={() => setIsComposing(true)}
@@ -65,7 +65,7 @@ export function MessageInput({
             />
 
             {/* Character count indicator */}
-            {value.length > 1500 && (
+            {value && value.length > 1500 && (
               <div className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
                 {value.length}/2000
               </div>

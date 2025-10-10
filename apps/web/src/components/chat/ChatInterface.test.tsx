@@ -4,11 +4,11 @@ import { ChatInterface } from './ChatInterface';
 import '@testing-library/jest-dom';
 
 // Mock the AI SDK module
-jest.mock('ai/react', () => ({
+jest.mock('@ai-sdk/react', () => ({
   useChat: jest.fn(),
 }));
 
-import { useChat } from 'ai/react';
+import { useChat } from '@ai-sdk/react';
 const mockUseChat = useChat as jest.MockedFunction<typeof useChat>;
 
 // Default mock implementation

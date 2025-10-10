@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -8,6 +9,14 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Message } from 'ai';
 import { cn } from '@/lib/utils';
+
+// Citation interface for type safety
+interface Citation {
+  document_id: string;
+  document_name: string;
+  chunk_content: string;
+  relevance_score: number;
+}
 
 interface MessageListProps {
   messages: Message[];
@@ -85,10 +94,65 @@ export function MessageList({ messages, isLoading, className }: MessageListProps
                 "text-sm leading-relaxed",
                 message.role === 'user' ? 'text-foreground' : 'text-foreground'
               )}>
-                {message.content}
+                {message.role === 'assistant' ? (
+                  <ReactMarkdown
+                    className="prose prose-sm max-w-none dark:prose-invert prose-headings:mt-2 prose-headings:mb-1 prose-p:my-1 prose-ul:my-1 prose-li:my-0.5 prose-li:marker:text-muted-foreground prose-strong:text-foreground prose-code:text-xs prose-code:bg-muted prose-code:px-1 prose-code:rounded prose-pre:bg-muted prose-pre:p-2 prose-pre:rounded prose-pre:text-xs"
+                    components={{
+                      // Custom styling for different markdown elements
+                      h1: ({children}) => <h1 className="text-lg font-semibold mt-2 mb-1">{children}</h1>,
+                      h2: ({children}) => <h2 className="text-base font-semibold mt-2 mb-1">{children}</h2>,
+                      h3: ({children}) => <h3 className="text-sm font-medium mt-1 mb-1">{children}</h3>,
+                      ul: ({children}) => <ul className="list-disc list-inside space-y-0.5 my-1">{children}</ul>,
+                      ol: ({children}) => <ol className="list-decimal list-inside space-y-0.5 my-1">{children}</ol>,
+                      li: ({children}) => <li className="text-sm">{children}</li>,
+                      p: ({children}) => <p className="my-1">{children}</p>,
+                      strong: ({children}) => <strong className="font-semibold">{children}</strong>,
+                      code: ({inline, children}) =>
+                        inline ? (
+                          <code className="bg-muted px-1 py-0.5 rounded text-xs font-mono">{children}</code>
+                        ) : (
+                          <code className="block bg-muted p-2 rounded text-xs font-mono overflow-x-auto my-2">{children}</code>
+                        ),
+                    }}
+                  >
+                    {message.content}
+                  </ReactMarkdown>
+                ) : (
+                  // User messages don't need markdown rendering
+                  <div className="whitespace-pre-wrap">{message.content}</div>
+                )}
               </div>
 
-              {/* Citations will be displayed here in future stories */}
+              {/* Display citations from message metadata */}
+              {message.role === 'assistant' && message.metadata?.citations && (
+                <div className="mt-2 pt-2 border-t border-border">
+                  <p className="text-xs text-muted-foreground mb-2">
+                    Fuentes basadas en tus documentos:
+                  </p>
+                  <div className="space-y-1">
+                    {(message.metadata.citations as Citation[]).map((citation, index: number) => (
+                      <div key={index} className="bg-muted/50 rounded p-2 text-xs">
+                        <div className="flex items-start gap-2">
+                          <span className="text-muted-foreground">•</span>
+                          <div className="flex-1">
+                            <p className="font-medium text-foreground mb-1">
+                              {citation.document_name}
+                            </p>
+                            <p className="text-muted-foreground italic mb-1">
+                              "{citation.chunk_content}"
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              Relevancia: {Math.round(citation.relevance_score * 100)}%
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Fallback for annotations (old format) */}
               {message.annotations && message.annotations.length > 0 && (
                 <div className="mt-2 pt-2 border-t border-border">
                   <p className="text-xs text-muted-foreground mb-1">

@@ -7,7 +7,7 @@ with retry logic, timeout handling, and structured logging.
 
 import logging
 import asyncio
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional, Any, AsyncIterator
 from openai import AsyncOpenAI
 from openai import OpenAIError, RateLimitError, APITimeoutError, AuthenticationError
 
@@ -225,6 +225,143 @@ class LLMService:
             f"Failed to generate completion after {self.max_retries + 1} attempts: "
             f"{str(last_exception) if last_exception else 'Unknown error'}"
         )
+
+    async def generate_completion_stream(
+        self,
+        messages: List[Dict[str, str]],
+        temperature: Optional[float] = None,
+        correlation_id: Optional[str] = None
+    ) -> AsyncIterator[str]:
+        """
+        Generate streaming LLM completion from messages.
+
+        Args:
+            messages: OpenAI Chat Completions API format messages
+            temperature: Override default temperature (optional)
+            correlation_id: Unique identifier for request tracking
+
+        Yields:
+            String deltas from OpenAI streaming response
+
+        Raises:
+            LLMGenerationError: If API call fails (no retries during streaming)
+        """
+        if not messages:
+            raise ValueError("Messages cannot be empty")
+
+        correlation_id = correlation_id or f"llm_stream_{hash(str(messages)) % 1000000}"
+
+        logger.info(
+            "Starting LLM streaming completion",
+            extra={
+                "correlation_id": correlation_id,
+                "message_count": len(messages),
+                "temperature": temperature or self.temperature,
+                "model": self.model
+            }
+        )
+
+        try:
+            start_time = asyncio.get_event_loop().time()
+
+            stream = await self.client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                temperature=temperature or self.temperature,
+                max_tokens=self.max_tokens,
+                timeout=self.timeout,
+                stream=True  # Enable streaming
+            )
+
+            end_time = asyncio.get_event_loop().time()
+            connection_latency = end_time - start_time
+
+            logger.info(
+                "LLM stream connection established",
+                extra={
+                    "correlation_id": correlation_id,
+                    "connection_latency_seconds": round(connection_latency, 2)
+                }
+            )
+
+            async for chunk in stream:
+                # Extract content delta from streaming chunk
+                delta = chunk.choices[0].delta.content
+
+                if delta:
+                    yield delta
+
+            logger.info(
+                "LLM streaming completed successfully",
+                extra={
+                    "correlation_id": correlation_id,
+                    "status": "completed"
+                }
+            )
+
+        except RateLimitError as e:
+            logger.error(
+                "OpenAI rate limit hit during streaming",
+                extra={
+                    "correlation_id": correlation_id,
+                    "error": str(e)
+                }
+            )
+            raise LLMGenerationError(f"OpenAI rate limit exceeded: {str(e)}")
+
+        except APITimeoutError as e:
+            logger.error(
+                "OpenAI API timeout during streaming",
+                extra={
+                    "correlation_id": correlation_id,
+                    "timeout": self.timeout,
+                    "error": str(e)
+                }
+            )
+            raise LLMGenerationError(f"OpenAI API timeout: {str(e)}")
+
+        except AuthenticationError as e:
+            logger.error(
+                "OpenAI authentication error during streaming",
+                extra={
+                    "correlation_id": correlation_id,
+                    "error": str(e)
+                }
+            )
+            raise LLMGenerationError(f"OpenAI authentication failed: {str(e)}")
+
+        except OpenAIError as e:
+            logger.error(
+                "OpenAI API error during streaming",
+                extra={
+                    "correlation_id": correlation_id,
+                    "error_type": type(e).__name__,
+                    "error": str(e)
+                }
+            )
+            raise LLMGenerationError(f"OpenAI API error: {str(e)}")
+
+        except asyncio.TimeoutError as e:
+            logger.error(
+                "LLM streaming timeout",
+                extra={
+                    "correlation_id": correlation_id,
+                    "timeout": self.timeout,
+                    "error": str(e)
+                }
+            )
+            raise LLMGenerationError(f"Streaming timeout: {str(e)}")
+
+        except Exception as e:
+            logger.error(
+                "Unexpected error during LLM streaming",
+                extra={
+                    "correlation_id": correlation_id,
+                    "error_type": type(e).__name__,
+                    "error": str(e)
+                }
+            )
+            raise LLMGenerationError(f"Unexpected streaming error: {str(e)}")
 
     async def health_check(self) -> Dict[str, Any]:
         """
