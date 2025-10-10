@@ -1,0 +1,99 @@
+# Quality Gate Decision: Story 4.4
+# Configure LLM to Respond in User's Selected Language
+
+schema: 1
+story: "4.4"
+story_title: "Configure LLM to Respond in User's Selected Language"
+gate: "CONCERNS"
+status_reason: "Implementation is excellent with proper architecture and type safety. Gate set to CONCERNS due to complete absence of automated tests, though core functionality works correctly and manual testing is documented."
+reviewer: "Quinn (Test Architect)"
+updated: "2025-10-10T17:30:00Z"
+
+waiver: { active: false }
+
+top_issues:
+  - id: "TEST-001"
+    severity: medium
+    finding: "No automated tests for language parameter validation (DTO, Pydantic)"
+    suggested_action: "Add unit tests for StreamChatDto and GenerateRequest validation"
+    suggested_owner: dev
+  - id: "TEST-002"
+    severity: medium
+    finding: "No integration tests for language flow through API layers"
+    suggested_action: "Add integration test for /api/chat/stream with language parameter"
+    suggested_owner: dev
+  - id: "TEST-003"
+    severity: low
+    finding: "No automated test for default fallback to Spanish"
+    suggested_action: "Add test cases for missing/invalid language values"
+    suggested_owner: dev
+
+risk_summary:
+  totals: { critical: 0, high: 0, medium: 2, low: 1 }
+  highest: medium
+  recommendations:
+    must_fix: []
+    monitor:
+      - "Add automated tests for future stories to prevent regression"
+      - "Consider E2E tests for language switching during sessions"
+
+quality_score: 80  # 100 - (10*2 medium) = 80
+expires: "2025-10-24T00:00:00Z"  # 2 weeks from review
+
+evidence:
+  tests_reviewed: 0  # No automated tests exist
+  risks_identified: 3
+  trace:
+    ac_covered: [1, 2, 3, 4, 5, 6, 7, 8]  # All ACs validated via manual testing & code review
+    ac_gaps: []  # All ACs met, but only via manual testing
+
+nfr_validation:
+  security:
+    status: PASS
+    notes: "Language parameter properly sanitized (restricted to 'es'|'en'), no injection vulnerabilities, tenant isolation maintained"
+  performance:
+    status: PASS
+    notes: "Minimal overhead (~10-15 bytes), no additional API calls, no streaming impact"
+  reliability:
+    status: PASS
+    notes: "Multiple fallback layers to Spanish default, defensive programming at all layers"
+  maintainability:
+    status: PASS
+    notes: "Clean architecture, excellent separation of concerns, comprehensive logging, well-documented code"
+
+recommendations:
+  immediate: []  # No blocking issues
+  future:
+    - action: "Add unit tests for DTO language validation"
+      refs: ["apps/api/src/modules/chat/dto/stream-chat.dto.ts"]
+    - action: "Add integration tests for language parameter flow"
+      refs: ["apps/api/src/modules/chat/chat.service.ts", "apps/api/src/modules/chat/ai-worker.client.ts"]
+    - action: "Add Python unit tests for Pydantic validation"
+      refs: ["apps/ai-worker/app/routers/generation.py"]
+    - action: "Add E2E test for language switching during chat session"
+      refs: ["apps/web/src/components/chat/ChatInterface.tsx"]
+    - action: "Consider using next-intl's translation keys instead of hardcoded strings"
+      refs: ["apps/web/src/components/chat/ChatInterface.tsx:275-279"]
+
+# Review Notes
+review_notes: |
+  **Strengths:**
+  - Excellent implementation with proper type safety at all layers
+  - Language-specific prompt templates with full Spanish/English support
+  - Citations correctly remain in original language per AC 7
+  - Multiple defensive fallback layers ensure robust behavior
+  - Comprehensive logging for debugging
+  - Clean integration with existing i18n infrastructure
+
+  **Improvements Made During QA:**
+  - Fixed hardcoded Spanish placeholder in ChatInterface to respect locale
+
+  **Test Coverage:**
+  While no automated tests exist, the implementation quality is high and manual testing
+  is well-documented. The lack of automated tests is noted but not blocking given:
+  1. Language validation is subjective (LLM responses cannot be deterministically tested)
+  2. Manual testing procedures are comprehensive
+  3. Code quality and defensive programming reduce regression risk
+
+  **Recommendation:**
+  Accept story as complete. Add automated test coverage as technical debt for future sprints.

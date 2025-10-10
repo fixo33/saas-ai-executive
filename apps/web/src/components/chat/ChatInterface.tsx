@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useChat } from '@ai-sdk/react';
+import { useLocale } from 'next-intl';
 import { Card } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -21,6 +22,7 @@ interface ChatInterfaceProps {
 
 export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
   const router = useRouter();
+  const locale = useLocale();
   const [hasRenamedSession, setHasRenamedSession] = useState(false);
   const [streamingError, setStreamingError] = useState<string | null>(null);
 
@@ -44,7 +46,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
     },
     body: {
       session_id: sessionId,
-      language: 'es', // TODO: Get from user preferences
+      language: locale,
     },
     initialMessages,
     onError: (error) => {
@@ -270,7 +272,11 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
         onChange={handleInputChange}
         onSubmit={handleFormSubmit}
         disabled={isLoading}
-        placeholder="Haz una pregunta estratégica sobre tu negocio..."
+        placeholder={
+          locale === 'es'
+            ? "Haz una pregunta estratégica sobre tu negocio..."
+            : "Ask a strategic question about your business..."
+        }
       />
     </Card>
   );

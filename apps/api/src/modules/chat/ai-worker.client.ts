@@ -9,7 +9,7 @@ const MAX_RETRIES = 3;
 export interface StreamGenerateRequest {
   query_text: string;
   tenant_id: string;
-  language: 'es' | 'en';
+  language?: 'es' | 'en'; // User's preferred language (defaults to 'es')
   session_id: string;
   stream: boolean;
 }

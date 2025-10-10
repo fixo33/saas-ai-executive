@@ -40,7 +40,7 @@ class GenerateRequest(BaseModel):
     """Request model for POST /ai/generate"""
     query_text: str = Field(..., min_length=1, max_length=2000, description="User's question or query")
     tenant_id: str = Field(..., description="Tenant UUID for data isolation")
-    language: str = Field(..., pattern="^(es|en)$", description="Language code: 'es' or 'en'")
+    language: str = Field(default='es', pattern="^(es|en)$", description="Language code: 'es' or 'en' (defaults to 'es')")
     session_id: str = Field(..., description="Chat session UUID")
     stream: bool = Field(False, description="Enable streaming response mode")
 

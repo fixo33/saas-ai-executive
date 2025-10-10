@@ -271,13 +271,14 @@ export class ChatService {
     // Buffer content deltas and citations in memory
     let fullResponse = '';
     const citations: any[] = [];
+    const language = dto.language || 'es'; // Default to Spanish if not specified
 
     try {
       for await (const event of this.aiWorkerClient.streamGenerate(
         {
           query_text: dto.content,
           tenant_id: tenantId,
-          language: dto.language,
+          language,
           session_id: dto.session_id,
           stream: true
         },

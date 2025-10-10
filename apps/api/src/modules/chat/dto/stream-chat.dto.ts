@@ -1,4 +1,4 @@
-import { IsUUID, IsString, IsNotEmpty, IsIn, MinLength, MaxLength } from 'class-validator';
+import { IsUUID, IsString, IsNotEmpty, IsOptional, IsIn, MinLength, MaxLength } from 'class-validator';
 
 export class StreamChatDto {
   @IsUUID()
@@ -12,6 +12,7 @@ export class StreamChatDto {
   content: string;
 
   @IsString()
+  @IsOptional()
   @IsIn(['es', 'en'])
-  language: 'es' | 'en';
+  language?: 'es' | 'en'; // User's preferred language for AI responses (defaults to 'es')
 }
