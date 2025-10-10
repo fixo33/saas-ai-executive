@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from './api-client';
-import { ChatSession, ChatSessionWithStats, ChatMessage } from '@saas-ai-executive/shared';
+import { ChatSession, ChatSessionWithStats, ChatMessage, Citation } from '@saas-ai-executive/shared';
 
 // Response types that match the backend API responses
 export interface GetSessionsResponse {
@@ -24,6 +24,16 @@ export interface CreateMessageResponse {
 
 export interface GetMessagesResponse {
   messages: ChatMessage[];
+}
+
+export interface ChatHistoryResponse {
+  messages: Array<{
+    id: string;
+    role: 'user' | 'assistant' | 'system';
+    content: string;
+    citations?: Citation[];
+    created_at: string;
+  }>;
 }
 
 export interface UpdateSessionResponse {
@@ -165,6 +175,19 @@ export function useChatMessages(sessionId: string | null) {
     },
     enabled: !!sessionId, // Only run query if sessionId is provided
     staleTime: 1000 * 60 * 1, // 1 minute
+  });
+}
+
+/**
+ * Hook to fetch chat history for a specific session (Story 3.9 requirement)
+ */
+export function useChatHistory(sessionId: string) {
+  return useQuery({
+    queryKey: ['chat', 'messages', sessionId],
+    queryFn: () => apiClient<ChatHistoryResponse>(`/chat/sessions/${sessionId}/messages`),
+    staleTime: 1000 * 60 * 5, // 5 minutes
+    refetchOnWindowFocus: false, // Don't refetch on window focus (streaming updates UI directly)
+    enabled: !!sessionId, // Only run query if sessionId is provided
   });
 }
 

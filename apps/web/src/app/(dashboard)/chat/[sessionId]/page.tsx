@@ -12,16 +12,23 @@ interface ChatPageProps {
 
 export default function ChatPage({ params }: ChatPageProps) {
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const getParams = async () => {
-      const resolvedParams = await params;
-      setSessionId(resolvedParams.sessionId);
+      try {
+        const resolvedParams = await params;
+        setSessionId(resolvedParams.sessionId);
+      } catch (error) {
+        console.error('Failed to resolve params:', error);
+      } finally {
+        setIsLoading(false);
+      }
     };
     getParams();
   }, [params]);
 
-  if (!sessionId) {
+  if (isLoading || !sessionId) {
     return (
       <div className="flex h-screen">
         <div className="flex-1 flex items-center justify-center">

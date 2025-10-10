@@ -302,7 +302,7 @@ export class ChatService {
             session_id: dto.session_id,
             role: 'assistant',
             content: fullResponse,
-            citations: citations.length > 0 ? citations : undefined,
+            citations: citations.length > 0 ? citations as any : undefined,
           };
           await this.createMessage(dto.session_id, tenantId, assistantMessageDto);
 
