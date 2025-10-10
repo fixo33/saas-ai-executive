@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslations } from 'next-intl';
 import { Badge } from '@/components/ui/badge';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Clock, Loader2, CheckCircle, XCircle } from 'lucide-react';
@@ -36,23 +37,11 @@ const getStatusVariant = (status: SharedProcessingStatus) => {
   }
 };
 
-const getStatusLabel = (status: SharedProcessingStatus) => {
-  switch (status) {
-    case 'pending':
-      return 'Pending';
-    case 'processing':
-      return 'Processing';
-    case 'completed':
-      return 'Completed';
-    case 'failed':
-      return 'Failed';
-  }
-};
-
 export function ProcessingStatus({ status, errorMessage }: ProcessingStatusProps) {
+  const t = useTranslations('documents.status');
   const variant = getStatusVariant(status);
   const icon = getStatusIcon(status);
-  const label = getStatusLabel(status);
+  const label = t(status);
 
   const statusBadge = (
     <Badge

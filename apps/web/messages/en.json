@@ -31,13 +31,30 @@
     },
     "register": {
       "title": "Create Account",
+      "subtitle": "Sign up to AI Executive Assistant",
       "name": "Full Name",
+      "namePlaceholder": "John Doe",
       "email": "Email Address",
+      "emailPlaceholder": "you@example.com",
       "password": "Password",
+      "passwordPlaceholder": "••••••••",
       "confirmPassword": "Confirm Password",
+      "company": "Company Name",
+      "companyPlaceholder": "My Company Inc.",
+      "passwordHint": "Minimum 8 characters",
       "submit": "Sign Up",
+      "submitting": "Creating account...",
       "hasAccount": "Already have an account?",
-      "login": "Sign In"
+      "login": "Sign in here",
+      "errors": {
+        "emailRequired": "Email address is required",
+        "emailInvalid": "Invalid email address format",
+        "passwordRequired": "Password is required",
+        "nameRequired": "Name is required",
+        "companyRequired": "Company name is required",
+        "passwordMinLength": "Password must be at least 8 characters",
+        "registerFailed": "Error creating account"
+      }
     }
   },
   "nav": {
@@ -59,10 +76,132 @@
       "language": "Preferred Language"
     }
   },
+  "documents": {
+    "title": "Documents",
+    "description": "Upload business documents for AI analysis and strategic recommendations",
+    "upload": {
+      "title": "Upload Documents",
+      "button": "Upload Document",
+      "dragDrop": "Drag and drop files here, or click to select",
+      "fileTypes": "PDF, Word, Excel, PowerPoint (max. 10MB)",
+      "uploading": "Uploading...",
+      "success": "Document uploaded successfully",
+      "error": "Error uploading document"
+    },
+    "list": {
+      "title": "My Documents",
+      "empty": "No documents uploaded yet",
+      "delete": {
+        "title": "Delete Document",
+        "description": "Delete {filename}? This cannot be undone. All associated data will be removed.",
+        "cancel": "Cancel",
+        "confirm": "Delete",
+        "deleting": "Deleting..."
+      }
+    },
+    "status": {
+      "pending": "Pending",
+      "processing": "Processing...",
+      "completed": "Completed",
+      "failed": "Failed"
+    }
+  },
+  "chat": {
+    "title": "Chat",
+    "subtitle": "Chat with your AI assistant to get strategic recommendations based on your documents.",
+    "newSession": "New Conversation",
+    "emptyState": {
+      "title": "Select or start a conversation",
+      "description": "Choose an existing session from the sidebar or start a new conversation to get strategic recommendations about your business.",
+      "creating": "Creating..."
+    },
+    "features": {
+      "natural": {
+        "title": "Natural Conversation",
+        "description": "Chat about your strategic concerns and get contextualized responses."
+      },
+      "sessions": {
+        "title": "Multiple Sessions",
+        "description": "Organize your conversations by topics or projects for better tracking."
+      },
+      "documents": {
+        "title": "Based on Your Documents",
+        "description": "Responses are based on the specific information from your business documents."
+      }
+    },
+    "sessions": {
+      "title": "Conversations",
+      "empty": "No previous conversations",
+      "newChat": "New Chat",
+      "startConversation": "Start a new conversation",
+      "messageCount": "{count, plural, one {message} other {messages}}",
+      "time": {
+        "justNow": "just now",
+        "minutesAgo": "{count}m ago",
+        "hoursAgo": "{count}h ago",
+        "daysAgo": "{count}d ago"
+      },
+      "delete": {
+        "title": "Delete Chat Session",
+        "description": "Are you sure you want to delete this chat session? This action cannot be undone and all messages will be permanently deleted.",
+        "cancel": "Cancel",
+        "confirm": "Delete",
+        "deleting": "Deleting..."
+      },
+      "rename": {
+        "title": "Rename Chat Session",
+        "description": "Enter a new name for this chat session.",
+        "placeholder": "Session name",
+        "cancel": "Cancel",
+        "confirm": "Rename",
+        "renaming": "Renaming..."
+      },
+      "errorLoading": "Error loading sessions"
+    },
+    "input": {
+      "placeholder": "Type your question here...",
+      "send": "Send",
+      "sending": "Sending..."
+    },
+    "messages": {
+      "thinking": "Thinking...",
+      "error": "Error generating response. Please try again."
+    },
+    "citations": {
+      "title": "Sources"
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "form": {
+      "name": "Full Name",
+      "email": "Email Address",
+      "company": "Company",
+      "language": "Preferred Language",
+      "subscription": "Subscription",
+      "accountCreated": "Account Created"
+    },
+    "actions": {
+      "save": "Save Changes",
+      "saving": "Saving..."
+    },
+    "success": {
+      "updated": "Profile updated successfully"
+    },
+    "errors": {
+      "updateFailed": "Error updating profile"
+    }
+  },
   "errors": {
     "generic": "An error occurred. Please try again.",
     "networkError": "Connection error. Check your internet.",
     "unauthorized": "Unauthorized. Please sign in again.",
-    "notFound": "Page not found"
+    "notFound": "Page not found",
+    "fileValidation": "Invalid file type. Only PDF, Word, Excel, and PowerPoint files are allowed (max. 10MB).",
+    "uploadFailed": "Failed to upload document. Please try again.",
+    "serviceUnavailable": "Document service unavailable. Please try again later.",
+    "processingFailed": "Failed to process document. Please try again.",
+    "fileNotFound": "File not found. Please select a file.",
+    "rateLimited": "Too many attempts. Please wait a few minutes before trying again."
   }
 }

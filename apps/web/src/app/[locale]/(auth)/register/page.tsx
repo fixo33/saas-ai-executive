@@ -3,6 +3,7 @@
 import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/contexts/auth-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardContent, CardFooter } from '@/components/ui/card';
 
 export default function RegisterPage() {
+  const t = useTranslations('auth.register');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -27,12 +29,12 @@ export default function RegisterPage() {
 
   const validateEmail = (email: string): boolean => {
     if (!email) {
-      setEmailError('El correo electrónico es requerido');
+      setEmailError(t('errors.emailRequired'));
       return false;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      setEmailError('Formato de correo electrónico inválido');
+      setEmailError(t('errors.emailInvalid'));
       return false;
     }
     setEmailError('');
@@ -41,11 +43,11 @@ export default function RegisterPage() {
 
   const validatePassword = (password: string): boolean => {
     if (!password) {
-      setPasswordError('La contraseña es requerida');
+      setPasswordError(t('errors.passwordRequired'));
       return false;
     }
     if (password.length < 8) {
-      setPasswordError('La contraseña debe tener al menos 8 caracteres');
+      setPasswordError(t('errors.passwordMinLength'));
       return false;
     }
     setPasswordError('');
@@ -54,7 +56,7 @@ export default function RegisterPage() {
 
   const validateName = (name: string): boolean => {
     if (!name) {
-      setNameError('El nombre es requerido');
+      setNameError(t('errors.nameRequired'));
       return false;
     }
     setNameError('');
@@ -63,7 +65,7 @@ export default function RegisterPage() {
 
   const validateCompanyName = (companyName: string): boolean => {
     if (!companyName) {
-      setCompanyNameError('El nombre de la empresa es requerido');
+      setCompanyNameError(t('errors.companyRequired'));
       return false;
     }
     setCompanyNameError('');
@@ -95,7 +97,7 @@ export default function RegisterPage() {
       });
       router.push('/dashboard');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error al registrar la cuenta';
+      const message = err instanceof Error ? err.message : t('errors.registerFailed');
       setError(message);
     } finally {
       setLoading(false);
@@ -106,19 +108,19 @@ export default function RegisterPage() {
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4 py-8">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <h1 className="text-2xl font-bold text-center">Crear Cuenta</h1>
+          <h1 className="text-2xl font-bold text-center">{t('title')}</h1>
           <p className="text-sm text-gray-600 text-center mt-2">
-            Regístrate en Asistente Ejecutivo IA
+            {t('subtitle')}
           </p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="name">Nombre Completo</Label>
+              <Label htmlFor="name">{t('name')}</Label>
               <Input
                 id="name"
                 type="text"
-                placeholder="Juan Pérez"
+                placeholder={t('namePlaceholder')}
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -133,11 +135,11 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Correo Electrónico</Label>
+              <Label htmlFor="email">{t('email')}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="tu@ejemplo.com"
+                placeholder={t('emailPlaceholder')}
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -152,11 +154,11 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="company">Nombre de la Empresa</Label>
+              <Label htmlFor="company">{t('company')}</Label>
               <Input
                 id="company"
                 type="text"
-                placeholder="Mi Empresa S.A."
+                placeholder={t('companyPlaceholder')}
                 value={companyName}
                 onChange={(e) => {
                   setCompanyName(e.target.value);
@@ -171,11 +173,11 @@ export default function RegisterPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Contraseña</Label>
+              <Label htmlFor="password">{t('password')}</Label>
               <Input
                 id="password"
                 type="password"
-                placeholder="••••••••"
+                placeholder={t('passwordPlaceholder')}
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
@@ -187,7 +189,7 @@ export default function RegisterPage() {
                 className={passwordError ? 'border-red-500' : ''}
               />
               {passwordError && <p className="text-red-500 text-sm">{passwordError}</p>}
-              <p className="text-xs text-gray-500">Mínimo 8 caracteres</p>
+              <p className="text-xs text-gray-500">{t('passwordHint')}</p>
             </div>
 
             {error && (
@@ -197,15 +199,15 @@ export default function RegisterPage() {
             )}
 
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Creando cuenta...' : 'Registrarse'}
+              {loading ? t('submitting') : t('submit')}
             </Button>
           </form>
         </CardContent>
         <CardFooter className="flex justify-center">
           <p className="text-sm text-gray-600">
-            ¿Ya tienes cuenta?{' '}
+            {t('hasAccount')}{' '}
             <Link href="/login" className="text-blue-600 hover:underline">
-              Inicia sesión aquí
+              {t('login')}
             </Link>
           </p>
         </CardFooter>

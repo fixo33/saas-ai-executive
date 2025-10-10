@@ -1,14 +1,17 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { useTranslations, useFormatter } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardContent, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { getProfile, updateProfile, type ProfileResponse } from '@/lib/api/user';
-import { format } from 'date-fns';
 
 export default function ProfilePage() {
+  const t = useTranslations('profile');
+  const tCommon = useTranslations('common');
+  const format = useFormatter();
   const [profile, setProfile] = useState<ProfileResponse | null>(null);
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
@@ -25,7 +28,7 @@ export default function ProfilePage() {
       setProfile(data);
       setName(data.name);
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to load profile';
+      const errorMessage = err instanceof Error ? err.message : t('errors.updateFailed');
       setError(errorMessage);
     }
   };
@@ -39,9 +42,9 @@ export default function ProfilePage() {
     try {
       const updatedProfile = await updateProfile(name);
       setProfile(updatedProfile);
-      setSuccessMessage('Profile updated successfully');
+      setSuccessMessage(t('success.updated'));
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to update profile';
+      const errorMessage = err instanceof Error ? err.message : t('errors.updateFailed');
       setError(errorMessage);
     } finally {
       setLoading(false);
@@ -49,7 +52,7 @@ export default function ProfilePage() {
   };
 
   if (!profile && !error) {
-    return <div>Loading...</div>;
+    return <div>{tCommon('loading')}</div>;
   }
 
   if (error && !profile) {
@@ -63,40 +66,44 @@ export default function ProfilePage() {
   }
 
   if (!profile) {
-    return <div>Loading...</div>;
+    return <div>{tCommon('loading')}</div>;
   }
 
   return (
     <div className="container mx-auto py-8">
       <Card className="max-w-2xl mx-auto">
         <CardHeader>
-          <CardTitle>My Profile</CardTitle>
+          <CardTitle>{t('title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Read-only fields */}
             <div>
-              <Label>Email</Label>
+              <Label>{t('form.email')}</Label>
               <Input value={profile.email} disabled />
             </div>
 
             <div>
-              <Label>Company</Label>
+              <Label>{t('form.company')}</Label>
               <Input value={profile.company_name} disabled />
             </div>
 
             <div>
-              <Label htmlFor="accountCreated">Account Created</Label>
+              <Label htmlFor="accountCreated">{t('form.accountCreated')}</Label>
               <Input
                 id="accountCreated"
-                value={format(new Date(profile.created_at), 'PPP')}
+                value={format.dateTime(new Date(profile.created_at), {
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric'
+                })}
                 disabled
               />
             </div>
 
             {/* Editable field */}
             <div>
-              <Label htmlFor="name">Name</Label>
+              <Label htmlFor="name">{t('form.name')}</Label>
               <Input
                 id="name"
                 type="text"
@@ -114,7 +121,7 @@ export default function ProfilePage() {
 
             {/* Submit button */}
             <Button type="submit" disabled={loading}>
-              {loading ? 'Saving...' : 'Save Changes'}
+              {loading ? t('actions.saving') : t('actions.save')}
             </Button>
           </form>
         </CardContent>

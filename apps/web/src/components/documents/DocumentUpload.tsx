@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
+import { useTranslations } from 'next-intl';
 import { Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -40,6 +41,8 @@ const validateFileSize = (file: File): boolean => {
 };
 
 export function DocumentUpload() {
+  const t = useTranslations('documents.upload');
+  const tError = useTranslations('errors');
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isDragActive, setIsDragActive] = useState(false);
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
@@ -100,7 +103,7 @@ export function DocumentUpload() {
     if (newValidationErrors.length > 0) {
       newValidationErrors.forEach((error) => {
         toast({
-          title: "File Validation Error",
+          title: tError('fileValidation'),
           description: error.message,
           variant: "destructive",
         });
@@ -160,7 +163,7 @@ export function DocumentUpload() {
 
       // Show toast notification for upload error
       toast({
-        title: "Upload Failed",
+        title: tError('uploadFailed'),
         description: errorMessage,
         variant: "destructive",
       });
@@ -168,26 +171,26 @@ export function DocumentUpload() {
       // Handle specific error types
       if (enhancedError.errorCode === 'WORKER_UNAVAILABLE') {
         toast({
-          title: "Service Unavailable",
-          description: "Document processing service is temporarily unavailable. Please try again later.",
+          title: tError('serviceUnavailable'),
+          description: tError('serviceUnavailable'),
           variant: "destructive",
         });
       } else if (enhancedError.errorCode === 'PROCESSING_FAILED') {
         toast({
-          title: "Processing Failed",
-          description: "Failed to process document. Please try a different file.",
+          title: tError('processingFailed'),
+          description: tError('processingFailed'),
           variant: "destructive",
         });
       } else if (enhancedError.errorCode === 'FILE_NOT_FOUND') {
         toast({
-          title: "File Not Found",
-          description: "The selected file could not be found.",
+          title: tError('fileNotFound'),
+          description: tError('fileNotFound'),
           variant: "destructive",
         });
       } else if (enhancedError.errorCode === 'RATE_LIMIT_EXCEEDED') {
         toast({
-          title: "Rate Limited",
-          description: "Too many uploads. Please wait a moment and try again.",
+          title: tError('rateLimited'),
+          description: tError('rateLimited'),
           variant: "destructive",
         });
       }
@@ -225,7 +228,7 @@ export function DocumentUpload() {
         <Card className="p-4">
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="font-medium">Uploading...</span>
+              <span className="font-medium">{t('uploading')}</span>
               <span className="text-gray-500">{Math.round(uploadProgress)}%</span>
             </div>
             <Progress value={uploadProgress} />
@@ -254,10 +257,10 @@ export function DocumentUpload() {
             }`}
           />
           <p className="text-lg font-medium text-gray-700 mb-1">
-            Drag and drop files here, or click to browse
+            {t('dragDrop')}
           </p>
           <p className="text-sm text-gray-500">
-            Supported formats: PDF, DOCX, XLSX (max {MAX_FILE_SIZE_MB}MB)
+            {t('fileTypes')}
           </p>
         </div>
 
@@ -320,7 +323,7 @@ export function DocumentUpload() {
           size="lg"
           className="min-w-[200px]"
         >
-          {isUploading ? 'Uploading...' : `Upload ${selectedFiles.length > 0 ? `${selectedFiles.length} file${selectedFiles.length > 1 ? 's' : ''}` : ''}`}
+          {isUploading ? t('uploading') : (selectedFiles.length > 0 ? `${t('button')} ${selectedFiles.length} file${selectedFiles.length > 1 ? 's' : ''}` : t('button'))}
         </Button>
       </div>
     </div>

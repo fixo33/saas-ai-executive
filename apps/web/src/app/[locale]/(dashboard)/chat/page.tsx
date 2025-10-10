@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { MessageCircle, Plus } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { ChatInterface } from '@/components/chat/ChatInterface';
 import { useCreateSession } from '@/lib/api/chat';
 
 export default function ChatLandingPage() {
+  const t = useTranslations('chat');
   const router = useRouter();
   const createSessionMutation = useCreateSession();
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
@@ -50,10 +52,10 @@ export default function ChatLandingPage() {
               <div className="mb-8">
                 <h1 className="text-3xl font-bold mb-2 flex items-center gap-2">
                   <MessageCircle className="w-8 h-8" />
-                  Chat
+                  {t('title')}
                 </h1>
                 <p className="text-muted-foreground">
-                  Conversa con tu asistente de IA para obtener recomendaciones estratégicas basadas en tus documentos.
+                  {t('subtitle')}
                 </p>
               </div>
 
@@ -66,10 +68,10 @@ export default function ChatLandingPage() {
 
                   <div>
                     <h2 className="text-xl font-semibold mb-2">
-                      Selecciona o inicia una conversación
+                      {t('emptyState.title')}
                     </h2>
                     <p className="text-muted-foreground mb-6">
-                      Elige una sesión existente de la barra lateral o inicia una nueva conversación para obtener recomendaciones estratégicas sobre tu negocio.
+                      {t('emptyState.description')}
                     </p>
                   </div>
 
@@ -79,7 +81,7 @@ export default function ChatLandingPage() {
                     disabled={createSessionMutation.isPending}
                   >
                     <Plus className="w-4 h-4 mr-2" />
-                    {createSessionMutation.isPending ? 'Creando...' : 'Nuevo Chat'}
+                    {createSessionMutation.isPending ? t('emptyState.creating') : t('newSession')}
                   </Button>
                 </div>
               </Card>
@@ -90,9 +92,9 @@ export default function ChatLandingPage() {
                   <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
                     <MessageCircle className="w-6 h-6 text-primary" />
                   </div>
-                  <h3 className="font-semibold mb-2">Conversación Natural</h3>
+                  <h3 className="font-semibold mb-2">{t('features.natural.title')}</h3>
                   <p className="text-sm text-muted-foreground">
-                    Chatea en español sobre tus preocupaciones estratégicas y obtén respuestas contextualizadas.
+                    {t('features.natural.description')}
                   </p>
                 </Card>
 
@@ -100,9 +102,9 @@ export default function ChatLandingPage() {
                   <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
                     <Plus className="w-6 h-6 text-primary" />
                   </div>
-                  <h3 className="font-semibold mb-2">Múltiples Sesiones</h3>
+                  <h3 className="font-semibold mb-2">{t('features.sessions.title')}</h3>
                   <p className="text-sm text-muted-foreground">
-                    Organiza tus conversaciones por temas o proyectos para un mejor seguimiento.
+                    {t('features.sessions.description')}
                   </p>
                 </Card>
 
@@ -110,9 +112,9 @@ export default function ChatLandingPage() {
                   <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center mx-auto mb-4">
                     <MessageCircle className="w-6 h-6 text-primary" />
                   </div>
-                  <h3 className="font-semibold mb-2">Basado en tus Documentos</h3>
+                  <h3 className="font-semibold mb-2">{t('features.documents.title')}</h3>
                   <p className="text-sm text-muted-foreground">
-                    Las respuestas se basan en la información específica de tus documentos empresariales.
+                    {t('features.documents.description')}
                   </p>
                 </Card>
               </div>

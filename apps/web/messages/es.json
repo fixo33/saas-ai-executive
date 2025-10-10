@@ -31,13 +31,30 @@
     },
     "register": {
       "title": "Crear Cuenta",
+      "subtitle": "Regístrate en Asistente Ejecutivo IA",
       "name": "Nombre Completo",
+      "namePlaceholder": "Juan Pérez",
       "email": "Correo Electrónico",
+      "emailPlaceholder": "tu@ejemplo.com",
       "password": "Contraseña",
+      "passwordPlaceholder": "••••••••",
       "confirmPassword": "Confirmar Contraseña",
+      "company": "Nombre de la Empresa",
+      "companyPlaceholder": "Mi Empresa S.A.",
+      "passwordHint": "Mínimo 8 caracteres",
       "submit": "Registrarse",
+      "submitting": "Creando cuenta...",
       "hasAccount": "¿Ya tienes cuenta?",
-      "login": "Iniciar sesión"
+      "login": "Inicia sesión aquí",
+      "errors": {
+        "emailRequired": "El correo electrónico es requerido",
+        "emailInvalid": "Formato de correo electrónico inválido",
+        "passwordRequired": "La contraseña es requerida",
+        "nameRequired": "El nombre es requerido",
+        "companyRequired": "El nombre de la empresa es requerido",
+        "passwordMinLength": "La contraseña debe tener al menos 8 caracteres",
+        "registerFailed": "Error al registrar la cuenta"
+      }
     }
   },
   "nav": {
@@ -59,10 +76,132 @@
       "language": "Idioma preferido"
     }
   },
+  "documents": {
+    "title": "Documentos",
+    "description": "Sube documentos de negocio para análisis de IA y recomendaciones estratégicas",
+    "upload": {
+      "title": "Subir Documentos",
+      "button": "Subir Documento",
+      "dragDrop": "Arrastra y suelta archivos aquí, o haz clic para seleccionar",
+      "fileTypes": "PDF, Word, Excel, PowerPoint (máx. 10MB)",
+      "uploading": "Subiendo...",
+      "success": "Documento subido exitosamente",
+      "error": "Error al subir el documento"
+    },
+    "list": {
+      "title": "Mis Documentos",
+      "empty": "No hay documentos subidos aún",
+      "delete": {
+        "title": "Eliminar Documento",
+        "description": "¿Eliminar {filename}? Esta acción no se puede deshacer. Todos los datos asociados serán eliminados.",
+        "cancel": "Cancelar",
+        "confirm": "Eliminar",
+        "deleting": "Eliminando..."
+      }
+    },
+    "status": {
+      "pending": "Pendiente",
+      "processing": "Procesando...",
+      "completed": "Completado",
+      "failed": "Error"
+    }
+  },
+  "chat": {
+    "title": "Chat",
+    "subtitle": "Conversa con tu asistente de IA para obtener recomendaciones estratégicas basadas en tus documentos.",
+    "newSession": "Nueva Conversación",
+    "emptyState": {
+      "title": "Selecciona o inicia una conversación",
+      "description": "Elige una sesión existente de la barra lateral o inicia una nueva conversación para obtener recomendaciones estratégicas sobre tu negocio.",
+      "creating": "Creando..."
+    },
+    "features": {
+      "natural": {
+        "title": "Conversación Natural",
+        "description": "Chatea en español sobre tus preocupaciones estratégicas y obtén respuestas contextualizadas."
+      },
+      "sessions": {
+        "title": "Múltiples Sesiones",
+        "description": "Organiza tus conversaciones por temas o proyectos para un mejor seguimiento."
+      },
+      "documents": {
+        "title": "Basado en tus Documentos",
+        "description": "Las respuestas se basan en la información específica de tus documentos empresariales."
+      }
+    },
+    "sessions": {
+      "title": "Conversaciones",
+      "empty": "No hay conversaciones anteriores",
+      "newChat": "Nueva Conversación",
+      "startConversation": "Inicia una nueva conversación",
+      "messageCount": "{count, plural, one {mensaje} other {mensajes}}",
+      "time": {
+        "justNow": "ahora mismo",
+        "minutesAgo": "hace {count} min",
+        "hoursAgo": "hace {count} h",
+        "daysAgo": "hace {count} d"
+      },
+      "delete": {
+        "title": "Eliminar Conversación",
+        "description": "¿Estás seguro de que quieres eliminar esta conversación? Esta acción no se puede deshacer y todos los mensajes se eliminarán permanentemente.",
+        "cancel": "Cancelar",
+        "confirm": "Eliminar",
+        "deleting": "Eliminando..."
+      },
+      "rename": {
+        "title": "Renombrar Conversación",
+        "description": "Introduce un nuevo nombre para esta conversación.",
+        "placeholder": "Nombre de la conversación",
+        "cancel": "Cancelar",
+        "confirm": "Renombrar",
+        "renaming": "Renombrando..."
+      },
+      "errorLoading": "Error al cargar las conversaciones"
+    },
+    "input": {
+      "placeholder": "Escribe tu pregunta aquí...",
+      "send": "Enviar",
+      "sending": "Enviando..."
+    },
+    "messages": {
+      "thinking": "Pensando...",
+      "error": "Error al generar respuesta. Intenta de nuevo."
+    },
+    "citations": {
+      "title": "Fuentes"
+    }
+  },
+  "profile": {
+    "title": "Perfil",
+    "form": {
+      "name": "Nombre Completo",
+      "email": "Correo Electrónico",
+      "company": "Empresa",
+      "language": "Idioma Preferido",
+      "subscription": "Suscripción",
+      "accountCreated": "Cuenta Creada"
+    },
+    "actions": {
+      "save": "Guardar Cambios",
+      "saving": "Guardando..."
+    },
+    "success": {
+      "updated": "Perfil actualizado exitosamente"
+    },
+    "errors": {
+      "updateFailed": "Error al actualizar el perfil"
+    }
+  },
   "errors": {
     "generic": "Ocurrió un error. Por favor, intenta de nuevo.",
     "networkError": "Error de conexión. Verifica tu internet.",
     "unauthorized": "No autorizado. Inicia sesión de nuevo.",
-    "notFound": "Página no encontrada"
+    "notFound": "Página no encontrada",
+    "fileValidation": "Tipo de archivo no válido. Solo se permiten PDF, Word, Excel y PowerPoint (máx. 10MB).",
+    "uploadFailed": "Error al subir el documento. Por favor, intenta de nuevo.",
+    "serviceUnavailable": "Servicio de documentos no disponible. Por favor, intenta más tarde.",
+    "processingFailed": "Error al procesar el documento. Por favor, intenta de nuevo.",
+    "fileNotFound": "Archivo no encontrado. Por favor, selecciona un archivo.",
+    "rateLimited": "Demasiados intentos. Por favor, espera unos minutos antes de intentar de nuevo."
   }
 }

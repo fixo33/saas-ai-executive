@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import {
   MessageSquare,
   Plus,
@@ -41,6 +42,7 @@ export function SessionSidebar({
   onSessionSelect,
   className
 }: SessionSidebarProps) {
+  const t = useTranslations('chat.sessions');
   const router = useRouter();
   const { data: sessionsData, isLoading, error } = useChatSessions();
   const createSessionMutation = useCreateSession();
@@ -113,10 +115,10 @@ export function SessionSidebar({
     const diffHours = Math.floor(diffMins / 60);
     const diffDays = Math.floor(diffHours / 24);
 
-    if (diffMins < 1) return 'just now';
-    if (diffMins < 60) return `${diffMins}m ago`;
-    if (diffHours < 24) return `${diffHours}h ago`;
-    if (diffDays < 7) return `${diffDays}d ago`;
+    if (diffMins < 1) return t('time.justNow');
+    if (diffMins < 60) return t('time.minutesAgo', { count: diffMins });
+    if (diffHours < 24) return t('time.hoursAgo', { count: diffHours });
+    if (diffDays < 7) return t('time.daysAgo', { count: diffDays });
 
     return messageDate.toLocaleDateString();
   };
@@ -125,7 +127,7 @@ export function SessionSidebar({
     return (
       <div className="w-64 h-full bg-gray-50 border-r border-gray-200 p-4">
         <div className="text-red-500 text-sm">
-          Error loading sessions
+          {t('errorLoading')}
         </div>
       </div>
     );
@@ -140,7 +142,7 @@ export function SessionSidebar({
           disabled={createSessionMutation.isPending}
         >
           <Plus className="h-4 w-4 mr-2" />
-          New Chat
+          {t('newChat')}
         </Button>
       </div>
 
@@ -155,7 +157,7 @@ export function SessionSidebar({
           ) : sessions.length === 0 ? (
             <div className="text-center py-8 text-gray-500">
               <MessageSquare className="h-12 w-12 mx-auto mb-4 text-gray-300" />
-              <p className="text-sm">Start a new conversation</p>
+              <p className="text-sm">{t('startConversation')}</p>
             </div>
           ) : (
             <div className="space-y-2">
@@ -179,19 +181,19 @@ export function SessionSidebar({
       <AlertDialog open={!!sessionToDelete} onOpenChange={() => setSessionToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete Chat Session</AlertDialogTitle>
+            <AlertDialogTitle>{t('delete.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to delete this chat session? This action cannot be undone and all messages will be permanently deleted.
+              {t('delete.description')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('delete.cancel')}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => sessionToDelete && handleDeleteSession(sessionToDelete)}
               className="bg-red-600 hover:bg-red-700"
               disabled={deleteSessionMutation.isPending}
             >
-              {deleteSessionMutation.isPending ? 'Deleting...' : 'Delete'}
+              {deleteSessionMutation.isPending ? t('delete.deleting') : t('delete.confirm')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -201,16 +203,16 @@ export function SessionSidebar({
       <AlertDialog open={!!sessionToRename} onOpenChange={() => setSessionToRename(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Rename Chat Session</AlertDialogTitle>
+            <AlertDialogTitle>{t('rename.title')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Enter a new name for this chat session.
+              {t('rename.description')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="py-4">
             <Input
               value={renameValue}
               onChange={(e) => setRenameValue(e.target.value)}
-              placeholder="Session name"
+              placeholder={t('rename.placeholder')}
               autoFocus
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && renameValue.trim()) {
@@ -221,13 +223,13 @@ export function SessionSidebar({
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel onClick={() => setSessionToRename(null)}>
-              Cancel
+              {t('rename.cancel')}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleRenameSession}
               disabled={!renameValue.trim() || renameSessionMutation.isPending}
             >
-              {renameSessionMutation.isPending ? 'Renaming...' : 'Rename'}
+              {renameSessionMutation.isPending ? t('rename.renaming') : t('rename.confirm')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -253,6 +255,7 @@ function SessionListItem({
   onRename,
   formatRelativeTime
 }: SessionListItemProps) {
+  const t = useTranslations('chat.sessions');
   const [showActions, setShowActions] = useState(false);
 
   return (
@@ -283,7 +286,7 @@ function SessionListItem({
               </span>
               {session.message_count > 0 && (
                 <span className="text-xs text-gray-400">
-                  {session.message_count} messages
+                  {t('messageCount', { count: session.message_count })}
                 </span>
               )}
             </div>

@@ -1,17 +1,18 @@
 'use client';
 
 import React from 'react';
+import { useTranslations, useFormatter } from 'next-intl';
 import { useDocuments, useDeleteDocument } from '@/lib/api/documents';
 import { ProcessingStatus } from './ProcessingStatus';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
 import { formatFileSize, getFileIcon } from '@/lib/utils/file-helpers';
 import { Trash2 } from 'lucide-react';
 
 export function DocumentList() {
+  const t = useTranslations('documents');
+  const format = useFormatter();
   const { data, isLoading, error } = useDocuments();
   const deleteDocument = useDeleteDocument();
 
@@ -47,7 +48,7 @@ export function DocumentList() {
   if (!data || data.documents.length === 0) {
     return (
       <Card className="p-8 text-center">
-        <p className="text-gray-500">No documents uploaded yet. Upload your first document to get started.</p>
+        <p className="text-gray-500">{t('list.empty')}</p>
       </Card>
     );
   }
@@ -65,7 +66,13 @@ export function DocumentList() {
                 </p>
                 <p className="text-xs text-gray-500">
                   {formatFileSize(document.file_size_bytes)} • {' '}
-                  {format(new Date(document.upload_date), 'PPpp', { locale: es })}
+                  {format.dateTime(new Date(document.upload_date), {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })}
                 </p>
               </div>
             </div>
@@ -87,19 +94,19 @@ export function DocumentList() {
                 </AlertDialogTrigger>
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Delete Document</AlertDialogTitle>
+                    <AlertDialogTitle>{t('list.delete.title')}</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Delete {document.filename}? This cannot be undone. All associated data will be removed.
+                      {t('list.delete.description', { filename: document.filename })}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogCancel>{t('list.delete.cancel')}</AlertDialogCancel>
                     <AlertDialogAction
                       onClick={() => deleteDocument.mutate(document.id)}
                       className="bg-red-600 hover:bg-red-700"
                       disabled={deleteDocument.isPending}
                     >
-                      {deleteDocument.isPending ? 'Deleting...' : 'Delete'}
+                      {deleteDocument.isPending ? t('list.delete.deleting') : t('list.delete.confirm')}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
