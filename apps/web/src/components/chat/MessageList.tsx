@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState, useCallback } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -9,14 +9,9 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { Message } from 'ai';
 import { cn } from '@/lib/utils';
-
-// Citation interface for type safety
-interface Citation {
-  document_id: string;
-  document_name: string;
-  chunk_content: string;
-  relevance_score: number;
-}
+import { Citation } from '@/types/models';
+import { CitationCard } from './CitationCard';
+import { DocumentViewerModal } from './DocumentViewerModal';
 
 interface MessageListProps {
   messages: Message[];
@@ -27,6 +22,22 @@ interface MessageListProps {
 export function MessageList({ messages, isLoading, className }: MessageListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  // State for document viewer modal
+  const [selectedCitation, setSelectedCitation] = useState<Citation | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // Handle citation click
+  const handleCitationClick = useCallback((citation: Citation) => {
+    setSelectedCitation(citation);
+    setIsModalOpen(true);
+  }, []);
+
+  // Handle modal close
+  const handleCloseModal = useCallback(() => {
+    setIsModalOpen(false);
+    setSelectedCitation(null);
+  }, []);
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
@@ -124,29 +135,19 @@ export function MessageList({ messages, isLoading, className }: MessageListProps
               </div>
 
               {/* Display citations from message metadata */}
-              {message.role === 'assistant' && message.metadata?.citations && (
-                <div className="mt-2 pt-2 border-t border-border">
-                  <p className="text-xs text-muted-foreground mb-2">
-                    Fuentes basadas en tus documentos:
+              {message.role === 'assistant' && message.metadata?.citations && (message.metadata.citations as Citation[]).length > 0 && (
+                <div className="mt-4 pt-3 border-t border-border">
+                  <p className="text-sm font-semibold text-muted-foreground mb-3">
+                    Fuentes:
                   </p>
-                  <div className="space-y-1">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {(message.metadata.citations as Citation[]).map((citation, index: number) => (
-                      <div key={index} className="bg-muted/50 rounded p-2 text-xs">
-                        <div className="flex items-start gap-2">
-                          <span className="text-muted-foreground">•</span>
-                          <div className="flex-1">
-                            <p className="font-medium text-foreground mb-1">
-                              {citation.document_name}
-                            </p>
-                            <p className="text-muted-foreground italic mb-1">
-                              "{citation.chunk_content}"
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              Relevancia: {Math.round(citation.relevance_score * 100)}%
-                            </p>
-                          </div>
-                        </div>
-                      </div>
+                      <CitationCard
+                        key={index}
+                        citation={citation}
+                        index={index + 1}
+                        onClick={() => handleCitationClick(citation)}
+                      />
                     ))}
                   </div>
                 </div>
@@ -202,6 +203,13 @@ export function MessageList({ messages, isLoading, className }: MessageListProps
         {/* Ref for auto-scrolling */}
         <div ref={scrollRef} />
       </div>
+
+      {/* Document viewer modal */}
+      <DocumentViewerModal
+        isOpen={isModalOpen}
+        onClose={handleCloseModal}
+        citation={selectedCitation}
+      />
     </ScrollArea>
   );
 }
