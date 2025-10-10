@@ -11,7 +11,7 @@ import { MessageInput } from './MessageInput';
 import { useChatHistory, useRenameSession } from '@/lib/api/chat';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { cn } from '@/lib/utils';
-import { toast } from '@/components/ui/toast';
+import { toast } from '@/lib/hooks/use-toast';
 import { EnhancedApiError } from '@/lib/api/api-client';
 
 interface ChatInterfaceProps {

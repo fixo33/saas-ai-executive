@@ -33,7 +33,7 @@ export interface ApiError {
     message: string;
     timestamp: string;
     request_id: string;
-    details?: any;
+    details?: Record<string, unknown>;
   };
 }
 
@@ -42,7 +42,7 @@ export interface EnhancedApiError extends Error {
   errorCode: string;
   correlationId: string;
   userMessage: string;
-  details?: any;
+  details?: Record<string, unknown>;
 }
 
 export async function apiClient<T>(
@@ -105,8 +105,9 @@ export async function apiClient<T>(
       });
 
       // Send critical errors to Sentry if configured
-      if (response.status >= 500 && typeof window !== 'undefined' && (window as any).Sentry) {
-        (window as any).Sentry.captureException(enhancedError, {
+      if (response.status >= 500 && typeof window !== 'undefined' && (window as Record<string, unknown>).Sentry) {
+        const sentry = (window as Record<string, Record<string, (error: Error, options: Record<string, unknown>) => void>>).Sentry;
+        sentry.captureException(enhancedError, {
           extra: {
             correlationId: enhancedError.correlationId,
             errorCode,

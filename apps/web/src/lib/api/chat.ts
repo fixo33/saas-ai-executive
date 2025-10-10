@@ -18,7 +18,7 @@ export interface CreateMessageResponse {
   id: string;
   role: string;
   content: string;
-  citations?: any[];
+  citations?: Citation[];
   created_at: Date;
 }
 
@@ -201,7 +201,7 @@ export function useCreateMessage() {
     session_id: string;
     role: 'user' | 'assistant';
     content: string;
-    citations?: any[];
+    citations?: Citation[];
   }>({
     mutationFn: async (data) => {
       return apiClient<CreateMessageResponse>('/chat/messages', {

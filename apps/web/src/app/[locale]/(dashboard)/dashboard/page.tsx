@@ -1,11 +1,13 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/contexts/auth-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 
 export default function DashboardPage() {
+  const t = useTranslations();
   const { user, logout } = useAuth();
   const router = useRouter();
 
@@ -20,27 +22,30 @@ export default function DashboardPage() {
         <Card>
           <CardHeader>
             <div className="flex justify-between items-center">
-              <h1 className="text-3xl font-bold">Dashboard</h1>
+              <h1 className="text-3xl font-bold">{t('dashboard.title')}</h1>
               <Button onClick={handleLogout} variant="outline">
-                Cerrar Sesión
+                {t('nav.logout')}
               </Button>
             </div>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <p className="text-xl">
-                ¡Bienvenido, <span className="font-semibold">{user?.name}</span>!
-              </p>
+              <p
+                className="text-xl"
+                dangerouslySetInnerHTML={{
+                  __html: t('dashboard.welcome', { name: user?.name || 'User' })
+                }}
+              />
               <div className="bg-blue-50 border border-blue-200 rounded p-4">
                 <p className="text-sm text-blue-800">
-                  Has iniciado sesión exitosamente en Asistente Ejecutivo IA.
+                  {t('dashboard.successMessage')}
                 </p>
               </div>
               <div className="mt-6 space-y-2 text-sm text-gray-600">
-                <p><strong>Correo:</strong> {user?.email}</p>
-                <p><strong>Empresa:</strong> {user?.tenant_id}</p>
-                <p><strong>Estado de suscripción:</strong> {user?.subscription_status}</p>
-                <p><strong>Idioma preferido:</strong> {user?.language_preference}</p>
+                <p><strong>{t('dashboard.userInfo.email')}:</strong> {user?.email}</p>
+                <p><strong>{t('dashboard.userInfo.company')}:</strong> {user?.tenant_id}</p>
+                <p><strong>{t('dashboard.userInfo.subscription')}:</strong> {user?.subscription_status}</p>
+                <p><strong>{t('dashboard.userInfo.language')}:</strong> {user?.language_preference}</p>
               </div>
             </div>
           </CardContent>

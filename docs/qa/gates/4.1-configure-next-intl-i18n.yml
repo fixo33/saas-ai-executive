@@ -1,0 +1,131 @@
+# Quality Gate Decision - Story 4.1
+# Configure Next.js Internationalization (i18n) for Spanish and English
+
+schema: 1
+story: "4.1"
+story_title: "Configure Next.js Internationalization (i18n) for Spanish and English"
+gate: CONCERNS
+status_reason: "i18n infrastructure correctly implemented with proper configuration, middleware, and translations. However, actual application pages still contain hardcoded Spanish text instead of using translation keys. AC 8 partially met - test page works but production pages not updated. Build also fails due to pre-existing linting errors from previous stories."
+reviewer: "Quinn (Test Architect)"
+updated: "2025-10-10T00:00:00Z"
+
+waiver: { active: false }
+
+top_issues:
+  - id: "I18N-001"
+    severity: high
+    finding: "Application pages (login, register, dashboard) still use hardcoded Spanish text instead of translation keys"
+    suggested_action: "Update all pages in apps/web/src/app/[locale]/ to use useTranslations() hook and translation keys from messages/*.json"
+    suggested_owner: dev
+    refs:
+      - "apps/web/src/app/[locale]/(auth)/login/page.tsx:75-140"
+      - "apps/web/src/app/[locale]/(auth)/register/page.tsx"
+
+  - id: "BUILD-001"
+    severity: high
+    finding: "Production build fails due to ESLint errors (pre-existing from Stories 3.7-3.10, not i18n-related)"
+    suggested_action: "Address linting errors in ChatInterface.tsx, DocumentUpload.tsx, use-toast.ts, api-client.ts, and other files"
+    suggested_owner: dev
+    refs:
+      - "apps/web/src/lib/hooks/use-toast.ts:80"
+      - "apps/web/src/components/chat/ChatInterface.tsx"
+      - "apps/web/src/lib/api/api-client.ts:36,45,108,109"
+
+  - id: "TEST-001"
+    severity: medium
+    finding: "No automated tests for i18n functionality (locale switching, translation loading)"
+    suggested_action: "Add integration tests verifying locale detection, URL routing, and translation key resolution"
+    suggested_owner: dev
+    refs:
+      - "apps/web/src/i18n/"
+      - "apps/web/src/middleware.ts"
+
+risk_summary:
+  totals:
+    critical: 0
+    high: 2
+    medium: 1
+    low: 0
+  highest: high
+  recommendations:
+    must_fix:
+      - "Update all pages to use translations (I18N-001)"
+      - "Fix build-blocking linting errors (BUILD-001)"
+    monitor:
+      - "Add automated i18n tests (TEST-001)"
+
+quality_score: 70
+# Calculation: 100 - (20 × 0 FAILs) - (10 × 3 CONCERNS) = 70
+
+expires: "2025-10-24T00:00:00Z"
+
+evidence:
+  tests_reviewed: 1
+  files_reviewed: 15
+  risks_identified: 3
+  trace:
+    ac_covered: [1, 2, 3, 4, 5, 6, 7]
+    ac_gaps: [8]
+
+nfr_validation:
+  security:
+    status: PASS
+    notes: "Proper locale validation in middleware and request handler. No XSS risks in static JSON translations. Auth logic correctly handles locale-prefixed routes."
+  performance:
+    status: PASS
+    notes: "Efficient code-splitting by locale. Server Components access translations without client bundle impact. Static generation configured via generateStaticParams()."
+  reliability:
+    status: PASS
+    notes: "Fallback to default locale (es). notFound() properly called for invalid locales. Error handling in place."
+  maintainability:
+    status: CONCERNS
+    notes: "Lack of automated tests increases regression risk. Translation adoption incomplete makes future refactoring harder."
+
+recommendations:
+  immediate:
+    - action: "Update login page to use useTranslations('auth.login')"
+      refs: ["apps/web/src/app/[locale]/(auth)/login/page.tsx"]
+    - action: "Update register page to use useTranslations('auth.register')"
+      refs: ["apps/web/src/app/[locale]/(auth)/register/page.tsx"]
+    - action: "Fix linting error in use-toast.ts line 80"
+      refs: ["apps/web/src/lib/hooks/use-toast.ts:80"]
+    - action: "Fix toast export issues in ChatInterface and DocumentUpload components"
+      refs: ["apps/web/src/components/chat/ChatInterface.tsx", "apps/web/src/components/documents/DocumentUpload.tsx"]
+
+  future:
+    - action: "Add integration tests for locale switching"
+      refs: ["apps/web/__tests__/integration/"]
+    - action: "Implement language selector component for user-driven locale switching"
+      refs: ["apps/web/src/components/LanguageSelector.tsx (new)"]
+    - action: "Add locale-aware date/time formatting throughout app"
+      refs: ["apps/web/src/lib/formatters.ts"]
+    - action: "Translate error messages and toast notifications"
+      refs: ["messages/es.json", "messages/en.json"]
+
+history:
+  - at: "2025-10-10T00:00:00Z"
+    gate: CONCERNS
+    note: "Initial QA review - i18n infrastructure complete but translation adoption incomplete. Build fails on pre-existing linting errors."
+
+refactoring_performed:
+  - file: "apps/web/src/middleware.ts"
+    change: "Improved auth and protected route detection to use includes() instead of startsWith()"
+    rationale: "Original logic wouldn't correctly match locale-prefixed paths like /es/login or /en/dashboard"
+  - file: "apps/web/src/types/next-intl.d.ts"
+    change: "Added eslint-disable comment for empty interface warning"
+    rationale: "TypeScript pattern requires interface to extend Messages type but has no additional members"
+
+strengths:
+  - "Proper next-intl 4.x configuration following official documentation"
+  - "Type-safe translation keys with TypeScript autocomplete"
+  - "Well-organized translation files with clear namespace structure (common, auth, nav, errors)"
+  - "Middleware correctly handles locale detection and URL routing"
+  - "Comprehensive README documentation with usage examples"
+  - "Test page (test-i18n) demonstrates all translation functionality"
+  - "Static generation configured for performance"
+
+technical_debt:
+  - "Hardcoded Spanish strings in production pages need translation"
+  - "Pre-existing linting errors from Stories 3.7-3.10 block builds"
+  - "Missing automated tests for i18n"
+  - "No language selector UI component yet (planned for future story)"

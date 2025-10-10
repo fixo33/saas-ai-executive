@@ -15,7 +15,7 @@ export interface ApiError {
     code: string;
     message: string;
     timestamp?: string;
-    details?: any;
+    details?: Record<string, unknown>;
   };
 }
 
@@ -53,7 +53,7 @@ export interface BadRequestError extends ApiError {
     message: string;
     details?: {
       field?: string;
-      value?: any;
+      value?: unknown;
     };
   };
 }

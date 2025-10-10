@@ -31,7 +31,7 @@ export function MessageInput({
     if (e.key === 'Enter' && !e.shiftKey && !isComposing) {
       e.preventDefault();
       if (value?.trim() && !disabled) {
-        onSubmit(e as any);
+        onSubmit(e as unknown as React.FormEvent);
       }
     }
   };

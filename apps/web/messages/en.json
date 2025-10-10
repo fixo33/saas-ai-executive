@@ -1,0 +1,68 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "search": "Search",
+    "close": "Close",
+    "submit": "Submit"
+  },
+  "auth": {
+    "login": {
+      "title": "Sign In",
+      "subtitle": "Sign in to your AI Executive Assistant account",
+      "email": "Email Address",
+      "emailPlaceholder": "you@example.com",
+      "password": "Password",
+      "passwordPlaceholder": "••••••••",
+      "submit": "Sign In",
+      "submitting": "Signing in...",
+      "noAccount": "Don't have an account?",
+      "register": "Sign up here",
+      "forgotPassword": "Forgot your password?",
+      "errors": {
+        "emailRequired": "Email address is required",
+        "emailInvalid": "Invalid email address format",
+        "passwordRequired": "Password is required",
+        "loginFailed": "Failed to sign in"
+      }
+    },
+    "register": {
+      "title": "Create Account",
+      "name": "Full Name",
+      "email": "Email Address",
+      "password": "Password",
+      "confirmPassword": "Confirm Password",
+      "submit": "Sign Up",
+      "hasAccount": "Already have an account?",
+      "login": "Sign In"
+    }
+  },
+  "nav": {
+    "home": "Home",
+    "dashboard": "Dashboard",
+    "documents": "Documents",
+    "chat": "Chat",
+    "settings": "Settings",
+    "logout": "Logout"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "welcome": "Welcome, <span className=\"font-semibold\">{name}</span>!",
+    "successMessage": "You have successfully signed in to AI Executive Assistant.",
+    "userInfo": {
+      "email": "Email",
+      "company": "Company",
+      "subscription": "Subscription Status",
+      "language": "Preferred Language"
+    }
+  },
+  "errors": {
+    "generic": "An error occurred. Please try again.",
+    "networkError": "Connection error. Check your internet.",
+    "unauthorized": "Unauthorized. Please sign in again.",
+    "notFound": "Page not found"
+  }
+}

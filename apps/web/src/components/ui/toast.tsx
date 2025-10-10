@@ -116,6 +116,7 @@ type ToastActionElement = React.ElementRef<typeof ToastAction>
 
 export {
   type ToastProps,
+  type ToastActionElement,
   ToastProvider,
   ToastViewport,
   Toast,
@@ -123,4 +124,12 @@ export {
   ToastDescription,
   ToastClose,
   ToastAction,
+}
+
+export function Toaster() {
+  return (
+    <ToastProvider>
+      <ToastViewport />
+    </ToastProvider>
+  )
 }

@@ -3,6 +3,7 @@
 import { useState, FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useAuth } from '@/lib/contexts/auth-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardContent, CardFooter } from '@/components/ui/card';
 
 export default function LoginPage() {
+  const t = useTranslations('auth.login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -22,12 +24,12 @@ export default function LoginPage() {
 
   const validateEmail = (email: string): boolean => {
     if (!email) {
-      setEmailError('El correo electrónico es requerido');
+      setEmailError(t('errors.emailRequired'));
       return false;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      setEmailError('Formato de correo electrónico inválido');
+      setEmailError(t('errors.emailInvalid'));
       return false;
     }
     setEmailError('');
@@ -36,7 +38,7 @@ export default function LoginPage() {
 
   const validatePassword = (password: string): boolean => {
     if (!password) {
-      setPasswordError('La contraseña es requerida');
+      setPasswordError(t('errors.passwordRequired'));
       return false;
     }
     setPasswordError('');
@@ -61,7 +63,7 @@ export default function LoginPage() {
       await login(email, password);
       router.push('/dashboard');
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Error al iniciar sesión';
+      const message = err instanceof Error ? err.message : t('errors.loginFailed');
       setError(message);
     } finally {
       setLoading(false);
@@ -72,19 +74,19 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
       <Card className="w-full max-w-md">
         <CardHeader>
-          <h1 className="text-2xl font-bold text-center">Iniciar Sesión</h1>
+          <h1 className="text-2xl font-bold text-center">{t('title')}</h1>
           <p className="text-sm text-gray-600 text-center mt-2">
-            Ingresa a tu cuenta de Asistente Ejecutivo IA
+            {t('subtitle')}
           </p>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Correo Electrónico</Label>
+              <Label htmlFor="email">{t('email')}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="tu@ejemplo.com"
+                placeholder={t('emailPlaceholder')}
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -99,11 +101,11 @@ export default function LoginPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Contraseña</Label>
+              <Label htmlFor="password">{t('password')}</Label>
               <Input
                 id="password"
                 type="password"
-                placeholder="••••••••"
+                placeholder={t('passwordPlaceholder')}
                 value={password}
                 onChange={(e) => {
                   setPassword(e.target.value);
@@ -124,15 +126,15 @@ export default function LoginPage() {
             )}
 
             <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? 'Iniciando sesión...' : 'Ingresar'}
+              {loading ? t('submitting') : t('submit')}
             </Button>
           </form>
         </CardContent>
         <CardFooter className="flex justify-center">
           <p className="text-sm text-gray-600">
-            ¿No tienes cuenta?{' '}
+            {t('noAccount')}{' '}
             <Link href="/register" className="text-blue-600 hover:underline">
-              Regístrate aquí
+              {t('register')}
             </Link>
           </p>
         </CardFooter>

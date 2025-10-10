@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
-import { toast } from '@/components/ui/toast';
+import { toast } from '@/lib/hooks/use-toast';
 import { useUploadDocument } from '@/lib/api/documents';
 import { formatFileSize, getFileExtension, getFileIcon } from '@/lib/utils/file-helpers';
 import { EnhancedApiError } from '@/lib/api/api-client';

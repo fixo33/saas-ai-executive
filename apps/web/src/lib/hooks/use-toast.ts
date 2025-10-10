@@ -77,6 +77,7 @@ const reducer = (state: State, action: Action): State => {
             : t
         ),
       }
+    }
     case "REMOVE_TOAST":
       if (toastTimeouts.has(action.toast.id)) {
         clearTimeout(toastTimeouts.get(action.toast.id)!)

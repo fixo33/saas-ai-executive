@@ -1,0 +1,68 @@
+{
+  "common": {
+    "loading": "Cargando...",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "search": "Buscar",
+    "close": "Cerrar",
+    "submit": "Enviar"
+  },
+  "auth": {
+    "login": {
+      "title": "Iniciar Sesión",
+      "subtitle": "Ingresa a tu cuenta de Asistente Ejecutivo IA",
+      "email": "Correo Electrónico",
+      "emailPlaceholder": "tu@ejemplo.com",
+      "password": "Contraseña",
+      "passwordPlaceholder": "••••••••",
+      "submit": "Entrar",
+      "submitting": "Iniciando sesión...",
+      "noAccount": "¿No tienes cuenta?",
+      "register": "Regístrate aquí",
+      "forgotPassword": "¿Olvidaste tu contraseña?",
+      "errors": {
+        "emailRequired": "El correo electrónico es requerido",
+        "emailInvalid": "Formato de correo electrónico inválido",
+        "passwordRequired": "La contraseña es requerida",
+        "loginFailed": "Error al iniciar sesión"
+      }
+    },
+    "register": {
+      "title": "Crear Cuenta",
+      "name": "Nombre Completo",
+      "email": "Correo Electrónico",
+      "password": "Contraseña",
+      "confirmPassword": "Confirmar Contraseña",
+      "submit": "Registrarse",
+      "hasAccount": "¿Ya tienes cuenta?",
+      "login": "Iniciar sesión"
+    }
+  },
+  "nav": {
+    "home": "Inicio",
+    "dashboard": "Panel",
+    "documents": "Documentos",
+    "chat": "Chat",
+    "settings": "Ajustes",
+    "logout": "Cerrar Sesión"
+  },
+  "dashboard": {
+    "title": "Panel",
+    "welcome": "¡Bienvenido, <span className=\"font-semibold\">{name}</span>!",
+    "successMessage": "Has iniciado sesión exitosamente en Asistente Ejecutivo IA.",
+    "userInfo": {
+      "email": "Correo",
+      "company": "Empresa",
+      "subscription": "Estado de suscripción",
+      "language": "Idioma preferido"
+    }
+  },
+  "errors": {
+    "generic": "Ocurrió un error. Por favor, intenta de nuevo.",
+    "networkError": "Error de conexión. Verifica tu internet.",
+    "unauthorized": "No autorizado. Inicia sesión de nuevo.",
+    "notFound": "Página no encontrada"
+  }
+}
