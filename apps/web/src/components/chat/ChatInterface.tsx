@@ -11,6 +11,8 @@ import { MessageInput } from './MessageInput';
 import { useChatHistory, useRenameSession } from '@/lib/api/chat';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { cn } from '@/lib/utils';
+import { toast } from '@/components/ui/toast';
+import { EnhancedApiError } from '@/lib/api/api-client';
 
 interface ChatInterfaceProps {
   sessionId: string;
@@ -47,22 +49,89 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
     initialMessages,
     onError: (error) => {
       console.error('Chat error:', error);
-      setStreamingError(error.message);
 
-      // Handle specific error types
+      // Enhanced error handling with toast notifications
+      const enhancedError = error as EnhancedApiError;
+
+      // Handle specific error types with appropriate toast notifications
       if (error.message.includes('401') || error.message.includes('Unauthorized')) {
+        toast({
+          title: "Authentication Required",
+          description: "Please log in to continue chatting",
+          variant: "destructive",
+        });
+
         // Clear token and redirect to login
         localStorage.removeItem('auth_token');
         document.cookie = 'auth_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
         router.push('/login');
+
       } else if (error.message.includes('403') || error.message.includes('Forbidden')) {
-        setStreamingError("You don't have permission to access this conversation.");
+        toast({
+          title: "Access Denied",
+          description: "You don't have permission to access this conversation.",
+          variant: "destructive",
+          action: (
+            <button
+              onClick={() => router.push('/chat')}
+              className="px-3 py-1 bg-background text-destructive border border-destructive rounded text-sm hover:bg-destructive hover:text-destructive-foreground transition-colors"
+            >
+              Go to Chat
+            </button>
+          ),
+        });
+
         setTimeout(() => router.push('/chat'), 3000);
-      } else if (error.message.includes('503') || error.message.includes('Service Unavailable')) {
-        setStreamingError("AI service temporarily unavailable. Please try again later.");
+
+      } else if (error.message.includes('503') || error.message.includes('Service Unavailable') || enhancedError.errorCode === 'WORKER_UNAVAILABLE') {
+        toast({
+          title: "Service Unavailable",
+          description: "Document processing service is temporarily unavailable. Please try again later.",
+          variant: "destructive",
+        });
+
+      } else if (error.message.includes('429') || enhancedError.errorCode === 'RATE_LIMIT_EXCEEDED') {
+        toast({
+          title: "Rate Limited",
+          description: "Too many requests. Please wait a moment and try again.",
+          variant: "destructive",
+        });
+
+      } else if (error.message.includes('408') || enhancedError.errorCode === 'STREAM_INTERRUPTED') {
+        toast({
+          title: "Connection Lost",
+          description: "Connection was lost. Please refresh and try again.",
+          variant: "destructive",
+          action: (
+            <button
+              onClick={() => window.location.reload()}
+              className="px-3 py-1 bg-background text-destructive border border-destructive rounded text-sm hover:bg-destructive hover:text-destructive-foreground transition-colors"
+            >
+              Refresh
+            </button>
+          ),
+        });
+
+      } else if (error.message.includes('500') || enhancedError.errorCode === 'INTERNAL_SERVER_ERROR') {
+        toast({
+          title: "Server Error",
+          description: "An unexpected error occurred. Please try again.",
+          variant: "destructive",
+        });
+
       } else {
-        setStreamingError("Failed to send message. Please try again.");
+        // Generic error handling
+        const userMessage = enhancedError.userMessage || "Failed to send message. Please try again.";
+
+        toast({
+          title: "Error",
+          description: userMessage,
+          variant: "destructive",
+        });
       }
+
+      // Set streaming error state for UI updates
+      setStreamingError(enhancedError.userMessage || error.message);
     },
     onFinish: (message) => {
       console.log('Streaming complete:', message);

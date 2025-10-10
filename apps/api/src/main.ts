@@ -1,8 +1,14 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { ValidationPipe, APP_INTERCEPTOR } from '@nestjs/common';
 import { AppModule } from './app.module';
+import { CorrelationIdInterceptor } from './common/interceptors/correlation-id.interceptor';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter';
+import { configureSentry } from './config/sentry.config';
 
 async function bootstrap() {
+  // Configure Sentry error tracking (only in production)
+  configureSentry();
+
   const app = await NestFactory.create(AppModule);
 
   // Configurar CORS
@@ -15,12 +21,13 @@ async function bootstrap() {
     ],
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
     allowedHeaders: [
-      'Content-Type', 
-      'Authorization', 
+      'Content-Type',
+      'Authorization',
       'X-Requested-With',
       'Accept',
       'Origin',
-      'x-tenant-id'
+      'x-tenant-id',
+      'X-Correlation-ID'
     ],
     credentials: true, // Para cookies y autenticación
   });
@@ -34,6 +41,14 @@ async function bootstrap() {
   );
 
   app.setGlobalPrefix('v1');
+
+  // Register correlation ID interceptor globally
+  app.useGlobalInterceptors(new CorrelationIdInterceptor(app.get('WinstonLogger')));
+
+  // Register global exception filter
+  const configService = app.get('ConfigService');
+  app.useGlobalFilters(new HttpExceptionFilter(configService));
+
   await app.listen(process.env.PORT ?? 3001);
 }
 void bootstrap();

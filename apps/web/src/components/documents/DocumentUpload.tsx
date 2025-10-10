@@ -6,8 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
+import { toast } from '@/components/ui/toast';
 import { useUploadDocument } from '@/lib/api/documents';
 import { formatFileSize, getFileExtension, getFileIcon } from '@/lib/utils/file-helpers';
+import { EnhancedApiError } from '@/lib/api/api-client';
 
 // Constants
 const MAX_FILE_SIZE_MB = 10;
@@ -94,11 +96,15 @@ export function DocumentUpload() {
     setSelectedFiles((prev) => [...prev, ...validFiles]);
     setValidationErrors(newValidationErrors);
 
-    // Clear errors after 5 seconds
+    // Show toast notifications for validation errors
     if (newValidationErrors.length > 0) {
-      setTimeout(() => {
-        setValidationErrors([]);
-      }, 5000);
+      newValidationErrors.forEach((error) => {
+        toast({
+          title: "File Validation Error",
+          description: error.message,
+          variant: "destructive",
+        });
+      });
     }
   };
 
@@ -146,7 +152,45 @@ export function DocumentUpload() {
       setSelectedFiles([]);
       setUploadProgress(0);
     } catch (error) {
-      setUploadError(error instanceof Error ? error.message : 'Upload failed');
+      const enhancedError = error as EnhancedApiError;
+      const errorMessage = enhancedError.userMessage || error.message || 'Upload failed';
+
+      // Set upload error state for UI updates
+      setUploadError(errorMessage);
+
+      // Show toast notification for upload error
+      toast({
+        title: "Upload Failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
+
+      // Handle specific error types
+      if (enhancedError.errorCode === 'WORKER_UNAVAILABLE') {
+        toast({
+          title: "Service Unavailable",
+          description: "Document processing service is temporarily unavailable. Please try again later.",
+          variant: "destructive",
+        });
+      } else if (enhancedError.errorCode === 'PROCESSING_FAILED') {
+        toast({
+          title: "Processing Failed",
+          description: "Failed to process document. Please try a different file.",
+          variant: "destructive",
+        });
+      } else if (enhancedError.errorCode === 'FILE_NOT_FOUND') {
+        toast({
+          title: "File Not Found",
+          description: "The selected file could not be found.",
+          variant: "destructive",
+        });
+      } else if (enhancedError.errorCode === 'RATE_LIMIT_EXCEEDED') {
+        toast({
+          title: "Rate Limited",
+          description: "Too many uploads. Please wait a moment and try again.",
+          variant: "destructive",
+        });
+      }
     } finally {
       setIsUploading(false);
     }

@@ -5,7 +5,9 @@ Provides POST /ai/process-document endpoint for PDF text extraction and chunking
 """
 
 import logging
-from fastapi import APIRouter, Depends, HTTPException, status
+import uuid
+from datetime import datetime
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from app.database import get_db
@@ -15,6 +17,29 @@ from app.services.document_processor import DocumentProcessor, DocumentProcessin
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/ai", tags=["document-processing"])
+
+
+# Helper function to create standardized error responses
+def create_error_response(
+    error_code: str,
+    message: str,
+    correlation_id: str,
+    status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR,
+    document_id: str = None
+) -> HTTPException:
+    """Create standardized error response with correlation ID"""
+    return HTTPException(
+        status_code=status_code,
+        detail={
+            "error": {
+                "code": error_code,
+                "message": message,
+                "timestamp": datetime.utcnow().isoformat(),
+                "request_id": correlation_id,
+                **({"document_id": document_id} if document_id else {})
+            }
+        }
+    )
 
 
 # Request/Response DTOs
@@ -83,6 +108,7 @@ class ErrorResponse(BaseModel):
 )
 async def process_document(
     request: ProcessDocumentRequest,
+    http_request: Request,
     db: Session = Depends(get_db)
 ) -> ProcessDocumentResponse:
     """
@@ -106,9 +132,13 @@ async def process_document(
     Raises:
         HTTPException: 400 if file not found, 403 if tenant mismatch, 500 if processing fails
     """
+    # Extract correlation ID from headers or generate new one
+    correlation_id = http_request.headers.get("X-Correlation-ID") or f"doc_{uuid.uuid4().hex[:8]}"
+
     logger.info(
         f"Received process-document request: "
-        f"document_id={request.document_id}, tenant_id={request.tenant_id}"
+        f"document_id={request.document_id}, tenant_id={request.tenant_id}",
+        extra={"correlation_id": correlation_id}
     )
 
     try:
@@ -142,21 +172,19 @@ async def process_document(
         logger.error(
             f"Document processing failed: {error_code} - {error_message}",
             extra={
+                "correlation_id": correlation_id,
                 "document_id": request.document_id,
                 "tenant_id": request.tenant_id,
                 "error_code": error_code
             }
         )
 
-        raise HTTPException(
+        raise create_error_response(
+            error_code=error_code,
+            message=error_message,
+            correlation_id=correlation_id,
             status_code=status_code,
-            detail={
-                "error": {
-                    "code": error_code,
-                    "message": error_message,
-                    "document_id": request.document_id
-                }
-            }
+            document_id=request.document_id
         )
 
     except Exception as e:
@@ -164,18 +192,16 @@ async def process_document(
             f"Unexpected error in process-document endpoint: {str(e)}",
             exc_info=True,
             extra={
+                "correlation_id": correlation_id,
                 "document_id": request.document_id,
                 "tenant_id": request.tenant_id
             }
         )
 
-        raise HTTPException(
+        raise create_error_response(
+            error_code="INTERNAL_ERROR",
+            message="An unexpected error occurred during processing",
+            correlation_id=correlation_id,
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail={
-                "error": {
-                    "code": "INTERNAL_ERROR",
-                    "message": "An unexpected error occurred during processing",
-                    "document_id": request.document_id
-                }
-            }
+            document_id=request.document_id
         )

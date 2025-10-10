@@ -13,7 +13,14 @@ import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch, ANY
 from openai import OpenAIError, RateLimitError, APITimeoutError, AuthenticationError
 
-from app.services.llm_service import LLMService, LLMGenerationError
+from app.services.llm_service import (
+    LLMService,
+    LLMGenerationError,
+    OpenAIRateLimitError,
+    OpenAITimeoutError,
+    OpenAIAuthError,
+    OpenAIServiceUnavailableError
+)
 
 
 class TestLLMService:
@@ -303,3 +310,218 @@ class TestLLMService:
 
             # Verify retry attempts
             assert mock_openai_client.chat.completions.create.call_count == 4
+
+    @pytest.mark.asyncio
+    async def test_generate_completion_custom_error_types(self, llm_service, mock_openai_client, sample_messages):
+        """Test that custom error types are raised correctly"""
+        # Test RateLimitError -> OpenAIRateLimitError
+        mock_openai_client.chat.completions.create.side_effect = RateLimitError(
+            message="Rate limit exceeded", response=MagicMock(), body={}
+        )
+
+        with patch('asyncio.sleep', new_callable=AsyncMock):
+            with pytest.raises(OpenAIRateLimitError, match="AI service temporarily unavailable due to high demand"):
+                await llm_service.generate_completion(
+                    messages=sample_messages,
+                    correlation_id="test-correlation-id"
+                )
+
+        # Reset mock
+        mock_openai_client.reset_mock()
+
+        # Test APITimeoutError -> OpenAITimeoutError
+        mock_openai_client.chat.completions.create.side_effect = APITimeoutError("Request timeout")
+
+        with patch('asyncio.sleep', new_callable=AsyncMock):
+            with pytest.raises(OpenAITimeoutError, match="AI service request timed out"):
+                await llm_service.generate_completion(
+                    messages=sample_messages,
+                    correlation_id="test-correlation-id"
+                )
+
+        # Reset mock
+        mock_openai_client.reset_mock()
+
+        # Test AuthenticationError -> OpenAIAuthError
+        mock_openai_client.chat.completions.create.side_effect = AuthenticationError(
+            message="Invalid API key", response=MagicMock(), body={}
+        )
+
+        with pytest.raises(OpenAIAuthError, match="AI service configuration error"):
+            await llm_service.generate_completion(
+                messages=sample_messages,
+                correlation_id="test-correlation-id"
+            )
+
+        # Reset mock
+        mock_openai_client.reset_mock()
+
+        # Test ServiceUnavailable errors (503, 502, 504) -> OpenAIServiceUnavailableError
+        mock_openai_client.chat.completions.create.side_effect = OpenAIError("503 Service Unavailable")
+
+        with patch('asyncio.sleep', new_callable=AsyncMock):
+            with pytest.raises(OpenAIServiceUnavailableError, match="AI service temporarily unavailable"):
+                await llm_service.generate_completion(
+                    messages=sample_messages,
+                    correlation_id="test-correlation-id"
+                )
+
+        # Reset mock
+        mock_openai_client.reset_mock()
+
+        # Test generic OpenAIError -> LLMGenerationError with OPENAI_UNAVAILABLE
+        mock_openai_client.chat.completions.create.side_effect = OpenAIError("Generic API error")
+
+        with patch('asyncio.sleep', new_callable=AsyncMock):
+            with pytest.raises(LLMGenerationError, match="AI service temporarily unavailable") as exc_info:
+                await llm_service.generate_completion(
+                    messages=sample_messages,
+                    correlation_id="test-correlation-id"
+                )
+
+            # Verify the error code
+            assert exc_info.value.error_code == "OPENAI_UNAVAILABLE"
+
+    @pytest.mark.asyncio
+    async def test_generate_completion_stream_error_types(self, llm_service, mock_openai_client, sample_messages):
+        """Test custom error types in streaming mode"""
+        # Mock stream response for testing
+        mock_stream = AsyncMock()
+        mock_stream.__aiter__ = AsyncMock(return_value=iter([]))
+        mock_openai_client.chat.completions.create.return_value = mock_stream
+
+        # Test RateLimitError in streaming
+        mock_openai_client.chat.completions.create.side_effect = RateLimitError(
+            message="Rate limit exceeded", response=MagicMock(), body={}
+        )
+
+        with pytest.raises(OpenAIRateLimitError, match="AI service temporarily unavailable due to high demand"):
+            async for chunk in llm_service.generate_completion_stream(
+                messages=sample_messages,
+                correlation_id="test-correlation-id"
+            ):
+                pass
+
+        # Reset mock
+        mock_openai_client.reset_mock()
+        mock_stream.__aiter__ = AsyncMock(return_value=iter([]))
+        mock_openai_client.chat.completions.create.return_value = mock_stream
+
+        # Test APITimeoutError in streaming
+        mock_openai_client.chat.completions.create.side_effect = APITimeoutError("Request timeout")
+
+        with pytest.raises(OpenAITimeoutError, match="AI service request timed out"):
+            async for chunk in llm_service.generate_completion_stream(
+                messages=sample_messages,
+                correlation_id="test-correlation-id"
+            ):
+                pass
+
+        # Reset mock
+        mock_openai_client.reset_mock()
+        mock_stream.__aiter__ = AsyncMock(return_value=iter([]))
+        mock_openai_client.chat.completions.create.return_value = mock_stream
+
+        # Test AuthenticationError in streaming
+        mock_openai_client.chat.completions.create.side_effect = AuthenticationError(
+            message="Invalid API key", response=MagicMock(), body={}
+        )
+
+        with pytest.raises(OpenAIAuthError, match="AI service configuration error"):
+            async for chunk in llm_service.generate_completion_stream(
+                messages=sample_messages,
+                correlation_id="test-correlation-id"
+            ):
+                pass
+
+        # Reset mock
+        mock_openai_client.reset_mock()
+        mock_stream.__aiter__ = AsyncMock(return_value=iter([]))
+        mock_openai_client.chat.completions.create.return_value = mock_stream
+
+        # Test ServiceUnavailable in streaming
+        mock_openai_client.chat.completions.create.side_effect = OpenAIError("503 Service Unavailable")
+
+        with pytest.raises(OpenAIServiceUnavailableError, match="AI service temporarily unavailable"):
+            async for chunk in llm_service.generate_completion_stream(
+                messages=sample_messages,
+                correlation_id="test-correlation-id"
+            ):
+                pass
+
+    @pytest.mark.asyncio
+    async def test_generate_completion_stream_success(self, llm_service, mock_openai_client, sample_messages):
+        """Test successful streaming completion"""
+        # Mock streaming response
+        mock_chunks = [
+            MagicMock(choices=[MagicMock(delta=MagicMock(content="Hello"))]),
+            MagicMock(choices=[MagicMock(delta=MagicMock(content=" world"))]),
+            MagicMock(choices=[MagicMock(delta=MagicMock(content="!"))]),
+        ]
+
+        mock_stream = AsyncMock()
+        mock_stream.__aiter__ = AsyncMock(return_value=iter(mock_chunks))
+        mock_openai_client.chat.completions.create.return_value = mock_stream
+
+        # Execute
+        chunks = []
+        async for chunk in llm_service.generate_completion_stream(
+            messages=sample_messages,
+            correlation_id="test-correlation-id"
+        ):
+            chunks.append(chunk)
+
+        # Assert
+        assert chunks == ["Hello", " world", "!"]
+
+        # Verify API call
+        mock_openai_client.chat.completions.create.assert_called_once_with(
+            model="gpt-5",
+            messages=sample_messages,
+            temperature=0.7,
+            max_tokens=2000,
+            timeout=30,
+            stream=True
+        )
+
+    @pytest.mark.asyncio
+    async def test_generate_completion_stream_timeout_error(self, llm_service, mock_openai_client, sample_messages):
+        """Test timeout error handling in streaming mode"""
+        mock_openai_client.chat.completions.create.side_effect = asyncio.TimeoutError("Request timeout")
+
+        with pytest.raises(OpenAITimeoutError, match="AI service request timed out"):
+            async for chunk in llm_service.generate_completion_stream(
+                messages=sample_messages,
+                correlation_id="test-correlation-id"
+            ):
+                pass
+
+    @pytest.mark.asyncio
+    async def test_generate_completion_stream_empty_messages_validation(self, llm_service):
+        """Test validation of empty messages in streaming mode"""
+        with pytest.raises(ValueError, match="Messages cannot be empty"):
+            async for chunk in llm_service.generate_completion_stream(messages=[]):
+                pass
+
+    def test_custom_error_types_initialization(self):
+        """Test custom error types have correct error codes"""
+        # Test custom error types have correct error codes
+        rate_limit_error = OpenAIRateLimitError("Test message")
+        assert rate_limit_error.error_code == "OPENAI_RATE_LIMIT"
+
+        timeout_error = OpenAITimeoutError("Test message")
+        assert timeout_error.error_code == "OPENAI_TIMEOUT"
+
+        auth_error = OpenAIAuthError("Test message")
+        assert auth_error.error_code == "OPENAI_AUTH_ERROR"
+
+        service_unavailable_error = OpenAIServiceUnavailableError("Test message")
+        assert service_unavailable_error.error_code == "OPENAI_SERVICE_UNAVAILABLE"
+
+        # Test base LLMGenerationError
+        general_error = LLMGenerationError("Test message")
+        assert general_error.error_code == "LLM_GENERATION_FAILED"
+
+        # Test LLMGenerationError with custom error code
+        custom_error = LLMGenerationError("Test message", "CUSTOM_ERROR")
+        assert custom_error.error_code == "CUSTOM_ERROR"

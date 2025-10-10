@@ -17,8 +17,34 @@ logger = logging.getLogger(__name__)
 
 
 class LLMGenerationError(Exception):
-    """Custom exception for LLM generation failures"""
-    pass
+    """Base custom exception for LLM generation failures"""
+    def __init__(self, message: str, error_code: str = "LLM_GENERATION_FAILED"):
+        self.error_code = error_code
+        super().__init__(message)
+
+
+class OpenAIRateLimitError(LLMGenerationError):
+    """Custom exception for OpenAI rate limit errors"""
+    def __init__(self, message: str):
+        super().__init__(message, "OPENAI_RATE_LIMIT")
+
+
+class OpenAITimeoutError(LLMGenerationError):
+    """Custom exception for OpenAI timeout errors"""
+    def __init__(self, message: str):
+        super().__init__(message, "OPENAI_TIMEOUT")
+
+
+class OpenAIAuthError(LLMGenerationError):
+    """Custom exception for OpenAI authentication errors"""
+    def __init__(self, message: str):
+        super().__init__(message, "OPENAI_AUTH_ERROR")
+
+
+class OpenAIServiceUnavailableError(LLMGenerationError):
+    """Custom exception for OpenAI service unavailability errors"""
+    def __init__(self, message: str):
+        super().__init__(message, "OPENAI_SERVICE_UNAVAILABLE")
 
 
 class LLMService:
@@ -173,7 +199,7 @@ class LLMService:
                         "error": str(e)
                     }
                 )
-                raise LLMGenerationError(f"OpenAI authentication failed: {str(e)}")
+                raise OpenAIAuthError("AI service configuration error. Please contact support.")
 
             except OpenAIError as e:
                 last_exception = e
@@ -221,10 +247,17 @@ class LLMService:
             }
         )
 
-        raise LLMGenerationError(
-            f"Failed to generate completion after {self.max_retries + 1} attempts: "
-            f"{str(last_exception) if last_exception else 'Unknown error'}"
-        )
+        # Determine the appropriate error type based on the last exception
+        if isinstance(last_exception, RateLimitError):
+            raise OpenAIRateLimitError("AI service temporarily unavailable due to high demand. Please try again in a moment.")
+        elif isinstance(last_exception, APITimeoutError) or isinstance(last_exception, asyncio.TimeoutError):
+            raise OpenAITimeoutError("AI service request timed out. Please try again.")
+        elif isinstance(last_exception, AuthenticationError):
+            raise OpenAIAuthError("AI service configuration error. Please contact support.")
+        elif last_exception and any(code in str(last_exception) for code in ['503', '502', '504']):
+            raise OpenAIServiceUnavailableError("AI service temporarily unavailable. Please try again in a moment.")
+        else:
+            raise LLMGenerationError("AI service temporarily unavailable. Please try again in a moment.", "OPENAI_UNAVAILABLE")
 
     async def generate_completion_stream(
         self,
@@ -307,7 +340,7 @@ class LLMService:
                     "error": str(e)
                 }
             )
-            raise LLMGenerationError(f"OpenAI rate limit exceeded: {str(e)}")
+            raise OpenAIRateLimitError("AI service temporarily unavailable due to high demand. Please try again in a moment.")
 
         except APITimeoutError as e:
             logger.error(
@@ -318,7 +351,7 @@ class LLMService:
                     "error": str(e)
                 }
             )
-            raise LLMGenerationError(f"OpenAI API timeout: {str(e)}")
+            raise OpenAITimeoutError("AI service request timed out. Please try again.")
 
         except AuthenticationError as e:
             logger.error(
@@ -328,7 +361,7 @@ class LLMService:
                     "error": str(e)
                 }
             )
-            raise LLMGenerationError(f"OpenAI authentication failed: {str(e)}")
+            raise OpenAIAuthError("AI service configuration error. Please contact support.")
 
         except OpenAIError as e:
             logger.error(
@@ -339,7 +372,11 @@ class LLMService:
                     "error": str(e)
                 }
             )
-            raise LLMGenerationError(f"OpenAI API error: {str(e)}")
+            # Check for service unavailable errors
+            if any(code in str(e) for code in ['503', '502', '504']):
+                raise OpenAIServiceUnavailableError("AI service temporarily unavailable. Please try again in a moment.")
+            else:
+                raise LLMGenerationError("AI service temporarily unavailable. Please try again in a moment.", "OPENAI_UNAVAILABLE")
 
         except asyncio.TimeoutError as e:
             logger.error(
@@ -350,7 +387,7 @@ class LLMService:
                     "error": str(e)
                 }
             )
-            raise LLMGenerationError(f"Streaming timeout: {str(e)}")
+            raise OpenAITimeoutError("AI service request timed out. Please try again.")
 
         except Exception as e:
             logger.error(

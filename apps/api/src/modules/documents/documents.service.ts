@@ -138,6 +138,7 @@ export class DocumentsService {
         where: { id: documentId },
         data: {
           processingStatus: 'processing',
+          errorMessage: null, // Clear any previous error message
           updatedAt: new Date(),
         },
       });
@@ -149,28 +150,59 @@ export class DocumentsService {
       // 3. Get absolute file path for AI Worker
       const absoluteFilePath = join(process.cwd(), document.filePath);
 
-      // 4. Call AI Worker to process the document
+      // 4. Generate correlation ID for tracking
+      const correlationId = `doc_process_${documentId.substring(0, 8)}`;
+
+      // 5. Call AI Worker to process the document
       await this.aiWorkerClient.processDocument(
         documentId,
         absoluteFilePath,
         document.fileType,
+        correlationId,
       );
 
       this.logger.log(
         `AI processing initiated successfully for documentId: ${documentId}`,
+        { correlationId }
       );
     } catch (error) {
       // If the error is not a NotFoundException, update status to 'failed'
       if (!(error instanceof NotFoundException)) {
         try {
+          // Extract user-friendly error message from error details
+          let errorMessage = 'Unknown processing error';
+
+          if (error instanceof Error) {
+            errorMessage = error.message;
+          }
+
+          // Check if it's an AI worker error with details
+          if (error && typeof error === 'object' && 'response' in error) {
+            const errorResponse = (error as any).response?.data;
+            if (errorResponse?.error?.message) {
+              errorMessage = errorResponse.error.message;
+            } else if (errorResponse?.error?.details?.reason) {
+              errorMessage = errorResponse.error.details.reason;
+            }
+          }
+
           await this.prisma.document.update({
             where: { id: documentId },
             data: {
               processingStatus: 'failed',
-              errorMessage: error instanceof Error ? error.message : 'Unknown error',
+              errorMessage: errorMessage,
               updatedAt: new Date(),
             },
           });
+
+          this.logger.error(
+            `Document ${documentId} processing failed and status updated`,
+            {
+              documentId,
+              errorMessage,
+              tenantId: document?.tenantId,
+            }
+          );
         } catch (updateError) {
           this.logger.error(
             `Failed to update document ${documentId} status to 'failed'`,
@@ -181,7 +213,11 @@ export class DocumentsService {
 
       this.logger.error(
         `Failed to trigger AI processing for documentId: ${documentId}`,
-        error,
+        {
+          documentId,
+          error: error instanceof Error ? error.message : 'Unknown error',
+          tenantId: document?.tenantId,
+        }
       );
 
       // Re-throw the original error

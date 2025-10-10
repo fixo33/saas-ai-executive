@@ -1,5 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+
+// Retry configuration constants
+const QUERY_TIMEOUT = 15_000; // 15 seconds for chat queries
+const RETRY_DELAYS = [1000, 2000, 4000]; // 1s, 2s, 4s (milliseconds)
+const MAX_RETRIES = 3;
 
 export interface StreamGenerateRequest {
   query_text: string;
@@ -32,7 +37,7 @@ export class AIWorkerClient {
   }
 
   /**
-   * Stream generate response from AI worker
+   * Stream generate response from AI worker with retry logic
    *
    * @param request Streaming generation request
    * @param correlationId Request correlation ID for tracking
@@ -43,7 +48,6 @@ export class AIWorkerClient {
     correlationId?: string
   ): AsyncGenerator<StreamEvent> {
     const url = `${this.baseUrl}/ai/generate`;
-    const timeout = 60000; // 60 seconds timeout for streaming
 
     this.logger.log(
       `Starting streaming request to AI worker: ${url}`,
@@ -55,114 +59,194 @@ export class AIWorkerClient {
       }
     );
 
-    try {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'text/event-stream',
-          'Cache-Control': 'no-cache',
-        },
-        body: JSON.stringify({
-          ...request,
-          stream: true // Ensure streaming mode is enabled
-        }),
-        signal: AbortSignal.timeout(timeout)
-      });
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(`AI worker request failed: ${response.status} ${response.statusText} - ${errorText}`);
-      }
-
-      if (!response.body) {
-        throw new Error('No response body from AI worker');
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = '';
-
-      this.logger.log(
-        `SSE stream established from AI worker`,
-        { correlationId }
-      );
-
+    // Retry logic with exponential backoff
+    for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
       try {
-        while (true) {
-          const { done, value } = await reader.read();
+        this.logger.debug(
+          `AI worker request attempt ${attempt + 1}/${MAX_RETRIES + 1}`,
+          { correlationId }
+        );
 
-          if (done) {
-            this.logger.log(
-              `SSE stream completed from AI worker`,
-              { correlationId }
-            );
-            break;
-          }
+        const response = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'text/event-stream',
+            'Cache-Control': 'no-cache',
+            ...(correlationId && { 'X-Correlation-ID': correlationId }),
+          },
+          body: JSON.stringify({
+            ...request,
+            stream: true // Ensure streaming mode is enabled
+          }),
+          signal: AbortSignal.timeout(QUERY_TIMEOUT)
+        });
 
-          buffer += decoder.decode(value, { stream: true });
+        if (!response.ok) {
+          const errorText = await response.text();
+          const error = new Error(`AI worker request failed: ${response.status} ${response.statusText} - ${errorText}`);
 
-          // Process complete SSE events
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || ''; // Keep incomplete line in buffer
-
-          for (const line of lines) {
-            if (line.startsWith('data: ')) {
-              try {
-                const data = line.slice(6); // Remove 'data: ' prefix
-
-                if (data === '[DONE]') {
-                  // Special case for completion signal
-                  yield { type: 'done' };
-                  continue;
+          // Check if this is a connection error that should trigger retry
+          if (this.isRetryableError(response.status, error)) {
+            if (attempt < MAX_RETRIES) {
+              const delay = RETRY_DELAYS[attempt];
+              this.logger.warn(
+                `AI worker request failed, retrying in ${delay}ms (attempt ${attempt + 1}/${MAX_RETRIES + 1})`,
+                {
+                  correlationId,
+                  status: response.status,
+                  error: error.message,
+                  retryDelay: delay
                 }
+              );
+              await this.sleep(delay);
+              continue;
+            }
+          }
+          throw error;
+        }
 
-                const event = JSON.parse(data) as StreamEvent;
+        if (!response.body) {
+          throw new Error('No response body from AI worker');
+        }
 
-                this.logger.debug(
-                  `Received event from AI worker: ${event.type}`,
-                  {
-                    correlationId,
-                    eventType: event.type,
-                    hasDelta: !!event.delta,
-                    hasCitation: event.type === 'citation'
-                  }
-                );
+        // Success - process the stream
+        yield* this.processStream(response, correlationId);
+        return; // Exit the retry loop on success
 
-                yield event;
-              } catch (parseError) {
-                this.logger.warn(
-                  `Failed to parse SSE event from AI worker: ${line}`,
-                  {
-                    correlationId,
-                    error: parseError instanceof Error ? parseError.message : 'Unknown error'
-                  }
-                );
+      } catch (error) {
+        // Check if this is a connection/timeout error that should trigger retry
+        if (this.isRetryableError(0, error) && attempt < MAX_RETRIES) {
+          const delay = RETRY_DELAYS[attempt];
+          this.logger.warn(
+            `AI worker connection failed, retrying in ${delay}ms (attempt ${attempt + 1}/${MAX_RETRIES + 1})`,
+            {
+              correlationId,
+              error: error instanceof Error ? error.message : 'Unknown error',
+              retryDelay: delay
+            }
+          );
+          await this.sleep(delay);
+          continue;
+        }
+
+        // All retries exhausted or non-retryable error
+        this.logger.error(
+          `AI worker request failed after ${attempt + 1} attempts`,
+          {
+            correlationId,
+            error: error instanceof Error ? error.message : 'Unknown error',
+            stack: error instanceof Error ? error.stack : undefined
+          }
+        );
+
+        // Throw ServiceUnavailableException for worker connection issues
+        throw new ServiceUnavailableException('Document processing service unavailable');
+      }
+    }
+  }
+
+  /**
+   * Process Server-Sent Events stream
+   */
+  private async *processStream(
+    response: Response,
+    correlationId?: string
+  ): AsyncGenerator<StreamEvent> {
+    const reader = response.body!.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    this.logger.log(
+      `SSE stream established from AI worker`,
+      { correlationId }
+    );
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) {
+          this.logger.log(
+            `SSE stream completed from AI worker`,
+            { correlationId }
+          );
+          break;
+        }
+
+        buffer += decoder.decode(value, { stream: true });
+
+        // Process complete SSE events
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || ''; // Keep incomplete line in buffer
+
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const data = line.slice(6); // Remove 'data: ' prefix
+
+              if (data === '[DONE]') {
+                // Special case for completion signal
+                yield { type: 'done' };
+                continue;
               }
+
+              const event = JSON.parse(data) as StreamEvent;
+
+              this.logger.debug(
+                `Received event from AI worker: ${event.type}`,
+                {
+                  correlationId,
+                  eventType: event.type,
+                  hasDelta: !!event.delta,
+                  hasCitation: event.type === 'citation'
+                }
+              );
+
+              yield event;
+            } catch (parseError) {
+              this.logger.warn(
+                `Failed to parse SSE event from AI worker: ${line}`,
+                {
+                  correlationId,
+                  error: parseError instanceof Error ? parseError.message : 'Unknown error'
+                }
+              );
             }
           }
         }
-      } finally {
-        reader.releaseLock();
       }
+    } finally {
+      reader.releaseLock();
+    }
+  }
 
-    } catch (error) {
-      this.logger.error(
-        `Streaming request to AI worker failed`,
-        {
-          correlationId,
-          error: error instanceof Error ? error.message : 'Unknown error',
-          stack: error instanceof Error ? error.stack : undefined
-        }
-      );
-
-      // Re-throw with more context
-      if (error instanceof Error) {
-        throw new Error(`AI worker streaming failed: ${error.message}`);
-      } else {
-        throw new Error('AI worker streaming failed with unknown error');
+  /**
+   * Check if an error is retryable
+   */
+  private isRetryableError(status: number, error: unknown): boolean {
+    if (error instanceof Error) {
+      // Connection errors, timeouts, and service unavailable errors are retryable
+      if (
+        error.message.includes('ECONNREFUSED') ||
+        error.message.includes('ECONNRESET') ||
+        error.message.includes('timeout') ||
+        error.message.includes('ETIMEDOUT') ||
+        error.name === 'AbortError'
+      ) {
+        return true;
       }
     }
+
+    // HTTP status codes that are retryable
+    return status === 503 || status === 502 || status === 504;
+  }
+
+  /**
+   * Sleep for the specified number of milliseconds
+   */
+  private sleep(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
   }
 
   /**

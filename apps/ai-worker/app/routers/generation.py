@@ -9,7 +9,7 @@ import logging
 import uuid
 import json
 from typing import Dict, List, Any
-from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi import APIRouter, HTTPException, Depends, status, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,7 +17,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.database import get_async_db
 from app.services.embedding_service import EmbeddingService
 from app.services.vector_store import VectorStore
-from app.services.llm_service import LLMService, LLMGenerationError
+from app.services.llm_service import (
+    LLMService,
+    LLMGenerationError,
+    OpenAIRateLimitError,
+    OpenAITimeoutError,
+    OpenAIAuthError,
+    OpenAIServiceUnavailableError
+)
 from app.services.chat_service import ChatService, TenantNotFoundError
 from app.prompts.strategic_response import StrategicResponsePrompt
 from app.config import config
@@ -70,6 +77,29 @@ class GenerateResponse(BaseModel):
 class ErrorResponse(BaseModel):
     """Standard error response model"""
     error: Dict[str, Any] = Field(..., description="Error details")
+
+
+# Helper function to create standardized error responses
+def create_error_response(
+    error_code: str,
+    message: str,
+    correlation_id: str,
+    status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR
+) -> HTTPException:
+    """Create standardized error response with correlation ID"""
+    from datetime import datetime
+
+    return HTTPException(
+        status_code=status_code,
+        detail={
+            "error": {
+                "code": error_code,
+                "message": message,
+                "timestamp": datetime.utcnow().isoformat(),
+                "request_id": correlation_id
+            }
+        }
+    )
 
 
 # Dependency for services
@@ -172,6 +202,7 @@ async def stream_generator(
 @router.post("/generate", status_code=status.HTTP_200_OK)
 async def generate_response(
     request: GenerateRequest,
+    http_request: Request,
     chat_service: ChatService = Depends(get_chat_service),
     db_session: AsyncSession = Depends(get_async_db)
 ):
@@ -208,7 +239,8 @@ async def generate_response(
     Raises:
         HTTPException: For validation errors, service errors, or failures
     """
-    correlation_id = f"gen_{uuid.uuid4().hex[:8]}"
+    # Extract correlation ID from headers or generate new one
+    correlation_id = http_request.headers.get("X-Correlation-ID") or f"gen_{uuid.uuid4().hex[:8]}"
 
     logger.info(
         "POST /ai/generate request received",
@@ -291,14 +323,11 @@ async def generate_response(
             f"Validation error in POST /ai/generate: {str(e)}",
             extra={"correlation_id": correlation_id}
         )
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail={
-                "code": "VALIDATION_ERROR",
-                "message": str(e),
-                "timestamp": "2025-10-09T00:00:00Z",  # Will be updated dynamically
-                "correlation_id": correlation_id
-            }
+        raise create_error_response(
+            error_code="VALIDATION_ERROR",
+            message=str(e),
+            correlation_id=correlation_id,
+            status_code=status.HTTP_400_BAD_REQUEST
         )
 
     except TenantNotFoundError as e:
@@ -340,20 +369,69 @@ async def generate_response(
             session_id=request.session_id
         )
 
+    except OpenAIRateLimitError as e:
+        # OpenAI rate limit errors (503 Service Unavailable)
+        logger.error(
+            f"OpenAI rate limit error in POST /ai/generate: {str(e)}",
+            extra={"correlation_id": correlation_id}
+        )
+        raise create_error_response(
+            error_code=e.error_code,
+            message=str(e),
+            correlation_id=correlation_id,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE
+        )
+
+    except OpenAITimeoutError as e:
+        # OpenAI timeout errors (503 Service Unavailable)
+        logger.error(
+            f"OpenAI timeout error in POST /ai/generate: {str(e)}",
+            extra={"correlation_id": correlation_id}
+        )
+        raise create_error_response(
+            error_code=e.error_code,
+            message=str(e),
+            correlation_id=correlation_id,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE
+        )
+
+    except OpenAIAuthError as e:
+        # OpenAI authentication errors (500 Internal Server Error)
+        logger.error(
+            f"OpenAI auth error in POST /ai/generate: {str(e)}",
+            extra={"correlation_id": correlation_id}
+        )
+        raise create_error_response(
+            error_code=e.error_code,
+            message=str(e),
+            correlation_id=correlation_id,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
+
+    except OpenAIServiceUnavailableError as e:
+        # OpenAI service unavailable errors (503 Service Unavailable)
+        logger.error(
+            f"OpenAI service unavailable error in POST /ai/generate: {str(e)}",
+            extra={"correlation_id": correlation_id}
+        )
+        raise create_error_response(
+            error_code=e.error_code,
+            message=str(e),
+            correlation_id=correlation_id,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE
+        )
+
     except LLMGenerationError as e:
-        # LLM service errors (503 Service Unavailable)
+        # Generic LLM service errors (503 Service Unavailable)
         logger.error(
             f"LLM generation error in POST /ai/generate: {str(e)}",
             extra={"correlation_id": correlation_id}
         )
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={
-                "code": "LLM_GENERATION_ERROR",
-                "message": "AI service temporarily unavailable. Please try again later.",
-                "timestamp": "2025-10-09T00:00:00Z",  # Will be updated dynamically
-                "correlation_id": correlation_id
-            }
+        raise create_error_response(
+            error_code=e.error_code,
+            message=str(e),
+            correlation_id=correlation_id,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE
         )
 
     except Exception as e:
@@ -365,14 +443,11 @@ async def generate_response(
                 "error_type": type(e).__name__
             }
         )
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail={
-                "code": "INTERNAL_SERVER_ERROR",
-                "message": "An unexpected error occurred. Please try again later.",
-                "timestamp": "2025-10-09T00:00:00Z",  # Will be updated dynamically
-                "correlation_id": correlation_id
-            }
+        raise create_error_response(
+            error_code="INTERNAL_SERVER_ERROR",
+            message="An unexpected error occurred. Please try again later.",
+            correlation_id=correlation_id,
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 
 
