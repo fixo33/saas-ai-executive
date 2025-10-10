@@ -92,3 +92,57 @@ class DocumentChunk(Base):
 
     def __repr__(self):
         return f"<DocumentChunk(id={self.id}, document_id={self.document_id}, chunk_index={self.chunk_index})>"
+
+
+class ChatSession(Base):
+    """
+    Chat session table for conversation management
+    This table is managed by Prisma in the NestJS service
+    """
+    __tablename__ = "chat_sessions"
+
+    id = Column(String, primary_key=True)  # TEXT type to match Prisma's UUID string mapping
+    tenant_id = Column(
+        String,  # TEXT type to match Prisma's UUID mapping
+        ForeignKey("tenants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+    user_id = Column(String, nullable=True)  # Optional user association
+    title = Column(String(255), nullable=True)  # Optional session title
+    created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("NOW()"))
+    updated_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("NOW()"), onupdate=text("NOW()"))
+
+    def __repr__(self):
+        return f"<ChatSession(id={self.id}, tenant_id={self.tenant_id})>"
+
+
+class ChatMessage(Base):
+    """
+    Chat message table for storing conversation history with citations
+    Stores user queries and AI responses with citation references
+    """
+    __tablename__ = "chat_messages"
+
+    id = Column(String, primary_key=True)  # TEXT type to match Prisma's UUID string mapping
+    session_id = Column(
+        String,  # TEXT type to match Prisma's UUID string mapping
+        ForeignKey("chat_sessions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+    role = Column(String(20), nullable=False)  # 'user', 'assistant', 'system'
+    content = Column(Text, nullable=False)  # Message text
+    citations = Column(JSONB, nullable=True)  # JSON array of citation objects (for assistant messages)
+    created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("NOW()"))
+
+    # Relationships
+    session = relationship("ChatSession", backref="messages")
+
+    # Table constraints
+    __table_args__ = (
+        {"comment": "Chat messages with citation support for RAG conversations"}
+    )
+
+    def __repr__(self):
+        return f"<ChatMessage(id={self.id}, session_id={self.session_id}, role={self.role})>"

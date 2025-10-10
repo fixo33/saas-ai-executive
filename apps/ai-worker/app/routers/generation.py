@@ -1,0 +1,282 @@
+"""
+Generation Router for AI Chat Responses
+
+This module provides the POST /ai/generate endpoint for generating
+strategic AI responses with citations using RAG pipeline.
+"""
+
+import logging
+import uuid
+from typing import Dict, List, Any
+from fastapi import APIRouter, HTTPException, Depends, status
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import get_async_db
+from app.services.embedding_service import EmbeddingService
+from app.services.vector_store import VectorStore
+from app.services.llm_service import LLMService, LLMGenerationError
+from app.services.chat_service import ChatService, TenantNotFoundError
+from app.prompts.strategic_response import StrategicResponsePrompt
+from app.config import config
+
+logger = logging.getLogger(__name__)
+
+# Create router
+router = APIRouter(prefix="/ai", tags=["generation"])
+
+
+# Request Models
+class GenerateRequest(BaseModel):
+    """Request model for POST /ai/generate"""
+    query_text: str = Field(..., min_length=1, max_length=2000, description="User's question or query")
+    tenant_id: str = Field(..., description="Tenant UUID for data isolation")
+    language: str = Field(..., pattern="^(es|en)$", description="Language code: 'es' or 'en'")
+    session_id: str = Field(..., description="Chat session UUID")
+
+    @field_validator('tenant_id', 'session_id')
+    @classmethod
+    def validate_uuid(cls, v):
+        """Validate UUID format"""
+        import re
+        uuid_pattern = re.compile(
+            r'^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+            re.IGNORECASE
+        )
+        if not uuid_pattern.match(v):
+            raise ValueError('Invalid UUID format')
+        return v
+
+
+# Response Models
+class Citation(BaseModel):
+    """Citation model for response"""
+    document_id: str = Field(..., description="Document UUID")
+    document_name: str = Field(..., description="Document filename")
+    chunk_content: str = Field(..., description="Relevant text chunk")
+    relevance_score: float = Field(..., ge=0.0, le=1.0, description="Similarity score (0-1)")
+
+
+class GenerateResponse(BaseModel):
+    """Response model for POST /ai/generate"""
+    response_text: str = Field(..., description="AI-generated strategic response")
+    citations: List[Citation] = Field(..., description="Citations to source documents")
+    session_id: str = Field(..., description="Chat session UUID")
+
+
+class ErrorResponse(BaseModel):
+    """Standard error response model"""
+    error: Dict[str, Any] = Field(..., description="Error details")
+
+
+# Dependency for services
+async def get_chat_service(db_session: AsyncSession = Depends(get_async_db)) -> ChatService:
+    """Create and return ChatService with all dependencies"""
+    embedding_service = EmbeddingService(api_key=config.OPENAI_API_KEY)
+    vector_store = VectorStore(db_session=db_session)
+    llm_service = LLMService(api_key=config.OPENAI_API_KEY)
+    prompt_template = StrategicResponsePrompt()
+
+    return ChatService(
+        embedding_service=embedding_service,
+        vector_store=vector_store,
+        llm_service=llm_service,
+        prompt_template=prompt_template
+    )
+
+
+@router.post("/generate", response_model=GenerateResponse, status_code=status.HTTP_200_OK)
+async def generate_response(
+    request: GenerateRequest,
+    chat_service: ChatService = Depends(get_chat_service),
+    db_session: AsyncSession = Depends(get_async_db)
+):
+    """
+    Generate strategic AI response with citations using RAG pipeline.
+
+    This endpoint:
+    1. Generates query embedding
+    2. Retrieves top 5 relevant document chunks
+    3. Constructs prompt with retrieved context
+    4. Calls OpenAI GPT-5 for completion
+    5. Returns response with citations
+    6. Saves chat message to database
+
+    Args:
+        request: Generate request with query_text, tenant_id, language, session_id
+        chat_service: ChatService instance with all dependencies
+        db_session: Database session for persistence
+
+    Returns:
+        GenerateResponse with response_text, citations, session_id
+
+    Raises:
+        HTTPException: For validation errors, service errors, or failures
+    """
+    correlation_id = f"gen_{uuid.uuid4().hex[:8]}"
+
+    logger.info(
+        "POST /ai/generate request received",
+        extra={
+            "correlation_id": correlation_id,
+            "tenant_id": request.tenant_id,
+            "session_id": request.session_id,
+            "language": request.language,
+            "query_length": len(request.query_text)
+        }
+    )
+
+    try:
+        # Generate response using ChatService
+        response_data = await chat_service.generate_response(
+            query_text=request.query_text,
+            tenant_id=request.tenant_id,
+            language=request.language,
+            session_id=request.session_id,
+            db_session=db_session,
+            correlation_id=correlation_id
+        )
+
+        # Save assistant message to database
+        await chat_service.save_chat_message(
+            session_id=request.session_id,
+            role='assistant',
+            content=response_data['response_text'],
+            citations=response_data['citations'],
+            db_session=db_session
+        )
+
+        logger.info(
+            "POST /ai/generate completed successfully",
+            extra={
+                "correlation_id": correlation_id,
+                "response_length": len(response_data['response_text']),
+                "citation_count": len(response_data['citations']),
+                "session_id": request.session_id
+            }
+        )
+
+        return GenerateResponse(**response_data)
+
+    except ValueError as e:
+        # Validation errors (400 Bad Request)
+        logger.warning(
+            f"Validation error in POST /ai/generate: {str(e)}",
+            extra={"correlation_id": correlation_id}
+        )
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail={
+                "code": "VALIDATION_ERROR",
+                "message": str(e),
+                "timestamp": "2025-10-09T00:00:00Z",  # Will be updated dynamically
+                "correlation_id": correlation_id
+            }
+        )
+
+    except TenantNotFoundError as e:
+        # Tenant has no documents (still 200, but with empty response)
+        logger.info(
+            f"No documents found for tenant: {str(e)}",
+            extra={"correlation_id": correlation_id, "tenant_id": request.tenant_id}
+        )
+
+        # Generate "no documents available" response
+        no_docs_response = (
+            "No hay documentos disponibles en tu base de conocimiento para responder esta pregunta. "
+            "Por favor, sube documentos relevantes para poder proporcionarte análisis estratégico."
+            if request.language == 'es' else
+            "No documents are available in your knowledge base to answer this question. "
+            "Please upload relevant documents to provide strategic analysis."
+        )
+
+        # Save the response to database
+        await chat_service.save_chat_message(
+            session_id=request.session_id,
+            role='assistant',
+            content=no_docs_response,
+            citations=[],
+            db_session=db_session
+        )
+
+        return GenerateResponse(
+            response_text=no_docs_response,
+            citations=[],
+            session_id=request.session_id
+        )
+
+    except LLMGenerationError as e:
+        # LLM service errors (503 Service Unavailable)
+        logger.error(
+            f"LLM generation error in POST /ai/generate: {str(e)}",
+            extra={"correlation_id": correlation_id}
+        )
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "LLM_GENERATION_ERROR",
+                "message": "AI service temporarily unavailable. Please try again later.",
+                "timestamp": "2025-10-09T00:00:00Z",  # Will be updated dynamically
+                "correlation_id": correlation_id
+            }
+        )
+
+    except Exception as e:
+        # Unexpected errors (500 Internal Server Error)
+        logger.error(
+            f"Unexpected error in POST /ai/generate: {str(e)}",
+            extra={
+                "correlation_id": correlation_id,
+                "error_type": type(e).__name__
+            }
+        )
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "code": "INTERNAL_SERVER_ERROR",
+                "message": "An unexpected error occurred. Please try again later.",
+                "timestamp": "2025-10-09T00:00:00Z",  # Will be updated dynamically
+                "correlation_id": correlation_id
+            }
+        )
+
+
+@router.get("/health", status_code=status.HTTP_200_OK)
+async def health_check(
+    chat_service: ChatService = Depends(get_chat_service)
+):
+    """
+    Health check endpoint for the generation service.
+
+    Returns:
+        Health status of all dependent services
+    """
+    correlation_id = f"health_{uuid.uuid4().hex[:8]}"
+
+    try:
+        # Check LLM service health
+        llm_health = await chat_service.llm_service.health_check()
+
+        return {
+            "status": "healthy",
+            "timestamp": "2025-10-09T00:00:00Z",  # Will be updated dynamically
+            "correlation_id": correlation_id,
+            "services": {
+                "llm": llm_health,
+                "embedding": {"status": "healthy"},  # Basic health check
+                "vector_store": {"status": "healthy"},  # Basic health check
+                "prompt_template": {"status": "healthy"}
+            }
+        }
+
+    except Exception as e:
+        logger.error(
+            f"Health check failed: {str(e)}",
+            extra={"correlation_id": correlation_id}
+        )
+        return {
+            "status": "unhealthy",
+            "timestamp": "2025-10-09T00:00:00Z",  # Will be updated dynamically
+            "correlation_id": correlation_id,
+            "error": str(e)
+        }

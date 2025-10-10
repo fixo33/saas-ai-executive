@@ -7,7 +7,7 @@ import uuid
 import json
 import traceback
 from app.config import PORT, FRONTEND_URL
-from app.routers import document_processing, retrieval
+from app.routers import document_processing, retrieval, generation
 import logging
 
 # Configure structured logging
@@ -116,6 +116,7 @@ app.add_middleware(
 # Include routers
 app.include_router(document_processing.router)
 app.include_router(retrieval.router)
+app.include_router(generation.router)
 
 
 @app.get("/health")

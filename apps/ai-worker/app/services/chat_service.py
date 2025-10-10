@@ -1,0 +1,379 @@
+"""
+Chat Service for RAG Orchestration
+
+This service orchestrates the complete RAG pipeline:
+1. Generate query embedding
+2. Retrieve relevant document chunks
+3. Construct prompt with context
+4. Generate LLM response
+5. Build citations array
+6. Save chat messages to database
+"""
+
+import logging
+import json
+import uuid
+from datetime import datetime
+from typing import Dict, List, Any, Optional
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.services.embedding_service import EmbeddingService
+from app.services.vector_store import VectorStore
+from app.services.llm_service import LLMService, LLMGenerationError
+from app.prompts.strategic_response import StrategicResponsePrompt
+
+logger = logging.getLogger(__name__)
+
+
+class TenantNotFoundError(Exception):
+    """Raised when tenant has no documents or is not found"""
+    pass
+
+
+class ChatService:
+    """
+    Orchestrates RAG pipeline: retrieval → prompt construction → LLM generation.
+
+    Features:
+    - Complete RAG pipeline orchestration
+    - Tenant isolation enforcement
+    - Structured citation generation
+    - Database persistence of chat messages
+    - Comprehensive error handling and logging
+    """
+
+    def __init__(
+        self,
+        embedding_service: EmbeddingService,
+        vector_store: VectorStore,
+        llm_service: LLMService,
+        prompt_template: StrategicResponsePrompt
+    ):
+        """
+        Initialize ChatService with required dependencies.
+
+        Args:
+            embedding_service: Service for generating text embeddings
+            vector_store: Service for semantic search
+            llm_service: Service for LLM completions
+            prompt_template: Template for constructing prompts
+        """
+        self.embedding_service = embedding_service
+        self.vector_store = vector_store
+        self.llm_service = llm_service
+        self.prompt_template = prompt_template
+
+        logger.info("ChatService initialized with all dependencies")
+
+    async def generate_response(
+        self,
+        query_text: str,
+        tenant_id: str,
+        language: str,
+        session_id: str,
+        db_session: AsyncSession,
+        correlation_id: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """
+        Execute full RAG pipeline and return response with citations.
+
+        Steps:
+        1. Generate query embedding
+        2. Retrieve top 5 chunks
+        3. Format context with prompt template
+        4. Construct prompt using StrategicResponsePrompt.render()
+        5. Call LLM for completion
+        6. Construct citations array from retrieved chunks
+        7. Save to database
+        8. Return response
+
+        Args:
+            query_text: User's question
+            tenant_id: Tenant UUID for data isolation
+            language: 'es' or 'en'
+            session_id: Chat session UUID
+            db_session: Database session for persistence
+            correlation_id: Unique identifier for request tracking
+
+        Returns:
+            Dict with response_text, citations, session_id
+
+        Raises:
+            ValueError: If input parameters are invalid
+            TenantNotFoundError: If tenant has no documents
+            LLMGenerationError: If LLM generation fails
+        """
+        correlation_id = correlation_id or f"chat_gen_{uuid.uuid4().hex[:8]}"
+
+        logger.info(
+            "Starting RAG pipeline for chat response generation",
+            extra={
+                "correlation_id": correlation_id,
+                "tenant_id": tenant_id,
+                "session_id": session_id,
+                "language": language,
+                "query_length": len(query_text)
+            }
+        )
+
+        # Validate inputs
+        self._validate_inputs(query_text, tenant_id, language, session_id)
+
+        retrieved_chunks = []
+        response_text = ""
+        citations = []
+
+        try:
+            # Step 1: Generate query embedding
+            logger.info(
+                "Step 1: Generating query embedding",
+                extra={"correlation_id": correlation_id}
+            )
+            query_embedding = await self.embedding_service.generate_embedding(query_text)
+
+            # Step 2: Retrieve top 5 chunks using semantic search
+            logger.info(
+                "Step 2: Retrieving relevant document chunks",
+                extra={"correlation_id": correlation_id}
+            )
+            search_results = await self.vector_store.semantic_search(
+                query_embedding=query_embedding,
+                tenant_id=tenant_id,
+                top_k=5
+            )
+
+            if not search_results:
+                logger.warning(
+                    "No documents found for tenant",
+                    extra={"correlation_id": correlation_id, "tenant_id": tenant_id}
+                )
+                raise TenantNotFoundError(f"No documents available for tenant {tenant_id}")
+
+            # Convert search results to chunk dicts for prompt template
+            retrieved_chunks = []
+            for chunk, document_name, similarity_score in search_results:
+                chunk_dict = {
+                    "chunk_id": chunk.id,
+                    "document_id": chunk.document_id,
+                    "document_name": document_name,
+                    "content": chunk.content,
+                    "similarity_score": similarity_score,
+                    "metadata": chunk.metadata_
+                }
+                retrieved_chunks.append(chunk_dict)
+
+            logger.info(
+                f"Retrieved {len(retrieved_chunks)} document chunks",
+                extra={
+                    "correlation_id": correlation_id,
+                    "chunk_count": len(retrieved_chunks),
+                    "avg_similarity": sum(c["similarity_score"] for c in retrieved_chunks) / len(retrieved_chunks)
+                }
+            )
+
+            # Step 3: Format context using StrategicResponsePrompt.format_context()
+            logger.info(
+                "Step 3: Formatting context for prompt",
+                extra={"correlation_id": correlation_id}
+            )
+            formatted_context = self.prompt_template.format_context(retrieved_chunks, language)
+
+            # Step 4: Construct prompt using StrategicResponsePrompt.render()
+            logger.info(
+                "Step 4: Constructing prompt with context and query",
+                extra={"correlation_id": correlation_id}
+            )
+            prompt_messages = self.prompt_template.render(
+                context=formatted_context,
+                query=query_text,
+                language=language
+            )
+
+            # Step 5: Call LLM for completion
+            logger.info(
+                "Step 5: Generating LLM completion",
+                extra={"correlation_id": correlation_id}
+            )
+            response_text = await self.llm_service.generate_completion(
+                messages=prompt_messages["messages"],
+                correlation_id=correlation_id
+            )
+
+            # Step 6: Construct citations array from retrieved chunks
+            logger.info(
+                "Step 6: Constructing citations array",
+                extra={"correlation_id": correlation_id}
+            )
+            citations = self._construct_citations(retrieved_chunks)
+
+            logger.info(
+                "RAG pipeline completed successfully",
+                extra={
+                    "correlation_id": correlation_id,
+                    "response_length": len(response_text),
+                    "citation_count": len(citations)
+                }
+            )
+
+            return {
+                "response_text": response_text,
+                "citations": citations,
+                "session_id": session_id
+            }
+
+        except TenantNotFoundError:
+            # Re-raise tenant-specific errors
+            raise
+
+        except LLMGenerationError:
+            # Re-raise LLM-specific errors
+            raise
+
+        except Exception as e:
+            logger.error(
+                f"RAG pipeline failed: {str(e)}",
+                extra={
+                    "correlation_id": correlation_id,
+                    "tenant_id": tenant_id,
+                    "session_id": session_id,
+                    "error_type": type(e).__name__
+                }
+            )
+            raise LLMGenerationError(f"Chat response generation failed: {str(e)}")
+
+    async def save_chat_message(
+        self,
+        session_id: str,
+        role: str,
+        content: str,
+        citations: List[Dict[str, Any]] = None,
+        db_session: AsyncSession = None
+    ) -> str:
+        """
+        Save chat message to database.
+
+        Args:
+            session_id: Chat session UUID
+            role: Message role ('user', 'assistant', 'system')
+            content: Message content
+            citations: List of citation objects (for assistant messages only)
+            db_session: Database session
+
+        Returns:
+            UUID of the created message
+
+        Raises:
+            ValueError: If input parameters are invalid
+        """
+        if not db_session:
+            raise ValueError("Database session is required")
+
+        if not session_id or not session_id.strip():
+            raise ValueError("session_id cannot be empty")
+
+        if role not in ['user', 'assistant', 'system']:
+            raise ValueError(f"Invalid role: {role}")
+
+        if not content or not content.strip():
+            raise ValueError("content cannot be empty")
+
+        message_id = str(uuid.uuid4())
+
+        try:
+            # Import here to avoid circular imports
+            from app.models import ChatMessage
+
+            # Create chat message record
+            chat_message = ChatMessage(
+                id=message_id,
+                session_id=session_id,
+                role=role,
+                content=content,
+                citations=json.dumps(citations) if citations else None,
+                created_at=datetime.now(datetime.UTC)
+            )
+
+            db_session.add(chat_message)
+            await db_session.commit()
+
+            logger.info(
+                f"Chat message saved successfully",
+                extra={
+                    "message_id": message_id,
+                    "session_id": session_id,
+                    "role": role,
+                    "content_length": len(content),
+                    "has_citations": bool(citations)
+                }
+            )
+
+            return message_id
+
+        except Exception as e:
+            logger.error(
+                f"Failed to save chat message: {str(e)}",
+                extra={
+                    "session_id": session_id,
+                    "role": role,
+                    "error_type": type(e).__name__
+                }
+            )
+            await db_session.rollback()
+            raise
+
+    def _validate_inputs(
+        self,
+        query_text: str,
+        tenant_id: str,
+        language: str,
+        session_id: str
+    ) -> None:
+        """
+        Validate input parameters.
+
+        Args:
+            query_text: User's question
+            tenant_id: Tenant UUID
+            language: Language code
+            session_id: Session UUID
+
+        Raises:
+            ValueError: If any parameter is invalid
+        """
+        if not query_text or not query_text.strip():
+            raise ValueError("query_text cannot be empty")
+
+        if not tenant_id or not tenant_id.strip():
+            raise ValueError("tenant_id cannot be empty")
+
+        if language not in ['es', 'en']:
+            raise ValueError(f"language must be 'es' or 'en', got: {language}")
+
+        if not session_id or not session_id.strip():
+            raise ValueError("session_id cannot be empty")
+
+    def _construct_citations(self, retrieved_chunks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """
+        Construct citations array from retrieved chunks.
+
+        Args:
+            retrieved_chunks: List of chunk dictionaries from semantic search
+
+        Returns:
+            List of citation objects with document_id, document_name, chunk_content, relevance_score
+        """
+        citations = []
+
+        for chunk in retrieved_chunks:
+            citation = {
+                "document_id": chunk["document_id"],
+                "document_name": chunk["document_name"],
+                "chunk_content": chunk["content"][:200] + "..." if len(chunk["content"]) > 200 else chunk["content"],
+                "relevance_score": round(chunk["similarity_score"], 3)
+            }
+            citations.append(citation)
+
+        # Sort by relevance score descending
+        citations.sort(key=lambda x: x["relevance_score"], reverse=True)
+
+        return citations

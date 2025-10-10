@@ -29,6 +29,13 @@ class Config:
     # CORS - Frontend URL for security
     FRONTEND_URL: str = os.getenv('FRONTEND_URL', 'http://localhost:3000')
 
+    # LLM Settings
+    LLM_MODEL: str = os.getenv('LLM_MODEL', 'gpt-5')
+    LLM_TEMPERATURE: float = float(os.getenv('LLM_TEMPERATURE', '0.7'))
+    LLM_MAX_TOKENS: int = int(os.getenv('LLM_MAX_TOKENS', '2000'))
+    LLM_TIMEOUT: int = int(os.getenv('LLM_TIMEOUT', '30'))
+    LLM_MAX_RETRIES: int = int(os.getenv('LLM_MAX_RETRIES', '3'))
+
     @classmethod
     def validate(cls) -> None:
         """
