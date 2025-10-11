@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { locales } from '@/i18n/config';
 import { Hero } from '@/components/marketing/Hero';
+import { Features } from '@/components/marketing/Features';
+import { SocialProof } from '@/components/marketing/SocialProof';
 import { MarketingNavbar } from '@/components/layout/MarketingNavbar';
 import { Footer } from '@/components/layout/Footer';
 
@@ -36,6 +38,8 @@ export default function Home() {
       <MarketingNavbar />
       <main className="flex-1">
         <Hero />
+        <Features />
+        <SocialProof />
       </main>
       <Footer />
     </div>

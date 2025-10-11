@@ -219,6 +219,37 @@
     "footer": {
       "copyright": "© {year} Asistente Ejecutivo IA. Todos los derechos reservados."
     },
+    "features": {
+      "title": "Características Poderosas para tu Negocio",
+      "subtitle": "Todo lo que necesitas para transformar los datos de tu empresa en información accionable",
+      "items": {
+        "documentIntelligence": {
+          "title": "Inteligencia Documental",
+          "description": "Sube y analiza tus documentos empresariales con IA avanzada. Extrae información clave de PDFs, documentos Word, hojas de cálculo y presentaciones."
+        },
+        "strategicRecommendations": {
+          "title": "Recomendaciones Estratégicas",
+          "description": "Recibe recomendaciones empresariales estructuradas y accionables basadas en tus datos. Obtén información que impulsa el crecimiento y la eficiencia operativa."
+        },
+        "verifiableCitations": {
+          "title": "Citas Verificables",
+          "description": "Todas las respuestas de IA están fundamentadas en tus documentos empresariales reales con citas de fuentes. Confía en la información con referencias transparentes."
+        },
+        "multiLanguage": {
+          "title": "Soporte Multiidioma",
+          "description": "Soporte completo para idiomas español e inglés. Comunícate naturalmente y recibe información en tu idioma preferido."
+        }
+      }
+    },
+    "socialProof": {
+      "title": "Confiado por Empresas a Nivel Mundial",
+      "message": "Únete a cientos de PYMEs que ya están transformando su inteligencia de negocio con Asistente Ejecutivo IA",
+      "stats": {
+        "companies": "Empresas",
+        "documents": "Documentos Analizados",
+        "satisfaction": "Tasa de Satisfacción"
+      }
+    },
     "metadata": {
       "title": "Asistente Ejecutivo IA para PYMEs - Inteligencia de Negocio Estratégica",
       "description": "Asistente Ejecutivo IA para PYMEs - Recomendaciones estratégicas fundamentadas en tus documentos de negocio. Transforma los datos de tu empresa en información accionable."

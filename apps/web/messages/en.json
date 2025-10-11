@@ -219,6 +219,37 @@
     "footer": {
       "copyright": "© {year} AI Executive Assistant. All rights reserved."
     },
+    "features": {
+      "title": "Powerful Features for Your Business",
+      "subtitle": "Everything you need to transform your business data into actionable insights",
+      "items": {
+        "documentIntelligence": {
+          "title": "Document Intelligence",
+          "description": "Upload and analyze your business documents with advanced AI. Extract key insights from PDFs, Word documents, spreadsheets, and presentations."
+        },
+        "strategicRecommendations": {
+          "title": "Strategic Recommendations",
+          "description": "Receive structured, actionable business recommendations based on your data. Get insights that drive growth and operational efficiency."
+        },
+        "verifiableCitations": {
+          "title": "Verifiable Citations",
+          "description": "All AI responses are grounded in your actual business documents with source citations. Trust the insights with transparent referencing."
+        },
+        "multiLanguage": {
+          "title": "Multi-language Support",
+          "description": "Full support for both English and Spanish languages. Communicate naturally and receive insights in your preferred language."
+        }
+      }
+    },
+    "socialProof": {
+      "title": "Trusted by Businesses Worldwide",
+      "message": "Join hundreds of SMEs that are already transforming their business intelligence with AI Executive Assistant",
+      "stats": {
+        "companies": "Companies",
+        "documents": "Documents Analyzed",
+        "satisfaction": "Satisfaction Rate"
+      }
+    },
     "metadata": {
       "title": "AI Executive Assistant for SMEs - Strategic Business Intelligence",
       "description": "AI Executive Assistant for SMEs - Strategic recommendations grounded in your business documents. Transform your business data into actionable insights."
