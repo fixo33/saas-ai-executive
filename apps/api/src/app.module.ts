@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ValidationPipe } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { HealthController } from './health/health.controller';
@@ -9,6 +10,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { DocumentsModule } from './modules/documents/documents.module';
 import { ChatModule } from './modules/chat/chat.module';
+import { ContactModule } from './modules/contact/contact.module';
 import { envValidationSchema } from './config/env.validation';
 
 @Module({
@@ -38,6 +40,7 @@ import { envValidationSchema } from './config/env.validation';
     UsersModule,
     DocumentsModule,
     ChatModule,
+    ContactModule,
   ],
   controllers: [AppController, HealthController],
   providers: [
@@ -45,6 +48,15 @@ import { envValidationSchema } from './config/env.validation';
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
+    },
+    {
+      provide: 'APP_PIPE',
+      useClass: ValidationPipe,
+      useValue: {
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+      },
     },
   ],
 })

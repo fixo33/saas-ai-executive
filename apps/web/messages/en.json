@@ -263,5 +263,39 @@
       "title": "AI Executive Assistant for SMEs - Strategic Business Intelligence",
       "description": "AI Executive Assistant for SMEs - Strategic recommendations grounded in your business documents. Transform your business data into actionable insights."
     }
+  },
+  "contact": {
+    "title": "Contact Us",
+    "description": "Have questions or need help? Fill out the form and we'll respond within 24 hours.",
+    "form": {
+      "name": "Name",
+      "namePlaceholder": "Your full name",
+      "email": "Email Address",
+      "emailPlaceholder": "you@example.com",
+      "subject": "Subject",
+      "subjectPlaceholder": "Select a subject",
+      "message": "Message",
+      "messagePlaceholder": "Describe your question or request in detail...",
+      "submit": "Send Message",
+      "submitting": "Sending...",
+      "subjects": {
+        "upgrade": "Upgrade to Premium",
+        "support": "Technical Support",
+        "inquiry": "General Inquiry",
+        "extension": "Trial Extension Request"
+      },
+      "success": {
+        "title": "Message Sent!",
+        "description": "We'll respond within 24 hours."
+      },
+      "error": {
+        "title": "Send Failed",
+        "description": "Failed to send message. Please email us directly at: support@asistente-ejecutivo.com"
+      },
+      "rateLimit": {
+        "title": "Limit Reached",
+        "description": "You've reached the maximum number of submissions. Please try again in {minutes} minutes."
+      }
+    }
   }
 }

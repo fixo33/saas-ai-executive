@@ -14,6 +14,12 @@ export function MarketingNavbar() {
           {t('brand')}
         </Link>
         <div className="flex items-center gap-4">
+          <Link
+            href="/contact"
+            className="text-sm font-medium text-gray-700 hover:text-primary transition-colors"
+          >
+            Contact
+          </Link>
           <LanguageSelector />
         </div>
       </div>

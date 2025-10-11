@@ -263,5 +263,39 @@
       "title": "Asistente Ejecutivo IA para PYMEs - Inteligencia de Negocio Estratégica",
       "description": "Asistente Ejecutivo IA para PYMEs - Recomendaciones estratégicas fundamentadas en tus documentos de negocio. Transforma los datos de tu empresa en información accionable."
     }
+  },
+  "contact": {
+    "title": "Contáctanos",
+    "description": "¿Tienes preguntas o necesitas ayuda? Completa el formulario y te responderemos en 24 horas.",
+    "form": {
+      "name": "Nombre",
+      "namePlaceholder": "Tu nombre completo",
+      "email": "Correo Electrónico",
+      "emailPlaceholder": "tu@ejemplo.com",
+      "subject": "Asunto",
+      "subjectPlaceholder": "Selecciona un asunto",
+      "message": "Mensaje",
+      "messagePlaceholder": "Describe tu pregunta o solicitud en detalle...",
+      "submit": "Enviar Mensaje",
+      "submitting": "Enviando...",
+      "subjects": {
+        "upgrade": "Actualizar a Premium",
+        "support": "Soporte Técnico",
+        "inquiry": "Consulta General",
+        "extension": "Solicitud de Extensión de Prueba"
+      },
+      "success": {
+        "title": "¡Mensaje Enviado!",
+        "description": "Te responderemos dentro de 24 horas."
+      },
+      "error": {
+        "title": "Error al Enviar",
+        "description": "No pudimos enviar tu mensaje. Por favor, escríbenos directamente a: support@asistente-ejecutivo.com"
+      },
+      "rateLimit": {
+        "title": "Límite Alcanzado",
+        "description": "Has alcanzado el límite de envíos. Intenta de nuevo en {minutes} minutos."
+      }
+    }
   }
 }
