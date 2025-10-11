@@ -325,7 +325,7 @@ export class DocumentsService {
         await tx.tenantUsage.update({
           where: { tenantId },
           data: {
-            documentsUploaded: {
+            documentsCount: {
               decrement: 1,
             },
           },

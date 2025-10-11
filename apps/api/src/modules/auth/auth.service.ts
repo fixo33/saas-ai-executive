@@ -105,9 +105,10 @@ export class AuthService {
         await prisma.tenantUsage.create({
           data: {
             tenantId: tenant.id,
-            documentsUploaded: 0,
+            documentsCount: 0,
             messagesThisMonth: 0,
-            lastMonthlyReset: new Date(),
+            messagesTotal: 0,
+            usageResetDate: new Date(),
           },
         });
 

@@ -3,6 +3,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { SubscriptionService, SubscriptionStatus } from '../subscription/subscription.service';
 import { AdminActionResponseDto, UserResponseDto } from './dto/admin-action-response.dto';
 import { AdminAuthInfo } from '../../common/guards/admin-auth.guard';
+import { getNextMonthFirstDay } from '../../common/utils/date.utils';
 
 @Injectable()
 export class AdminService {
@@ -14,7 +15,7 @@ export class AdminService {
   ) {}
 
   /**
-   * Activate user subscription (unlimited access)
+   * Activate user subscription (premium access)
    */
   async activateUserSubscription(
     userId: string,
@@ -32,27 +33,74 @@ export class AdminService {
       });
     }
 
-    // Update subscription to active with no expiration
-    await this.subscriptionService.updateUserSubscription(
-      userId,
-      user.tenantId,
-      'active',
-      null, // No expiration for active subscriptions
-    );
+    try {
+      // Update subscription and tenant limits/usage in a transaction
+      await this.prisma.$transaction(async (prisma) => {
+        // Update user subscription to active with no expiration
+        await this.subscriptionService.updateUserSubscription(
+          userId,
+          user.tenantId,
+          'active',
+          null, // No expiration for active subscriptions
+        );
 
-    // Log the admin action
-    this.logAdminAction('ACTIVATE_SUBSCRIPTION', userId, adminAuth, {
-      previousStatus: user.subscriptionStatus,
-      newStatus: 'active',
-    });
+        // Update or create TenantLimits with premium values
+        await prisma.tenantLimits.upsert({
+          where: { tenantId: user.tenantId },
+          update: {
+            planType: 'premium',
+            maxDocuments: 100,
+            maxMessagesPerMonth: 1000,
+            trialDurationDays: 0,
+          },
+          create: {
+            tenantId: user.tenantId,
+            planType: 'premium',
+            maxDocuments: 100,
+            maxMessagesPerMonth: 1000,
+            trialDurationDays: 0,
+          },
+        });
 
-    // Get updated user data
-    const updatedUser = await this.findUserById(userId);
+        // Update TenantUsage with reset date for monthly counter
+        await prisma.tenantUsage.upsert({
+          where: { tenantId: user.tenantId },
+          update: {
+            usageResetDate: getNextMonthFirstDay(),
+          },
+          create: {
+            tenantId: user.tenantId,
+            documentsCount: 0,
+            messagesThisMonth: 0,
+            messagesTotal: 0,
+            usageResetDate: getNextMonthFirstDay(),
+          },
+        });
+      });
 
-    return {
-      user: this.mapUserToResponseDto(updatedUser!),
-      message: 'User subscription activated successfully',
-    };
+      // Log the admin action
+      this.logAdminAction('ACTIVATE_SUBSCRIPTION', userId, adminAuth, {
+        previousStatus: user.subscriptionStatus,
+        newStatus: 'active',
+        tenantId: user.tenantId,
+        newLimits: {
+          planType: 'premium',
+          maxDocuments: 100,
+          maxMessagesPerMonth: 1000,
+        },
+      });
+
+      // Get updated user data
+      const updatedUser = await this.findUserById(userId);
+
+      return {
+        user: this.mapUserToResponseDto(updatedUser!),
+        message: 'User subscription activated successfully with premium limits',
+      };
+    } catch (error) {
+      this.logger.error(`Failed to activate user subscription: ${error.message}`, error);
+      throw new Error('Failed to activate user subscription');
+    }
   }
 
   /**

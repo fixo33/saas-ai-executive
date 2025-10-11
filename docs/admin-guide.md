@@ -1,107 +1,107 @@
-# Admin Subscription Management Guide
+# Guía de Administración de Suscripciones
 
-**Last Updated:** 2025-10-11
+**Última Actualización:** 2025-10-11
 
-## Table of Contents
+## Tabla de Contenidos
 
-1. [Introduction](#introduction)
-2. [Prerequisites](#prerequisites)
-3. [Setting Up Admin API Key](#setting-up-admin-api-key)
-4. [API Endpoint Reference](#api-endpoint-reference)
-   - [Activate User Subscription](#activate-user-subscription)
-   - [Deactivate User Subscription](#deactivate-user-subscription)
-   - [Set User Trial Period](#set-user-trial-period)
-5. [Workflows](#workflows)
-   - [Pilot User Onboarding](#pilot-user-onboarding)
-   - [Extend Expired Trial](#extend-expired-trial)
-   - [Deactivate User](#deactivate-user)
-6. [Troubleshooting](#troubleshooting)
-7. [Security Considerations](#security-considerations)
-8. [Complete Examples](#complete-examples)
+1. [Introducción](#introducción)
+2. [Prerrequisitos](#prerrequisitos)
+3. [Configuración de la Clave API de Administrador](#configuración-de-la-clave-api-de-administrador)
+4. [Referencia de Endpoints API](#referencia-de-endpoints-api)
+   - [Activar Suscripción de Usuario](#activar-suscripción-de-usuario)
+   - [Desactivar Suscripción de Usuario](#desactivar-suscripción-de-usuario)
+   - [Establecer Período de Prueba de Usuario](#establecer-período-de-prueba-de-usuario)
+5. [Flujos de Trabajo](#flujos-de-trabajo)
+   - [Incorporación de Usuario Piloto](#incorporación-de-usuario-piloto)
+   - [Extender Prueba Expirada](#extender-prueba-expirada)
+   - [Desactivar Usuario](#desactivar-usuario)
+6. [Solución de Problemas](#solución-de-problemas)
+7. [Consideraciones de Seguridad](#consideraciones-de-seguridad)
+8. [Ejemplos Completos](#ejemplos-completos)
 
-## Introduction
+## Introducción
 
-This guide explains how to manually manage user subscriptions during the MVP phase of the SaaS AI Executive Assistant. These tools are essential for:
+Esta guía explica cómo gestionar manualmente las suscripciones de usuarios durante la fase MVP del Asistente Ejecutivo IA SaaS. Estas herramientas son esenciales para:
 
-- Onboarding pilot users and early customers
-- Managing subscription status before payment gateway integration
-- Providing trial extensions and customer support
-- Administrative control over user access
+- Incorporar usuarios piloto y clientes tempranos
+- Gestionar el estado de las suscripciones antes de la integración de pasarelas de pago
+- Proporcionar extensiones de prueba y soporte al cliente
+- Control administrativo sobre el acceso de usuarios
 
-The admin endpoints provide three core operations:
-- **Activate**: Grant unlimited premium access
-- **Deactivate**: Block access to chat features
-- **Set Trial**: Grant or extend 7-day trial periods
+Los endpoints de administrador proporcionan tres operaciones principales:
+- **Activar**: Conceder acceso premium ilimitado
+- **Desactivar**: Bloquear el acceso a funciones de chat
+- **Establecer Prueba**: Conceder o extender períodos de prueba de 7 días
 
-## Prerequisites
+## Prerrequisitos
 
-Before using the admin subscription management tools, ensure you have:
+Antes de usar las herramientas de administración de suscripciones, asegúrate de tener:
 
-- Node.js 18+ and npm installed
-- PostgreSQL database running with pgvector extension
-- NestJS API server running: `cd apps/api && npm run start:dev`
-- ADMIN_API_KEY configured in `apps/api/.env` (see setup below)
-- Basic familiarity with curl commands and JSON responses
+- Node.js 18+ y npm instalados
+- Base de datos PostgreSQL en ejecución con extensión pgvector
+- Servidor API NestJS en ejecución: `cd apps/api && npm run start:dev`
+- ADMIN_API_KEY configurado en `apps/api/.env` (ver configuración abajo)
+- Familiaridad básica con comandos curl y respuestas JSON
 
-## Setting Up Admin API Key
+## Configuración de la Clave API de Administrador
 
-The admin API key authenticates your requests to subscription management endpoints.
+La clave API de administrador autentica tus solicitudes a los endpoints de gestión de suscripciones.
 
-### Generate a Secure API Key
+### Generar una Clave API Segura
 
-Use this command to generate a cryptographically secure 64-character key:
+Usa este comando para generar una clave segura de 64 caracteres criptográfica:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Example output:
+Salida de ejemplo:
 ```
 8ca8245e483b3b035e2376a46ed3cf7e70ee190a3059057959f9490293c7128a
 ```
 
-### Configure the API Key
+### Configurar la Clave API
 
-1. Add the generated key to your `apps/api/.env` file:
+1. Agrega la clave generada a tu archivo `apps/api/.env`:
    ```bash
    ADMIN_API_KEY=8ca8245e483b3b035e2376a46ed3cf7e70ee190a3059057959f9490293c7128a
    ```
 
-2. Restart the NestJS API server to load the new environment variable:
+2. Reinicia el servidor API NestJS para cargar la nueva variable de entorno:
    ```bash
    cd apps/api
    npm run start:dev
    ```
 
-### 🔒 Security Warning
+### 🔒 Advertencia de Seguridad
 
-- **NEVER** commit `.env` files to Git (they are already git-ignored)
-- Store API keys securely in a password manager or secrets vault
-- **DO NOT** share API keys via email, chat, or insecure channels
-- Rotate API keys periodically (recommended: every 30-60 days)
-- In production, use HTTPS and secure environment variable management
+- **NUNCA** comprometas archivos `.env` en Git (ya están ignorados por git)
+- Almacena las claves API de forma segura en un gestor de contraseñas o bóveda de secretos
+- **NO** compartas claves API por email, chat, o canales inseguros
+- Rota las claves API periódicamente (recomendado: cada 30-60 días)
+- En producción, usa HTTPS y gestión segura de variables de entorno
 
-## API Endpoint Reference
+## Referencia de Endpoints API
 
-All admin endpoints require authentication via the `X-Admin-API-Key` header:
+Todos los endpoints de administrador requieren autenticación vía el header `X-Admin-API-Key`:
 
 ```bash
 -H "X-Admin-API-Key: {ADMIN_API_KEY}"
 ```
 
-### Activate User Subscription
+### Activar Suscripción de Usuario
 
 **Endpoint:** `POST /admin/users/{userId}/activate`
 
-**Purpose:** Grant unlimited premium access to paying users
+**Propósito:** Conceder acceso premium ilimitado a usuarios de pago
 
-**Request:**
+**Solicitud:**
 ```bash
 curl -X POST http://localhost:3001/admin/users/{USER_ID}/activate \
   -H "X-Admin-API-Key: {ADMIN_API_KEY}"
 ```
 
-**Response (200 OK):**
+**Respuesta (200 OK):**
 ```json
 {
   "user": {
@@ -119,24 +119,24 @@ curl -X POST http://localhost:3001/admin/users/{USER_ID}/activate \
 }
 ```
 
-**Effect:**
-- Sets `subscription_status` to `"active"`
-- Sets `subscription_expires_at` to `null` (unlimited access)
-- User can access all chat features without restrictions
+**Efecto:**
+- Establece `subscription_status` en `"active"`
+- Establece `subscription_expires_at` en `null` (acceso ilimitado)
+- El usuario puede acceder a todas las funciones de chat sin restricciones
 
-### Deactivate User Subscription
+### Desactivar Suscripción de Usuario
 
 **Endpoint:** `POST /admin/users/{userId}/deactivate`
 
-**Purpose:** Block access for users (expired trials, payment issues, etc.)
+**Propósito:** Bloquear el acceso para usuarios (pruebas expiradas, problemas de pago, etc.)
 
-**Request:**
+**Solicitud:**
 ```bash
 curl -X POST http://localhost:3001/admin/users/{USER_ID}/deactivate \
   -H "X-Admin-API-Key: {ADMIN_API_KEY}"
 ```
 
-**Response (200 OK):**
+**Respuesta (200 OK):**
 ```json
 {
   "user": {
@@ -151,24 +151,24 @@ curl -X POST http://localhost:3001/admin/users/{USER_ID}/deactivate \
 }
 ```
 
-**Effect:**
-- Sets `subscription_status` to `"inactive"`
-- User is immediately blocked from chat access (403 Forbidden)
-- SubscriptionGuard enforces this restriction automatically
+**Efecto:**
+- Establece `subscription_status` en `"inactive"`
+- El usuario es bloqueado inmediatamente del acceso al chat (403 Forbidden)
+- SubscriptionGuard impone esta restricción automáticamente
 
-### Set User Trial Period
+### Establecer Período de Prueba de Usuario
 
 **Endpoint:** `POST /admin/users/{userId}/set-trial`
 
-**Purpose:** Grant or extend a 7-day trial period
+**Propósito:** Conceder o extender un período de prueba de 7 días
 
-**Request:**
+**Solicitud:**
 ```bash
 curl -X POST http://localhost:3001/admin/users/{USER_ID}/set-trial \
   -H "X-Admin-API-Key: {ADMIN_API_KEY}"
 ```
 
-**Response (200 OK):**
+**Respuesta (200 OK):**
 ```json
 {
   "user": {
@@ -183,18 +183,18 @@ curl -X POST http://localhost:3001/admin/users/{USER_ID}/set-trial \
 }
 ```
 
-**Effect:**
-- Sets `subscription_status` to `"trial"`
-- Sets `subscription_expires_at` to NOW + 7 days
-- Can be used to extend expired trials or grant new trials
+**Efecto:**
+- Establece `subscription_status` en `"trial"`
+- Establece `subscription_expires_at` en AHORA + 7 días
+- Puede usarse para extender pruebas expiradas o conceder nuevas pruebas
 
-## Workflows
+## Flujos de Trabajo
 
-### Pilot User Onboarding
+### Incorporación de Usuario Piloto
 
-Standard workflow for onboarding paying customers during MVP phase:
+Flujo de trabajo estándar para incorporar clientes de pago durante la fase MVP:
 
-1. **User Registration**
+1. **Registro de Usuario**
    ```bash
    curl -X POST http://localhost:3001/auth/register \
      -H "Content-Type: application/json" \
@@ -207,93 +207,93 @@ Standard workflow for onboarding paying customers during MVP phase:
      }'
    ```
 
-2. **User Gets Automatic Trial**
-   - New users automatically receive 7-day trial
+2. **Usuario Obtiene Prueba Automática**
+   - Los nuevos usuarios reciben automáticamente prueba de 7 días
    - `subscription_status: "trial"`
-   - `subscription_expires_at: NOW + 7 days`
+   - `subscription_expires_at: AHORA + 7 días`
 
-3. **Admin Verifies Payment**
-   - Payment processed externally (email, bank transfer, etc.)
-   - Admin receives payment confirmation
+3. **Administrador Verifica Pago**
+   - Pago procesado externamente (email, transferencia bancaria, etc.)
+   - El administrador recibe confirmación de pago
 
-4. **Admin Activates User**
+4. **Administrador Activa Usuario**
    ```bash
    curl -X POST http://localhost:3001/admin/users/{USER_ID}/activate \
      -H "X-Admin-API-Key: {ADMIN_API_KEY}"
    ```
 
-5. **User Has Premium Access**
-   - User can access all chat features
-   - No subscription expiration date
+5. **Usuario Tiene Acceso Premium**
+   - El usuario puede acceder a todas las funciones de chat
+   - Sin fecha de expiración de suscripción
 
-### Extend Expired Trial
+### Extender Prueba Expirada
 
-Workflow for users whose trial has expired:
+Flujo de trabajo para usuarios cuya prueba ha expirado:
 
-1. **User Reports Issue**
-   - User can't access chat (403 Forbidden)
-   - Trial period has expired
+1. **Usuario Reporta Problema**
+   - El usuario no puede acceder al chat (403 Forbidden)
+   - El período de prueba ha expirado
 
-2. **Admin Checks Status**
+2. **Administrador Verifica Estado**
    ```sql
    SELECT id, email, subscription_status, subscription_expires_at
    FROM users
    WHERE email = 'user@example.com';
    ```
 
-3. **Admin Approves Extension**
-   - Review user's request and usage
-   - Decide to grant extension
+3. **Administrador Aprueba Extensión**
+   - Revisa la solicitud y uso del usuario
+   - Decide conceder extensión
 
-4. **Admin Extends Trial**
+4. **Administrador Extiende Prueba**
    ```bash
    curl -X POST http://localhost:3001/admin/users/{USER_ID}/set-trial \
      -H "X-Admin-API-Key: {ADMIN_API_KEY}"
    ```
 
-5. **User Regains Access**
-   - New 7-day trial period starts immediately
-   - User can access chat again
+5. **Usuario Recupera Acceso**
+   - Nuevo período de prueba de 7 días comienza inmediatamente
+   - El usuario puede acceder al chat nuevamente
 
-### Deactivate User
+### Desactivar Usuario
 
-Workflow for removing user access:
+Flujo de trabajo para eliminar el acceso de usuario:
 
-1. **Deactivation Reason**
-   - Payment failed/refunded
-   - Terms of service violation
-   - User request
+1. **Motivo de Desactivación**
+   - Pago fallido/reembolsado
+   - Violación de términos de servicio
+   - Solicitud del usuario
 
-2. **Admin Deactivates**
+2. **Administrador Desactiva**
    ```bash
    curl -X POST http://localhost:3001/admin/users/{USER_ID}/deactivate \
      -H "X-Admin-API-Key: {ADMIN_API_KEY}"
    ```
 
-3. **User Loses Access**
-   - Immediately blocked from chat
-   - Receives 403 Forbidden on all chat requests
+3. **Usuario Pierde Acceso**
+   - Bloqueado inmediatamente del chat
+   - Recibe 403 Forbidden en todas las solicitudes de chat
 
-## Troubleshooting
+## Solución de Problemas
 
-### How to Find User ID
+### Cómo Encontrar el ID de Usuario
 
-**Option 1: Database Query**
+**Opción 1: Consulta a Base de Datos**
 ```sql
 SELECT id, email, name, subscription_status, subscription_expires_at
 FROM users
 WHERE email = 'user@example.com';
 ```
 
-**Option 2: User Profile Endpoint** (requires user JWT)
+**Opción 2: Endpoint de Perfil de Usuario** (requiere JWT de usuario)
 ```bash
 curl -X GET http://localhost:3001/api/user/profile \
   -H "Authorization: Bearer {USER_JWT_TOKEN}"
 ```
 
-### How to Check Subscription Status
+### Cómo Verificar el Estado de Suscripción
 
-**Database Query:**
+**Consulta a Base de Datos:**
 ```sql
 SELECT
   id,
@@ -301,19 +301,19 @@ SELECT
   subscription_status,
   subscription_expires_at,
   CASE
-    WHEN subscription_status = 'active' THEN 'Full Access'
-    WHEN subscription_status = 'trial' AND subscription_expires_at > NOW() THEN 'Trial Active'
-    WHEN subscription_status = 'trial' AND subscription_expires_at <= NOW() THEN 'Trial Expired'
-    WHEN subscription_status = 'inactive' THEN 'No Access'
-    ELSE 'Unknown'
+    WHEN subscription_status = 'active' THEN 'Acceso Completo'
+    WHEN subscription_status = 'trial' AND subscription_expires_at > NOW() THEN 'Prueba Activa'
+    WHEN subscription_status = 'trial' AND subscription_expires_at <= NOW() THEN 'Prueba Expirada'
+    WHEN subscription_status = 'inactive' THEN 'Sin Acceso'
+    ELSE 'Desconocido'
   END as access_level
 FROM users
 WHERE email = 'user@example.com';
 ```
 
-### Common Errors
+### Errores Comunes
 
-**403 Forbidden - Invalid/Missing API Key**
+**403 Forbidden - Clave API Inválida/Faltante**
 ```json
 {
   "error": {
@@ -323,12 +323,12 @@ WHERE email = 'user@example.com';
   }
 }
 ```
-**Solution:**
-- Verify API key in `apps/api/.env`
-- Restart API server after changing environment variables
-- Ensure `X-Admin-API-Key` header is included in requests
+**Solución:**
+- Verifica la clave API en `apps/api/.env`
+- Reinicia el servidor API después de cambiar variables de entorno
+- Asegúrate de que el header `X-Admin-API-Key` esté incluido en las solicitudes
 
-**404 Not Found - User Does Not Exist**
+**404 Not Found - Usuario No Existe**
 ```json
 {
   "error": {
@@ -338,12 +338,12 @@ WHERE email = 'user@example.com';
   }
 }
 ```
-**Solution:**
-- Verify user ID format (should be UUID)
-- Check database for correct user ID using email lookup
-- Ensure user hasn't been deleted
+**Solución:**
+- Verifica el formato del ID de usuario (debe ser UUID)
+- Revisa la base de datos para el ID de usuario correcto usando búsqueda por email
+- Asegúrate de que el usuario no haya sido eliminado
 
-**500 Internal Server Error - Database Issues**
+**500 Internal Server Error - Problemas de Base de Datos**
 ```json
 {
   "error": {
@@ -354,56 +354,56 @@ WHERE email = 'user@example.com';
   }
 }
 ```
-**Solution:**
-- Check PostgreSQL server is running
-- Verify database connection in `apps/api/.env`
-- Check API server logs for detailed error information
+**Solución:**
+- Verifica que el servidor PostgreSQL esté en ejecución
+- Verifica la conexión a la base de datos en `apps/api/.env`
+- Revisa los logs del servidor API para información detallada del error
 
-### Verify API Key is Working
+### Verificar que la Clave API Funciona
 
-Test with an invalid API key to confirm authentication is working:
+Prueba con una clave API inválida para confirmar que la autenticación está funcionando:
 ```bash
 curl -X POST http://localhost:3001/admin/users/{USER_ID}/activate \
   -H "X-Admin-API-Key: invalid-key"
 ```
 
-Expected response: 403 Forbidden
+Respuesta esperada: 403 Forbidden
 
-If you get 403, the authentication system is working correctly.
+Si obtienes 403, el sistema de autenticación está funcionando correctamente.
 
-## Security Considerations
+## Consideraciones de Seguridad
 
-### Protect Admin API Key
+### Proteger la Clave API de Administrador
 
-- **Storage:** Use password manager or secrets vault (1Password, Bitwarden, AWS Secrets Manager)
-- **Sharing:** Never share via email, Slack, or other insecure channels
-- **Access:** Limit to authorized administrators only
-- **Rotation:** Change every 30-60 days or if compromise suspected
+- **Almacenamiento:** Usa un gestor de contraseñas o bóveda de secretos (1Password, Bitwarden, AWS Secrets Manager)
+- **Compartir:** Nunca compartas por email, Slack, u otros canales inseguros
+- **Acceso:** Limita solo a administradores autorizados
+- **Rotación:** Cambia cada 30-60 días o si se sospecha de compromiso
 
-### Production Security
+### Seguridad en Producción
 
-- **HTTPS Only:** Always use HTTPS in production (not HTTP)
-- **Environment Variables:** Store API keys in secure environment variable systems
-- **Network Security:** Consider limiting admin endpoint access to internal networks or VPN
-- **Monitoring:** Monitor audit logs for suspicious admin activity
+- **Solo HTTPS:** Usa siempre HTTPS en producción (no HTTP)
+- **Variables de Entorno:** Almacena las claves API en sistemas seguros de variables de entorno
+- **Seguridad de Red:** Considera limitar el acceso a los endpoints de administrador a redes internas o VPN
+- **Monitoreo:** Monitorea los logs de auditoría para actividad administrativa sospechosa
 
-### Audit Logs
+### Logs de Auditoría
 
-All admin actions are automatically logged with:
+Todas las acciones de administrador se registran automáticamente con:
 - Timestamp
-- Admin identifier (API_KEY or admin ID)
-- User ID affected
-- Action type (ACTIVATE_SUBSCRIPTION, DEACTIVATE_SUBSCRIPTION, SET_TRIAL)
+- Identificador del administrador (API_KEY o ID de admin)
+- ID de usuario afectado
+- Tipo de acción (ACTIVATE_SUBSCRIPTION, DEACTIVATE_SUBSCRIPTION, SET_TRIAL)
 
-Check logs in the API server console or log files.
+Revisa los logs en la consola del servidor API o en archivos de log.
 
-## Complete Examples
+## Ejemplos Completos
 
-### Example 1: Activate Paying Customer
+### Ejemplo 1: Activar Cliente de Pago
 
-**Scenario:** New customer Jane Smith wants premium access after trying the trial.
+**Escenario:** La nueva cliente Jane Smith quiere acceso premium después de probar la versión de prueba.
 
-**Step 1: User Registration**
+**Paso 1: Registro de Usuario**
 ```bash
 curl -X POST http://localhost:3001/auth/register \
   -H "Content-Type: application/json" \
@@ -416,7 +416,7 @@ curl -X POST http://localhost:3001/auth/register \
   }'
 ```
 
-**Response:**
+**Respuesta:**
 ```json
 {
   "user": {
@@ -428,41 +428,41 @@ curl -X POST http://localhost:3001/auth/register \
 }
 ```
 
-**Step 2: Admin Activates User**
+**Paso 2: Administrador Activa Usuario**
 ```bash
 curl -X POST http://localhost:3001/admin/users/550e8400-e29b-41d4-a716-446655440000/activate \
   -H "X-Admin-API-Key: 8ca8245e483b3b035e2376a46ed3cf7e70ee190a3059057959f9490293c7128a"
 ```
 
-**Step 3: Verification**
-- User logs in and has unlimited chat access
-- No subscription expiration date
-- Admin action logged in system
+**Paso 3: Verificación**
+- El usuario inicia sesión y tiene acceso ilimitado al chat
+- Sin fecha de expiración de suscripción
+- Acción de administrador registrada en el sistema
 
-### Example 2: Extend Expired Trial
+### Ejemplo 2: Extender Prueba Expirada
 
-**Scenario:** User John Doe's trial expired and he requests an extension.
+**Escenario:** La prueba del usuario John Doe expiró y solicita una extensión.
 
-**Step 1: Check User Status**
+**Paso 1: Verificar Estado de Usuario**
 ```sql
 SELECT id, email, subscription_status, subscription_expires_at
 FROM users
 WHERE email = 'john@example.com';
 ```
 
-**Result:**
+**Resultado:**
 ```
 id | email | subscription_status | subscription_expires_at
 550e8400-e29b-41d4-a716-446655440001 | john@example.com | inactive | 2025-10-10T00:00:00Z
 ```
 
-**Step 2: Admin Extends Trial**
+**Paso 2: Administrador Extiende Prueba**
 ```bash
 curl -X POST http://localhost:3001/admin/users/550e8400-e29b-41d4-a716-446655440001/set-trial \
   -H "X-Admin-API-Key: 8ca8245e483b3b035e2376a46ed3cf7e70ee190a3059057959f9490293c7128a"
 ```
 
-**Response:**
+**Respuesta:**
 ```json
 {
   "user": {
@@ -475,39 +475,39 @@ curl -X POST http://localhost:3001/admin/users/550e8400-e29b-41d4-a716-446655440
 }
 ```
 
-**Step 3: User Regains Access**
-- John can now access chat again
-- New trial expires in 7 days
+**Paso 3: Usuario Recupera Acceso**
+- John ahora puede acceder al chat nuevamente
+- La nueva prueba expira en 7 días
 
-### Example 3: Deactivate Non-Paying User
+### Ejemplo 3: Desactivar Usuario No Pagador
 
-**Scenario:** User Sarah Johnson stops payment and needs to be deactivated.
+**Escenario:** La usuaria Sarah Johnson deja de pagar y necesita ser desactivada.
 
-**Step 1: Find User ID**
+**Paso 1: Encontrar ID de Usuario**
 ```sql
 SELECT id, email FROM users WHERE email = 'sarah@company.com';
 ```
 
-**Step 2: Admin Deactivates User**
+**Paso 2: Administrador Desactiva Usuario**
 ```bash
 curl -X POST http://localhost:3001/admin/users/550e8400-e29b-41d4-a716-446655440002/deactivate \
   -H "X-Admin-API-Key: 8ca8245e483b3b035e2376a46ed3cf7e70ee190a3059057959f9490293c7128a"
 ```
 
-**Step 3: Verification**
-- Sarah receives 403 Forbidden when trying to access chat
-- Subscription status changed to "inactive"
-- Admin action logged for audit purposes
+**Paso 3: Verificación**
+- Sarah recibe 403 Forbidden cuando intenta acceder al chat
+- El estado de suscripción cambió a "inactive"
+- Acción de administrador registrada para propósitos de auditoría
 
 ---
 
-## Support
+## Soporte
 
-For issues with the admin subscription management tools:
+Para problemas con las herramientas de administración de suscripciones:
 
-1. Check the troubleshooting section above
-2. Review API server logs for detailed error messages
-3. Verify database connection and API key configuration
-4. Contact the development team for technical support
+1. Revisa la sección de solución de problemas arriba
+2. Revisa los logs del servidor API para mensajes de error detallados
+3. Verifica la conexión a la base de datos y la configuración de la clave API
+4. Contacta al equipo de desarrollo para soporte técnico
 
-**Note:** This guide is for MVP phase manual subscription management. Future versions will include automated payment processing and self-service subscription management.
+**Nota:** Esta guía es para la gestión manual de suscripciones en la fase MVP. Las versiones futuras incluirán procesamiento de pagos automatizado y gestión de suscripciones autoservicio.
