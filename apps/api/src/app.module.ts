@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { Module, MiddlewareConsumer, NestModule } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
@@ -13,6 +13,8 @@ import { ChatModule } from './modules/chat/chat.module';
 import { ContactModule } from './modules/contact/contact.module';
 import { SubscriptionModule } from './modules/subscription/subscription.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { PrismaModule } from './prisma/prisma.module';
+import { TrialExpirationMiddleware } from './common/middleware/trial-expiration.middleware';
 import { envValidationSchema } from './config/env.validation';
 
 @Module({
@@ -38,6 +40,7 @@ import { envValidationSchema } from './config/env.validation';
         limit: 10, // Max 10 streaming requests per time window
       },
     ]),
+    PrismaModule,
     AuthModule,
     UsersModule,
     DocumentsModule,
@@ -49,6 +52,7 @@ import { envValidationSchema } from './config/env.validation';
   controllers: [AppController, HealthController],
   providers: [
     AppService,
+    TrialExpirationMiddleware,
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
@@ -64,4 +68,10 @@ import { envValidationSchema } from './config/env.validation';
     },
   ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer) {
+    consumer
+      .apply(TrialExpirationMiddleware)
+      .forRoutes('*'); // Apply to all routes
+  }
+}
