@@ -11,6 +11,8 @@ import { UsersModule } from './modules/users/users.module';
 import { DocumentsModule } from './modules/documents/documents.module';
 import { ChatModule } from './modules/chat/chat.module';
 import { ContactModule } from './modules/contact/contact.module';
+import { SubscriptionModule } from './modules/subscription/subscription.module';
+import { AdminModule } from './modules/admin/admin.module';
 import { envValidationSchema } from './config/env.validation';
 
 @Module({
@@ -41,6 +43,8 @@ import { envValidationSchema } from './config/env.validation';
     DocumentsModule,
     ChatModule,
     ContactModule,
+    SubscriptionModule,
+    AdminModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

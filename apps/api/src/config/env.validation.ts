@@ -45,4 +45,10 @@ export const envValidationSchema = Joi.object({
     .min(1)
     .default(7)
     .description('Trial period duration in days'),
+
+  // Admin Configuration
+  ADMIN_API_KEY: Joi.string()
+    .min(32)
+    .optional()
+    .description('Admin API key for subscription management endpoints - minimum 32 characters'),
 });
