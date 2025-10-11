@@ -38,4 +38,11 @@ export const envValidationSchema = Joi.object({
     .valid('development', 'production', 'test')
     .default('development')
     .description('Node.js environment'),
+
+  // Subscription Configuration
+  TRIAL_DURATION_DAYS: Joi.number()
+    .integer()
+    .min(1)
+    .default(7)
+    .description('Trial period duration in days'),
 });

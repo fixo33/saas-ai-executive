@@ -1,6 +1,3 @@
-// Prisma schema for NestJS backend
-// PostgreSQL database with multi-tenant support
-
 generator client {
   provider        = "prisma-client-js"
   previewFeatures = ["driverAdapters"]
@@ -11,42 +8,34 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// ============================================
-// Core Multi-Tenant Models
-// ============================================
-
 model Tenant {
-  id           String   @id @default(uuid())
-  companyName  String   @map("company_name") @db.VarChar(255)
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  // Relations
-  users        User[]
-  documents    Document[]
+  id           String        @id @default(uuid())
+  companyName  String        @map("company_name") @db.VarChar(255)
+  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
   chatSessions ChatSession[]
+  documents    Document[]
   tenantLimits TenantLimits?
   tenantUsage  TenantUsage?
+  users        User[]
 
   @@map("tenants")
 }
 
 model User {
-  id                    String    @id @default(uuid())
-  tenantId              String    @map("tenant_id")
-  email                 String    @unique @db.VarChar(255)
-  passwordHash          String    @map("password_hash") @db.VarChar(255)
-  name                  String    @db.VarChar(255)
-  subscriptionStatus    String    @default("trial") @map("subscription_status") @db.VarChar(20)
-  subscriptionExpiresAt DateTime? @map("subscription_expires_at") @db.Timestamptz(6)
-  languagePreference    String    @default("es") @map("language_preference") @db.VarChar(2)
-  createdAt             DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt             DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  // Relations
-  tenant   Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  sessions Session[]
-  chatSessions ChatSession[]
+  id                    String        @id @default(uuid())
+  tenantId              String        @map("tenant_id")
+  email                 String        @unique @db.VarChar(255)
+  passwordHash          String        @map("password_hash") @db.VarChar(255)
+  name                  String        @db.VarChar(255)
+  subscriptionStatus    String        @default("trial") @map("subscription_status") @db.VarChar(20)
+  subscriptionExpiresAt DateTime?     @map("subscription_expires_at") @db.Timestamptz(6)
+  languagePreference    String        @default("es") @map("language_preference") @db.VarChar(2)
+  createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  chatSessions          ChatSession[]
+  sessions              Session[]
+  tenant                Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
   @@index([email])
@@ -54,33 +43,29 @@ model User {
 }
 
 model TenantLimits {
-  id                 String   @id @default(uuid())
-  tenantId           String   @unique @map("tenant_id")
-  planType           String   @default("trial") @map("plan_type") @db.VarChar(20)
-  maxDocuments       Int      @default(15) @map("max_documents")
-  maxMessagesPerMonth Int     @default(50) @map("max_messages_per_month")
-  trialDurationDays  Int      @default(7) @map("trial_duration_days")
-  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  // Relations
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  id                  String   @id @default(uuid())
+  tenantId            String   @unique @map("tenant_id")
+  planType            String   @default("trial") @map("plan_type") @db.VarChar(20)
+  maxDocuments        Int      @default(15) @map("max_documents")
+  maxMessagesPerMonth Int      @default(50) @map("max_messages_per_month")
+  trialDurationDays   Int      @default(7) @map("trial_duration_days")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant              Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@map("tenant_limits")
 }
 
 model TenantUsage {
-  id               String    @id @default(uuid())
-  tenantId         String    @unique @map("tenant_id")
-  documentsUploaded Int      @default(0) @map("documents_uploaded")
-  messagesThisMonth Int      @default(0) @map("messages_this_month")
-  lastMessageAt    DateTime? @map("last_message_at") @db.Timestamptz(6)
-  lastMonthlyReset DateTime  @default(now()) @map("last_monthly_reset") @db.Timestamptz(6)
-  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  // Relations
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  id                String    @id @default(uuid())
+  tenantId          String    @unique @map("tenant_id")
+  documentsUploaded Int       @default(0) @map("documents_uploaded")
+  messagesThisMonth Int       @default(0) @map("messages_this_month")
+  lastMessageAt     DateTime? @map("last_message_at") @db.Timestamptz(6)
+  lastMonthlyReset  DateTime  @default(now()) @map("last_monthly_reset") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant            Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@map("tenant_usage")
 }
@@ -91,9 +76,7 @@ model Session {
   tokenHash String   @map("token_hash") @db.VarChar(255)
   expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-
-  // Relations
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expiresAt])
@@ -108,50 +91,40 @@ model Document {
   filePath         String   @map("file_path") @db.VarChar(500)
   fileSizeBytes    Int      @map("file_size_bytes")
   processingStatus String   @default("pending") @map("processing_status") @db.VarChar(20)
-  errorMessage     String?  @map("error_message") @db.Text
+  errorMessage     String?  @map("error_message")
   metadata         Json     @default("{}")
   uploadDate       DateTime @default(now()) @map("upload_date") @db.Timestamptz(6)
   updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  // Relations
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant           Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
   @@map("documents")
 }
 
 model ChatSession {
-  id        String   @id @default(uuid())
-  tenantId  String   @map("tenant_id")
-  userId    String   @map("user_id")
-  title     String   @db.VarChar(255)
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
-
-  // Relations
-  tenant   Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  messages ChatMessage[]
+  id        String        @id @default(uuid())
+  tenantId  String        @map("tenant_id")
+  userId    String        @map("user_id")
+  title     String        @db.VarChar(255)
+  createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  messages  ChatMessage[]
+  tenant    Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, userId])
   @@map("chat_sessions")
 }
 
 model ChatMessage {
-  id        String   @id @default(uuid())
-  sessionId String   @map("session_id")
-  role      String   @db.VarChar(20)
-  content   String   @db.Text
+  id        String      @id @default(uuid())
+  sessionId String      @map("session_id")
+  role      String      @db.VarChar(20)
+  content   String
   citations Json?
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-
-  // Relations
-  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
 
   @@index([sessionId, createdAt])
   @@map("chat_messages")
 }
-
-// Note: DocumentChunk table is managed by Python AI Worker via SQLAlchemy
-// It is not included in this Prisma schema to avoid conflicts with pgvector types
-// which Prisma doesn't natively support.

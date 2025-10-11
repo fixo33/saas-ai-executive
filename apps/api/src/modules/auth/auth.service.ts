@@ -7,6 +7,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../prisma/prisma.service';
+import { SubscriptionService } from '../subscription/subscription.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterResponseDto } from './dto/auth-response.dto';
@@ -22,6 +23,7 @@ export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
+    private subscriptionService: SubscriptionService,
   ) {}
 
   /**
@@ -63,10 +65,8 @@ export class AuthService {
       // Hash password with bcrypt (10 salt rounds)
       const passwordHash = await bcrypt.hash(password, 10);
 
-      // Calculate trial expiration (7 days from now)
-      const subscriptionExpiresAt = new Date(
-        Date.now() + 7 * 24 * 60 * 60 * 1000,
-      );
+      // Set up trial subscription using the subscription service
+      const trialSubscription = this.subscriptionService.setupTrialSubscription();
 
       // Create Tenant, User, TenantLimits, TenantUsage atomically
       const result = await this.prisma.$transaction(async (prisma) => {
@@ -77,7 +77,7 @@ export class AuthService {
           },
         });
 
-        // Step 2: Create User with hashed password
+        // Step 2: Create User with hashed password and trial subscription
         const user = await prisma.user.create({
           data: {
             tenantId: tenant.id,
@@ -85,8 +85,8 @@ export class AuthService {
             passwordHash,
             name,
             languagePreference: language_preference || 'es',
-            subscriptionStatus: 'trial',
-            subscriptionExpiresAt,
+            subscriptionStatus: trialSubscription.subscriptionStatus,
+            subscriptionExpiresAt: trialSubscription.subscriptionExpiresAt,
           },
         });
 
