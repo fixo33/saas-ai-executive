@@ -203,5 +203,25 @@
     "processingFailed": "Failed to process document. Please try again.",
     "fileNotFound": "File not found. Please select a file.",
     "rateLimited": "Too many attempts. Please wait a few minutes before trying again."
+  },
+  "landing": {
+    "hero": {
+      "headline": "AI Executive Assistant for SMEs",
+      "subheadline": "Strategic recommendations grounded in your business documents",
+      "description": "Transform your business data into actionable insights. Our AI-powered assistant analyzes your documents and provides strategic recommendations tailored to your business needs.",
+      "cta": "Start Free Trial",
+      "visualPlaceholder": "AI Executive Assistant",
+      "visualSubtext": "Product demo coming soon"
+    },
+    "navbar": {
+      "brand": "AI Executive Assistant"
+    },
+    "footer": {
+      "copyright": "© {year} AI Executive Assistant. All rights reserved."
+    },
+    "metadata": {
+      "title": "AI Executive Assistant for SMEs - Strategic Business Intelligence",
+      "description": "AI Executive Assistant for SMEs - Strategic recommendations grounded in your business documents. Transform your business data into actionable insights."
+    }
   }
 }

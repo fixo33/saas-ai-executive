@@ -1,0 +1,78 @@
+# Quality Gate Decision
+# Powered by BMAD™ Core
+
+schema: 1
+story: "4.5"
+story_title: "Build Professional Landing Page with Value Proposition"
+gate: CONCERNS
+status_reason: "All acceptance criteria met and code quality is good, but missing test coverage and i18n integration should be addressed in future iterations."
+reviewer: "Quinn (Test Architect)"
+updated: "2025-10-10T00:00:00Z"
+
+waiver: { active: false }
+
+top_issues:
+  - id: "TEST-001"
+    severity: medium
+    finding: "No component tests for new marketing components (Hero, MarketingNavbar, Footer)"
+    suggested_action: "Add snapshot tests and unit tests for marketing components"
+    suggested_owner: "dev"
+  - id: "I18N-001"
+    severity: medium
+    finding: "Landing page content is hardcoded in English, not using next-intl translations"
+    suggested_action: "Extract all text content to translation files and use next-intl hooks"
+    suggested_owner: "dev"
+  - id: "SEO-001"
+    severity: low
+    finding: "Missing JSON-LD structured data for enhanced SEO"
+    suggested_action: "Add SoftwareApplication schema with JSON-LD script tag"
+    suggested_owner: "dev"
+
+risk_summary:
+  totals:
+    critical: 0
+    high: 0
+    medium: 2
+    low: 1
+  recommendations:
+    must_fix: []
+    monitor:
+      - "Add test coverage before expanding marketing pages"
+      - "Implement i18n for landing page in next iteration"
+
+quality_score: 80
+expires: "2025-10-24T00:00:00Z"
+
+evidence:
+  tests_reviewed: 0
+  files_reviewed: 4
+  risks_identified: 3
+  trace:
+    ac_covered: [1, 2, 3, 4, 5, 6, 7, 8]
+    ac_gaps: []
+
+nfr_validation:
+  security:
+    status: PASS
+    notes: "Static content with no user input, authentication, or data handling. No security concerns."
+  performance:
+    status: PASS
+    notes: "Static generation enforced, no client-side JS overhead. Performance is optimal for landing page."
+  reliability:
+    status: PASS
+    notes: "Simple static page with minimal dependencies. High reliability expected."
+  maintainability:
+    status: CONCERNS
+    notes: "Code is clean but lacks test coverage. Future changes will be harder to validate without tests."
+
+recommendations:
+  immediate: []
+  future:
+    - action: "Add component snapshot tests for Hero, MarketingNavbar, Footer"
+      refs: ["apps/web/src/components/marketing/Hero.tsx", "apps/web/src/components/layout/MarketingNavbar.tsx", "apps/web/src/components/layout/Footer.tsx"]
+    - action: "Integrate next-intl translations for all landing page text"
+      refs: ["apps/web/src/app/[locale]/page.tsx", "apps/web/src/components/marketing/Hero.tsx"]
+    - action: "Add JSON-LD structured data (SoftwareApplication schema)"
+      refs: ["apps/web/src/app/[locale]/page.tsx"]
+    - action: "Create og-image.png asset for Open Graph sharing"
+      refs: ["apps/web/public/og-image.png"]

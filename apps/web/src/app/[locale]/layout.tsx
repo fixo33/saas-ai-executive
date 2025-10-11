@@ -1,5 +1,6 @@
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
+import { setRequestLocale } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { locales } from '@/i18n/config';
 import { Toaster } from '@/components/ui/toast';
@@ -24,15 +25,20 @@ export function generateStaticParams() {
 
 export default async function LocaleLayout({
   children,
-  params: { locale },
+  params,
 }: {
   children: React.ReactNode;
-  params: { locale: string };
+  params: Promise<{ locale: string }>;
 }) {
+  const { locale } = await params;
+
   // Validate locale
   if (!locales.includes(locale as typeof locales[number])) {
     notFound();
   }
+
+  // Enable static rendering
+  setRequestLocale(locale);
 
   // Fetch messages for the locale
   const messages = await getMessages();

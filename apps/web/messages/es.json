@@ -203,5 +203,25 @@
     "processingFailed": "Error al procesar el documento. Por favor, intenta de nuevo.",
     "fileNotFound": "Archivo no encontrado. Por favor, selecciona un archivo.",
     "rateLimited": "Demasiados intentos. Por favor, espera unos minutos antes de intentar de nuevo."
+  },
+  "landing": {
+    "hero": {
+      "headline": "Asistente Ejecutivo IA para PYMEs",
+      "subheadline": "Recomendaciones estratégicas fundamentadas en tus documentos de negocio",
+      "description": "Transforma los datos de tu negocio en información accionable. Nuestro asistente impulsado por IA analiza tus documentos y proporciona recomendaciones estratégicas adaptadas a las necesidades de tu empresa.",
+      "cta": "Iniciar Prueba Gratuita",
+      "visualPlaceholder": "Asistente Ejecutivo IA",
+      "visualSubtext": "Demo del producto próximamente"
+    },
+    "navbar": {
+      "brand": "Asistente Ejecutivo IA"
+    },
+    "footer": {
+      "copyright": "© {year} Asistente Ejecutivo IA. Todos los derechos reservados."
+    },
+    "metadata": {
+      "title": "Asistente Ejecutivo IA para PYMEs - Inteligencia de Negocio Estratégica",
+      "description": "Asistente Ejecutivo IA para PYMEs - Recomendaciones estratégicas fundamentadas en tus documentos de negocio. Transforma los datos de tu empresa en información accionable."
+    }
   }
 }
