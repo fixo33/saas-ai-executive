@@ -160,7 +160,7 @@ export function MessageList({ messages, isLoading, className }: MessageListProps
                     Fuentes basadas en tus documentos:
                   </p>
                   <div className="space-y-1">
-                    {message.annotations.map((annotation: any, index: number) => (
+                    {message.annotations.map((annotation: { documentName?: string }, index: number) => (
                       <div key={index} className="text-xs text-muted-foreground">
                         • {annotation.documentName || 'Documento sin nombre'}
                       </div>

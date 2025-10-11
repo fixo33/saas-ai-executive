@@ -25,10 +25,18 @@ export async function generateMetadata({
     title: t('title'),
     description: t('description'),
     keywords: ['AI', 'executive assistant', 'business intelligence', 'SME', 'strategic recommendations', 'document analysis'],
+    alternates: {
+      canonical: `https://asistente-ejecutivo.com/${locale}`,
+      languages: {
+        'es-ES': 'https://asistente-ejecutivo.com/es',
+        'en-US': 'https://asistente-ejecutivo.com/en',
+      },
+    },
     openGraph: {
       title: t('title'),
       description: t('description'),
       type: 'website',
+      locale: locale === 'es' ? 'es_ES' : 'en_US',
     },
   };
 }

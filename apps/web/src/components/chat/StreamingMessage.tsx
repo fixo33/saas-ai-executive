@@ -5,9 +5,15 @@ import ReactMarkdown from 'react-markdown';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
 
+interface Citation {
+  document_name: string;
+  chunk_content: string;
+  relevance_score: number;
+}
+
 interface StreamingMessageProps {
   content: string;
-  citations?: any[];
+  citations?: Citation[];
   isComplete?: boolean;
   className?: string;
 }
@@ -113,7 +119,7 @@ export function StreamingMessage({
               Fuentes basadas en tus documentos:
             </p>
             <div className="space-y-1">
-              {citations.map((citation: any, index: number) => (
+              {citations.map((citation: Citation, index: number) => (
                 <div
                   key={index}
                   className={cn(
@@ -128,7 +134,7 @@ export function StreamingMessage({
                         {citation.document_name}
                       </p>
                       <p className="text-muted-foreground italic mb-1">
-                        "{citation.chunk_content}"
+                        &quot;{citation.chunk_content}&quot;
                       </p>
                       <p className="text-xs text-muted-foreground">
                         Relevancia: {Math.round(citation.relevance_score * 100)}%
