@@ -6,14 +6,18 @@ import { useTranslations } from 'next-intl';
 import { MessageCircle, Plus } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { SessionSidebar } from '@/components/chat/SessionSidebar';
 import { ChatInterface } from '@/components/chat/ChatInterface';
+import { SubscriptionErrorBoundary } from '@/components/error';
+import { useSubscription } from '@/hooks/useSubscription';
 import { useCreateSession } from '@/lib/api/chat';
 
 export default function ChatLandingPage() {
   const t = useTranslations('chat');
   const router = useRouter();
   const createSessionMutation = useCreateSession();
+  const { profile, isTrialSubscription, trialDaysRemaining } = useSubscription();
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
 
   const handleCreateSession = async () => {
@@ -31,16 +35,28 @@ export default function ChatLandingPage() {
   };
 
   return (
-    <div className="flex h-screen">
-      {/* Sidebar */}
-      <SessionSidebar
-        currentSessionId={currentSessionId}
-        onSessionSelect={handleSessionSelect}
-        className="hidden md:block"
-      />
+    <SubscriptionErrorBoundary>
+      <div className="flex h-screen">
+        {/* Sidebar */}
+        <SessionSidebar
+          currentSessionId={currentSessionId}
+          onSessionSelect={handleSessionSelect}
+          className="hidden md:block"
+        />
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col">
+        {/* Main Content */}
+        <div className="flex-1 flex flex-col">
+          {/* Trial Banner - using optimized subscription hook */}
+          {isTrialSubscription && trialDaysRemaining !== null && (
+            <div className="p-4 pb-0">
+              <Alert>
+                <AlertDescription>
+                  {t('trialBanner', { days: trialDaysRemaining })}
+                </AlertDescription>
+              </Alert>
+            </div>
+          )}
+
         {currentSessionId ? (
           <div className="flex-1 p-4">
             <ChatInterface sessionId={currentSessionId} />
@@ -122,6 +138,6 @@ export default function ChatLandingPage() {
           </div>
         )}
       </div>
-    </div>
+    </SubscriptionErrorBoundary>
   );
 }

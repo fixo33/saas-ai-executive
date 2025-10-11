@@ -4,6 +4,9 @@ import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChatInterface } from '@/components/chat/ChatInterface';
 import { SessionSidebar } from '@/components/chat/SessionSidebar';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { SubscriptionErrorBoundary } from '@/components/error';
+import { useSubscription } from '@/hooks/useSubscription';
 
 interface ChatPageProps {
   params: Promise<{
@@ -13,6 +16,8 @@ interface ChatPageProps {
 
 export default function ChatPage({ params }: ChatPageProps) {
   const t = useTranslations('common');
+  const tChat = useTranslations('chat');
+  const { isTrialSubscription, trialDaysRemaining } = useSubscription();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -44,18 +49,33 @@ export default function ChatPage({ params }: ChatPageProps) {
   }
 
   return (
-    <div className="flex h-screen">
-      {/* Sidebar */}
-      <SessionSidebar
-        currentSessionId={sessionId}
-        onSessionSelect={() => {}} // Already on the correct session
-        className="hidden md:block"
-      />
+    <SubscriptionErrorBoundary>
+      <div className="flex h-screen">
+        {/* Sidebar */}
+        <SessionSidebar
+          currentSessionId={sessionId}
+          onSessionSelect={() => {}} // Already on the correct session
+          className="hidden md:block"
+        />
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col p-4">
-        <ChatInterface sessionId={sessionId} />
+        {/* Main Content */}
+        <div className="flex-1 flex flex-col">
+          {/* Trial Banner - using optimized subscription hook */}
+          {isTrialSubscription && trialDaysRemaining !== null && (
+            <div className="p-4 pb-0">
+              <Alert>
+                <AlertDescription>
+                  {tChat('trialBanner', { days: trialDaysRemaining })}
+                </AlertDescription>
+              </Alert>
+            </div>
+          )}
+
+          <div className="flex-1 p-4">
+            <ChatInterface sessionId={sessionId} />
+          </div>
+        </div>
       </div>
-    </div>
+    </SubscriptionErrorBoundary>
   );
 }

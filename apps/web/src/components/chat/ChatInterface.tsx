@@ -3,10 +3,12 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useChat } from '@ai-sdk/react';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Card } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
 import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
 import { useChatHistory, useRenameSession } from '@/lib/api/chat';
@@ -23,8 +25,13 @@ interface ChatInterfaceProps {
 export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
   const router = useRouter();
   const locale = useLocale();
+  const t = useTranslations('chat');
   const [hasRenamedSession, setHasRenamedSession] = useState(false);
   const [streamingError, setStreamingError] = useState<string | null>(null);
+  const [subscriptionErrorModal, setSubscriptionErrorModal] = useState<{
+    open: boolean;
+    message: string;
+  }>({ open: false, message: '' });
 
   const { token } = useAuth();
   const { data: historyData, isLoading: historyLoading, error: historyError } = useChatHistory(sessionId);
@@ -69,21 +76,65 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
         router.push('/login');
 
       } else if (error.message.includes('403') || error.message.includes('Forbidden')) {
-        toast({
-          title: "Access Denied",
-          description: "You don't have permission to access this conversation.",
-          variant: "destructive",
-          action: (
-            <button
-              onClick={() => router.push('/chat')}
-              className="px-3 py-1 bg-background text-destructive border border-destructive rounded text-sm hover:bg-destructive hover:text-destructive-foreground transition-colors"
-            >
-              Go to Chat
-            </button>
-          ),
-        });
+        // Enhanced subscription error validation for security
+        let isSubscriptionError = false;
+        let safeErrorMessage = "Access denied. Please check your subscription status.";
 
-        setTimeout(() => router.push('/chat'), 3000);
+        try {
+          // Try to parse error as JSON for structured error handling
+          const errorData = typeof error.message === 'string' && error.message.includes('{')
+            ? JSON.parse(error.message.substring(error.message.indexOf('{')))
+            : null;
+
+          // Check for subscription-related error codes in structured error
+          if (errorData?.error?.code === 'SUBSCRIPTION_REQUIRED' ||
+              errorData?.error?.code === 'SUBSCRIPTION_EXPIRED' ||
+              errorData?.error?.code === 'TRIAL_EXPIRED') {
+            isSubscriptionError = true;
+            // Use user-friendly message from server if available, otherwise generic
+            safeErrorMessage = errorData?.error?.message || enhancedError.userMessage || safeErrorMessage;
+          }
+        } catch {
+          // Fallback to string-based detection for non-JSON errors
+          isSubscriptionError = error.message.includes('SUBSCRIPTION_REQUIRED') ||
+                               error.message.includes('subscription') ||
+                               error.message.includes('expired') ||
+                               error.message.includes('trial');
+        }
+
+        // Log security event for monitoring
+        if (isSubscriptionError) {
+          console.warn('Subscription access denied:', {
+            error: error.message,
+            timestamp: new Date().toISOString(),
+            sessionId: sessionId.substring(0, 8) + '...' // Log partial session ID for privacy
+          });
+        }
+
+        if (isSubscriptionError) {
+          // Show subscription error modal with safe messaging
+          setSubscriptionErrorModal({
+            open: true,
+            message: safeErrorMessage
+          });
+        } else {
+          // Regular 403 error
+          toast({
+            title: "Access Denied",
+            description: "You don't have permission to access this conversation.",
+            variant: "destructive",
+            action: (
+              <button
+                onClick={() => router.push('/chat')}
+                className="px-3 py-1 bg-background text-destructive border border-destructive rounded text-sm hover:bg-destructive hover:text-destructive-foreground transition-colors"
+              >
+                Go to Chat
+              </button>
+            ),
+          });
+
+          setTimeout(() => router.push('/chat'), 3000);
+        }
 
       } else if (error.message.includes('503') || error.message.includes('Service Unavailable') || enhancedError.errorCode === 'WORKER_UNAVAILABLE') {
         toast({
@@ -279,5 +330,35 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
         }
       />
     </Card>
+
+    {/* Subscription Error Modal */}
+    <Dialog open={subscriptionErrorModal.open} onOpenChange={(open) => {
+      if (!open) {
+        setSubscriptionErrorModal({ open: false, message: '' });
+        router.push('/profile');
+      }
+    }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Subscription Required</DialogTitle>
+          <DialogDescription>
+            {subscriptionErrorModal.message}
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <Button
+            variant="outline"
+            onClick={() => router.push('/contact')}
+          >
+            Contact Support
+          </Button>
+          <Button
+            onClick={() => router.push('/profile')}
+          >
+            Go to Profile
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

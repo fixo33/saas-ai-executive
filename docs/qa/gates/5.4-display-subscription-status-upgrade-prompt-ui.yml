@@ -1,0 +1,82 @@
+schema: 1
+story: "5.4"
+story_title: "Display Subscription Status and Upgrade Prompt in UI"
+gate: "CONCERNS"
+status_reason: "Critical security vulnerabilities identified and no automated tests implemented for subscription functionality"
+reviewer: "Quinn (Test Architect)"
+updated: "2025-10-11T00:00:00Z"
+
+waiver: { active: false }
+
+top_issues:
+  - id: "SEC-001"
+    severity: high
+    finding: "Client-side subscription bypass vulnerability"
+    suggested_action: "Implement server-side validation for all subscription checks and add frontend response validation"
+    suggested_owner: "dev"
+  - id: "SEC-002"
+    severity: high
+    finding: "Missing authentication validation on profile data"
+    suggested_action: "Verify profile data belongs to authenticated user before displaying subscription status"
+    suggested_owner: "dev"
+  - id: "SEC-003"
+    severity: medium
+    finding: "CSRF protection missing on profile updates"
+    suggested_action: "Add CSRF token validation to all profile modification operations"
+    suggested_owner: "dev"
+  - id: "TEST-001"
+    severity: high
+    finding: "No automated tests for critical subscription functionality"
+    suggested_action: "Add comprehensive unit, integration, and e2e tests for subscription features"
+    suggested_owner: "dev"
+  - id: "PERF-001"
+    severity: medium
+    finding: "Multiple redundant profile API calls"
+    suggested_action: "Implement shared state management for subscription data across components"
+    suggested_owner: "dev"
+
+quality_score: 60
+expires: "2025-10-25T00:00:00Z"
+
+evidence:
+  tests_reviewed: 0
+  risks_identified: 5
+  trace:
+    ac_covered: [1, 2, 3, 4, 5, 6, 7, 8]
+    ac_gaps: []
+
+nfr_validation:
+  security:
+    status: FAIL
+    notes: "Multiple critical security vulnerabilities identified including client-side subscription bypass and missing authentication validation"
+  performance:
+    status: CONCERNS
+    notes: "Multiple redundant API calls and inefficient date calculations on every render"
+  reliability:
+    status: CONCERNS
+    notes: "Missing error boundaries and graceful error handling for subscription failures"
+  maintainability:
+    status: PASS
+    notes: "Well-structured component organization with good separation of concerns"
+
+recommendations:
+  immediate:
+    - action: "Implement server-side validation for subscription status checks"
+      refs: ["apps/web/src/components/dashboard/SubscriptionStatusBadge.tsx", "apps/web/src/app/[locale]/(dashboard)/chat/[sessionId]/page.tsx"]
+      owner: "dev"
+    - action: "Add comprehensive automated test coverage for subscription functionality"
+      refs: ["apps/web/src/components/dashboard/SubscriptionStatusBadge.tsx", "apps/web/src/components/dashboard/TrialCountdown.tsx"]
+      owner: "dev"
+    - action: "Implement shared subscription state management to reduce API calls"
+      refs: ["apps/web/src/app/[locale]/(dashboard)/chat/page.tsx", "apps/web/src/app/[locale]/(dashboard)/chat/[sessionId]/page.tsx"]
+      owner: "dev"
+  future:
+    - action: "Add accessibility testing for subscription status components"
+      refs: ["apps/web/src/components/dashboard/SubscriptionStatusBadge.tsx"]
+      owner: "dev"
+    - action: "Implement error boundaries for graceful subscription error handling"
+      refs: ["apps/web/src/components/chat/ChatInterface.tsx"]
+      owner: "dev"
+    - action: "Optimize trial countdown calculations with memoization"
+      refs: ["apps/web/src/components/dashboard/TrialCountdown.tsx"]
+      owner: "dev"

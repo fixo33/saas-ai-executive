@@ -23,8 +23,28 @@ export async function getProfile(): Promise<ProfileResponse> {
 }
 
 export async function updateProfile(name: string): Promise<ProfileResponse> {
-  return apiClient<ProfileResponse>('/user/profile', {
+  // Add CSRF token if available
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+  const response = await apiClient<ProfileResponse>('/user/profile', {
     method: 'PUT',
     body: JSON.stringify({ name }),
+    headers: csrfToken ? {
+      'X-CSRF-Token': csrfToken,
+    } : undefined,
   });
+
+  // Validate that the returned profile belongs to the authenticated user
+  // This is a client-side validation - server should enforce this too
+  const storedUserId = localStorage.getItem('user_id');
+  if (storedUserId && response.id !== storedUserId) {
+    console.error('Profile validation failed: User ID mismatch', {
+      expected: storedUserId,
+      received: response.id,
+      timestamp: new Date().toISOString()
+    });
+    throw new Error('Profile validation failed. Please log out and log back in.');
+  }
+
+  return response;
 }

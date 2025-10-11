@@ -2,76 +2,90 @@
 
 import { useState, useEffect } from 'react';
 import { useTranslations, useFormatter } from 'next-intl';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardContent, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { getProfile, updateProfile, type ProfileResponse } from '@/lib/api/user';
+import { SubscriptionStatusBadge, TrialCountdown } from '@/components/dashboard';
+import { SubscriptionLoadingState } from '@/components/loading';
+import { SubscriptionErrorBoundary } from '@/components/error';
+import { useSubscription } from '@/hooks/useSubscription';
+import { updateProfile, type ProfileResponse } from '@/lib/api/user';
 
 export default function ProfilePage() {
   const t = useTranslations('profile');
   const tCommon = useTranslations('common');
   const format = useFormatter();
-  const [profile, setProfile] = useState<ProfileResponse | null>(null);
+  const router = useRouter();
+  const { profile, isLoading, error, refetch } = useSubscription();
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
 
   useEffect(() => {
-    loadProfile();
-  }, []);
-
-  const loadProfile = async () => {
-    try {
-      const data = await getProfile();
-      setProfile(data);
-      setName(data.name);
-    } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : t('errors.updateFailed');
-      setError(errorMessage);
+    if (profile) {
+      setName(profile.name);
     }
-  };
+  }, [profile]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError('');
     setSuccessMessage('');
     setLoading(true);
 
     try {
       const updatedProfile = await updateProfile(name);
-      setProfile(updatedProfile);
+      // Update subscription context to reflect changes
+      await refetch();
       setSuccessMessage(t('success.updated'));
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : t('errors.updateFailed');
-      setError(errorMessage);
+      console.error('Profile update failed:', err);
     } finally {
       setLoading(false);
     }
   };
 
-  if (!profile && !error) {
-    return <div>{tCommon('loading')}</div>;
+  if (isLoading) {
+    return (
+      <div className="container mx-auto py-8">
+        <SubscriptionLoadingState />
+      </div>
+    );
   }
 
   if (error && !profile) {
-    return <div className="container mx-auto py-8">
-      <Card className="max-w-2xl mx-auto">
-        <CardContent className="py-8">
-          <p className="text-red-500">{error}</p>
-        </CardContent>
-      </Card>
-    </div>;
+    return (
+      <div className="container mx-auto py-8">
+        <Card className="max-w-2xl mx-auto">
+          <CardContent className="py-8">
+            <p className="text-red-500">{error}</p>
+            <Button
+              variant="outline"
+              onClick={refetch}
+              className="mt-4"
+            >
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
   }
 
   if (!profile) {
-    return <div>{tCommon('loading')}</div>;
+    return (
+      <div className="container mx-auto py-8">
+        <div>{tCommon('loading')}</div>
+      </div>
+    );
   }
 
   return (
-    <div className="container mx-auto py-8">
-      <Card className="max-w-2xl mx-auto">
+    <SubscriptionErrorBoundary>
+      <div className="container mx-auto py-8">
+        <Card className="max-w-2xl mx-auto">
         <CardHeader>
           <CardTitle>{t('title')}</CardTitle>
         </CardHeader>
@@ -101,6 +115,33 @@ export default function ProfilePage() {
               />
             </div>
 
+            {/* Subscription Status Section */}
+            <div className="space-y-3">
+              <Label>{t('subscription.title')}</Label>
+              <div className="flex items-center gap-2">
+                <SubscriptionStatusBadge status={profile.subscription_status} />
+              </div>
+
+              {profile.subscription_status === 'trial' && profile.subscription_expires_at && (
+                <TrialCountdown expiresAt={profile.subscription_expires_at} />
+              )}
+
+              {profile.subscription_status === 'inactive' && (
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    {t('subscription.inactiveMessage')}
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => router.push('/contact')}
+                  >
+                    {t('subscription.contactSupport')}
+                  </Button>
+                </div>
+              )}
+            </div>
+
             {/* Editable field */}
             <div>
               <Label htmlFor="name">{t('form.name')}</Label>
@@ -127,5 +168,6 @@ export default function ProfilePage() {
         </CardContent>
       </Card>
     </div>
+    </SubscriptionErrorBoundary>
   );
 }
