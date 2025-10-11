@@ -250,6 +250,15 @@
         "satisfaction": "Tasa de Satisfacción"
       }
     },
+    "demo": {
+      "title": "Véalo en Acción",
+      "subtitle": "Descubre cómo Asistente Ejecutivo IA ayuda a las PYMEs a tomar decisiones estratégicas",
+      "screenshots": {
+        "upload": "Interfaz de subida de documentos mostrando área de arrastrar y soltar y gestión de archivos",
+        "chat": "Interfaz de chat con IA mostrando recomendaciones estratégicas con conversación natural",
+        "citations": "Ventana de respuestas mostrando citas verificables que enlazan a documentos empresariales reales"
+      }
+    },
     "metadata": {
       "title": "Asistente Ejecutivo IA para PYMEs - Inteligencia de Negocio Estratégica",
       "description": "Asistente Ejecutivo IA para PYMEs - Recomendaciones estratégicas fundamentadas en tus documentos de negocio. Transforma los datos de tu empresa en información accionable."

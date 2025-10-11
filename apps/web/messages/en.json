@@ -250,6 +250,15 @@
         "satisfaction": "Satisfaction Rate"
       }
     },
+    "demo": {
+      "title": "See It In Action",
+      "subtitle": "See how AI Executive Assistant helps SMEs make strategic decisions",
+      "screenshots": {
+        "upload": "Document upload interface showing drag-and-drop area and file management",
+        "chat": "AI chat interface displaying strategic recommendations with natural conversation",
+        "citations": "Response window showing verifiable citations linking to actual business documents"
+      }
+    },
     "metadata": {
       "title": "AI Executive Assistant for SMEs - Strategic Business Intelligence",
       "description": "AI Executive Assistant for SMEs - Strategic recommendations grounded in your business documents. Transform your business data into actionable insights."
