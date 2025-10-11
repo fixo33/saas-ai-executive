@@ -112,6 +112,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
       case HttpStatus.UNAUTHORIZED:
         return 'UNAUTHORIZED';
       case HttpStatus.FORBIDDEN:
+        // Check if it's a subscription-related error
+        if (exception.message.includes('subscription') || exception.message.includes('expired')) {
+          return 'SUBSCRIPTION_REQUIRED';
+        }
         return 'FORBIDDEN';
       case HttpStatus.NOT_FOUND:
         return 'NOT_FOUND';
@@ -150,6 +154,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const errorMessages: Record<string, string> = {
       VALIDATION_ERROR: 'Invalid input provided. Please check your data and try again.',
       UNAUTHORIZED: 'Authentication required. Please log in.',
+      SUBSCRIPTION_REQUIRED: defaultMessage, // Use the subscription guard's message
       FORBIDDEN: 'You do not have permission to perform this action.',
       NOT_FOUND: 'The requested resource was not found.',
       RATE_LIMIT_EXCEEDED: 'Too many requests. Please wait a moment and try again.',

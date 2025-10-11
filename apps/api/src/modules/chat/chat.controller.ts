@@ -15,6 +15,7 @@ import {
 import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { SubscriptionGuard } from '../../common/guards/subscription.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CurrentTenant } from '../../common/decorators/current-tenant.decorator';
 import type { UserFromJwt } from '../../modules/auth/strategies/jwt.strategy';
@@ -37,6 +38,7 @@ export class ChatController {
   ) {}
 
   @Post('sessions')
+  @UseGuards(SubscriptionGuard)
   @HttpCode(HttpStatus.CREATED)
   async createSession(
     @CurrentTenant() tenantId: string,
@@ -92,6 +94,7 @@ export class ChatController {
   }
 
   @Post('stream')
+  @UseGuards(SubscriptionGuard)
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   async streamChat(
     @CurrentTenant() tenantId: string,
