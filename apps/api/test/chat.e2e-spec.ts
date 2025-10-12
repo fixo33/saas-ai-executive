@@ -1160,4 +1160,509 @@ describe('Chat (e2e)', () => {
       expect([200, 500, 400]).toContain(response.status);
     });
   });
+
+  describe('Message Limit Enforcement', () => {
+    let testSessionId: string;
+    let adminToken: string;
+
+    beforeAll(async () => {
+      // Create a test session for message limit tests
+      const response = await request(app.getHttpServer())
+        .post('/chat/sessions')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({
+          title: 'Session for Message Limit Tests',
+        });
+
+      testSessionId = response.body.id;
+
+      // Create admin user and get admin token for plan changes
+      const adminUser = {
+        email: `admin-${Date.now()}@example.com`,
+        password: 'AdminPassword123!',
+        name: 'Admin User',
+        company_name: 'Admin Company',
+        admin_key: 'test-admin-key', // Assuming admin key is configured in test env
+      };
+
+      await request(app.getHttpServer())
+        .post('/auth/register')
+        .send(adminUser)
+        .expect(201);
+
+      const adminLoginResponse = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send({
+          email: adminUser.email,
+          password: adminUser.password,
+        })
+        .expect(200);
+
+      adminToken = adminLoginResponse.body.access_token;
+    });
+
+    beforeEach(async () => {
+      // Add delay before each test to avoid rate limiting
+      await new Promise(resolve => setTimeout(resolve, 100));
+    });
+
+    describe('Trial User Message Limits', () => {
+      it('should allow streaming when trial user is under 50 total messages', async () => {
+        // Ensure user is in trial mode (this would typically be the default)
+        // Send a streaming request
+        const response = await request(app.getHttpServer())
+          .post('/chat/stream')
+          .set('Authorization', `Bearer ${authToken}`)
+          .send({
+            session_id: testSessionId,
+            content: 'Test message for trial user under limit',
+            language: 'es',
+          })
+          .expect(200);
+
+        // Verify the streaming response is successful
+        expect(response.headers['content-type']).toBe('text/event-stream; charset=utf-8');
+        expect(response.text).toContain('event: connection');
+      });
+
+      it('should return 403 when trial user exceeds 50 total messages', async () => {
+        // First, let's manually set up a scenario where user has 50 messages
+        // In a real test environment, we would need to either:
+        // 1. Send 50 actual messages (time consuming)
+        // 2. Mock the UsageService to return specific values
+        // 3. Manually update the database
+
+        // For this test, we'll simulate by directly updating the usage counters
+        // Note: This assumes we have access to the database in the test environment
+        await prisma.tenantUsage.updateMany({
+          where: { tenantId },
+          data: {
+            messagesTotal: 50, // Set to exactly the trial limit
+          },
+        });
+
+        // Also ensure the limits are set correctly for trial
+        await prisma.tenantLimits.updateMany({
+          where: { tenantId },
+          data: {
+            planType: 'trial',
+            maxMessagesPerMonth: 50,
+          },
+        });
+
+        // Now attempt to send another message - should be blocked
+        const response = await request(app.getHttpServer())
+          .post('/chat/stream')
+          .set('Authorization', `Bearer ${authToken}`)
+          .send({
+            session_id: testSessionId,
+            content: 'This message should be blocked due to trial limit',
+            language: 'es',
+          })
+          .expect(403);
+
+        // Verify the error response structure
+        expect(response.body).toHaveProperty('error');
+        expect(response.body.error).toHaveProperty('code', 'MESSAGE_LIMIT_EXCEEDED');
+        expect(response.body.error.message).toContain('Message limit reached. Trial: 50/50 messages used');
+        expect(response.body.error.message).toContain('Contact us for Premium (1,000/month)');
+        expect(response.body.error.details).toHaveProperty('current_count', 50);
+        expect(response.body.error.details).toHaveProperty('max_messages', 50);
+        expect(response.body.error.details).toHaveProperty('plan_type', 'trial');
+        expect(response.body.error.details).toHaveProperty('upgrade_url', '/contact');
+        expect(response.body.error.details).toHaveProperty('reset_date', null);
+      });
+    });
+
+    describe('Premium User Message Limits', () => {
+      let premiumUserToken: string;
+      let premiumUserTenantId: string;
+      let premiumSessionId: string;
+
+      beforeAll(async () => {
+        // Register a new user for premium tests
+        const premiumUser = {
+          email: `premium-${Date.now()}@example.com`,
+          password: 'PremiumPassword123!',
+          name: 'Premium Test User',
+          company_name: 'Premium Test Company',
+        };
+
+        await request(app.getHttpServer())
+          .post('/auth/register')
+          .send(premiumUser)
+          .expect(201);
+
+        const loginResponse = await request(app.getHttpServer())
+          .post('/auth/login')
+          .send({
+            email: premiumUser.email,
+            password: premiumUser.password,
+          })
+          .expect(200);
+
+        premiumUserToken = loginResponse.body.access_token;
+        const premiumUserId = loginResponse.body.user.id;
+
+        // Decode JWT to get tenant_id
+        const [, payloadBase64] = premiumUserToken.split('.');
+        const payload = JSON.parse(
+          Buffer.from(payloadBase64, 'base64').toString(),
+        );
+        premiumUserTenantId = payload.tenant_id;
+
+        // Create session for premium user
+        const sessionResponse = await request(app.getHttpServer())
+          .post('/chat/sessions')
+          .set('Authorization', `Bearer ${premiumUserToken}`)
+          .send({
+            title: 'Premium User Session',
+          });
+
+        premiumSessionId = sessionResponse.body.id;
+
+        // Activate user to premium (assuming there's an admin endpoint)
+        await request(app.getHttpServer())
+          .post(`/admin/users/${premiumUserId}/activate`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({
+            plan_type: 'premium',
+          })
+          .expect(200);
+
+        // Set up usage limits for premium user
+        await prisma.tenantLimits.updateMany({
+          where: { tenantId: premiumUserTenantId },
+          data: {
+            planType: 'premium',
+            maxMessagesPerMonth: 1000,
+          },
+        });
+
+        await prisma.tenantUsage.updateMany({
+          where: { tenantId: premiumUserTenantId },
+          data: {
+            messagesThisMonth: 999, // Just under the limit
+            usageResetDate: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1), // Next month
+          },
+        });
+      });
+
+      it('should allow streaming when premium user is under 1000 monthly messages', async () => {
+        const response = await request(app.getHttpServer())
+          .post('/chat/stream')
+          .set('Authorization', `Bearer ${premiumUserToken}`)
+          .send({
+            session_id: premiumSessionId,
+            content: 'Premium user message under monthly limit',
+            language: 'es',
+          })
+          .expect(200);
+
+        expect(response.headers['content-type']).toBe('text/event-stream; charset=utf-8');
+        expect(response.text).toContain('event: connection');
+      });
+
+      it('should return 403 when premium user exceeds 1000 monthly messages', async () => {
+        // Update usage to exceed premium limit
+        await prisma.tenantUsage.updateMany({
+          where: { tenantId: premiumUserTenantId },
+          data: {
+            messagesThisMonth: 1000, // At the limit
+          },
+        });
+
+        const response = await request(app.getHttpServer())
+          .post('/chat/stream')
+          .set('Authorization', `Bearer ${premiumUserToken}`)
+          .send({
+            session_id: premiumSessionId,
+            content: 'This premium message should be blocked',
+            language: 'es',
+          })
+          .expect(403);
+
+        // Verify the error response structure for premium users
+        expect(response.body).toHaveProperty('error');
+        expect(response.body.error).toHaveProperty('code', 'MESSAGE_LIMIT_EXCEEDED');
+        expect(response.body.error.message).toContain('Monthly limit reached: 1000/1,000 messages');
+        expect(response.body.error.message).toContain('Resets on');
+        expect(response.body.error.details).toHaveProperty('current_count', 1000);
+        expect(response.body.error.details).toHaveProperty('max_messages', 1000);
+        expect(response.body.error.details).toHaveProperty('plan_type', 'premium');
+        expect(response.body.error.details).toHaveProperty('upgrade_url', '/upgrade');
+        expect(response.body.error.details).toHaveProperty('reset_date');
+      });
+    });
+
+    describe('Enterprise User Unlimited Messages', () => {
+      let enterpriseUserToken: string;
+      let enterpriseUserTenantId: string;
+      let enterpriseSessionId: string;
+
+      beforeAll(async () => {
+        // Register a new user for enterprise tests
+        const enterpriseUser = {
+          email: `enterprise-${Date.now()}@example.com`,
+          password: 'EnterprisePassword123!',
+          name: 'Enterprise Test User',
+          company_name: 'Enterprise Test Company',
+        };
+
+        await request(app.getHttpServer())
+          .post('/auth/register')
+          .send(enterpriseUser)
+          .expect(201);
+
+        const loginResponse = await request(app.getHttpServer())
+          .post('/auth/login')
+          .send({
+            email: enterpriseUser.email,
+            password: enterpriseUser.password,
+          })
+          .expect(200);
+
+        enterpriseUserToken = loginResponse.body.access_token;
+        const enterpriseUserId = loginResponse.body.user.id;
+
+        // Decode JWT to get tenant_id
+        const [, payloadBase64] = enterpriseUserToken.split('.');
+        const payload = JSON.parse(
+          Buffer.from(payloadBase64, 'base64').toString(),
+        );
+        enterpriseUserTenantId = payload.tenant_id;
+
+        // Create session for enterprise user
+        const sessionResponse = await request(app.getHttpServer())
+          .post('/chat/sessions')
+          .set('Authorization', `Bearer ${enterpriseUserToken}`)
+          .send({
+            title: 'Enterprise User Session',
+          });
+
+        enterpriseSessionId = sessionResponse.body.id;
+
+        // Activate user to enterprise (assuming there's an admin endpoint)
+        await request(app.getHttpServer())
+          .post(`/admin/users/${enterpriseUserId}/activate`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({
+            plan_type: 'enterprise',
+          })
+          .expect(200);
+
+        // Set up usage limits for enterprise user (unlimited)
+        await prisma.tenantLimits.updateMany({
+          where: { tenantId: enterpriseUserTenantId },
+          data: {
+            planType: 'enterprise',
+            maxMessagesPerMonth: -1, // Unlimited
+          },
+        });
+
+        // Set high usage counts
+        await prisma.tenantUsage.updateMany({
+          where: { tenantId: enterpriseUserTenantId },
+          data: {
+            messagesThisMonth: 5000, // Would exceed normal limits
+            messagesTotal: 10000,    // Would exceed trial limits
+          },
+        });
+      });
+
+      it('should allow unlimited streaming for enterprise users', async () => {
+        const response = await request(app.getHttpServer())
+          .post('/chat/stream')
+          .set('Authorization', `Bearer ${enterpriseUserToken}`)
+          .send({
+            session_id: enterpriseSessionId,
+            content: 'Enterprise user with unlimited messages',
+            language: 'es',
+          })
+          .expect(200);
+
+        expect(response.headers['content-type']).toBe('text/event-stream; charset=utf-8');
+        expect(response.text).toContain('event: connection');
+      });
+    });
+
+    describe('Message Limit Error Response Format', () => {
+      it('should include all required fields in error response for trial users', async () => {
+        // Set user to trial limit
+        await prisma.tenantUsage.updateMany({
+          where: { tenantId },
+          data: {
+            messagesTotal: 50,
+          },
+        });
+
+        await prisma.tenantLimits.updateMany({
+          where: { tenantId },
+          data: {
+            planType: 'trial',
+            maxMessagesPerMonth: 50,
+          },
+        });
+
+        const response = await request(app.getHttpServer())
+          .post('/chat/stream')
+          .set('Authorization', `Bearer ${authToken}`)
+          .send({
+            session_id: testSessionId,
+            content: 'Test message to trigger limit error',
+            language: 'es',
+          })
+          .expect(403);
+
+        const error = response.body.error;
+
+        // Verify error structure matches API specification
+        expect(error).toHaveProperty('code', 'MESSAGE_LIMIT_EXCEEDED');
+        expect(error).toHaveProperty('message');
+        expect(error).toHaveProperty('details');
+        expect(error).toHaveProperty('timestamp');
+
+        // Verify details structure
+        expect(error.details).toHaveProperty('current_count', 50);
+        expect(error.details).toHaveProperty('max_messages', 50);
+        expect(error.details).toHaveProperty('plan_type', 'trial');
+        expect(error.details).toHaveProperty('reset_date', null);
+        expect(error.details).toHaveProperty('upgrade_url', '/contact');
+
+        // Verify timestamp is valid ISO date
+        expect(new Date(error.timestamp)).toBeInstanceOf(Date);
+      });
+
+      it('should include reset date for premium users', async () => {
+        // Create premium user with limit exceeded
+        const premiumUser = {
+          email: `premium-reset-${Date.now()}@example.com`,
+          password: 'PremiumPassword123!',
+          name: 'Premium Reset Test User',
+          company_name: 'Premium Reset Test Company',
+        };
+
+        const registerResponse = await request(app.getHttpServer())
+          .post('/auth/register')
+          .send(premiumUser)
+          .expect(201);
+
+        const loginResponse = await request(app.getHttpServer())
+          .post('/auth/login')
+          .send({
+            email: premiumUser.email,
+            password: premiumUser.password,
+          })
+          .expect(200);
+
+        const premiumToken = loginResponse.body.access_token;
+        const premiumUserId = loginResponse.body.user.id;
+
+        // Get tenant_id
+        const [, payloadBase64] = premiumToken.split('.');
+        const payload = JSON.parse(
+          Buffer.from(payloadBase64, 'base64').toString(),
+        );
+        const premiumTenantId = payload.tenant_id;
+
+        // Create session
+        const sessionResponse = await request(app.getHttpServer())
+          .post('/chat/sessions')
+          .set('Authorization', `Bearer ${premiumToken}`)
+          .send({
+            title: 'Premium Reset Test Session',
+          });
+
+        // Activate to premium
+        await request(app.getHttpServer())
+          .post(`/admin/users/${premiumUserId}/activate`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({
+            plan_type: 'premium',
+          })
+          .expect(200);
+
+        // Set up limits with usage exceeded
+        const nextMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1);
+
+        await prisma.tenantLimits.updateMany({
+          where: { tenantId: premiumTenantId },
+          data: {
+            planType: 'premium',
+            maxMessagesPerMonth: 1000,
+          },
+        });
+
+        await prisma.tenantUsage.updateMany({
+          where: { tenantId: premiumTenantId },
+          data: {
+            messagesThisMonth: 1000,
+            usageResetDate: nextMonth,
+          },
+        });
+
+        const response = await request(app.getHttpServer())
+          .post('/chat/stream')
+          .set('Authorization', `Bearer ${premiumToken}`)
+          .send({
+            session_id: sessionResponse.body.id,
+            content: 'Premium user at limit test',
+            language: 'es',
+          })
+          .expect(403);
+
+        const error = response.body.error;
+
+        // Verify reset date is included and valid
+        expect(error.details).toHaveProperty('reset_date');
+        expect(new Date(error.details.reset_date)).toBeInstanceOf(Date);
+
+        // Verify message mentions reset date
+        expect(error.message).toContain('Resets on');
+      });
+    });
+
+    describe('Chat History Access When Limit Reached', () => {
+      it('should allow viewing chat history when message limit is reached', async () => {
+        // Set user to trial limit
+        await prisma.tenantUsage.updateMany({
+          where: { tenantId },
+          data: {
+            messagesTotal: 50,
+          },
+        });
+
+        await prisma.tenantLimits.updateMany({
+          where: { tenantId },
+          data: {
+            planType: 'trial',
+            maxMessagesPerMonth: 50,
+          },
+        });
+
+        // Verify streaming is blocked
+        await request(app.getHttpServer())
+          .post('/chat/stream')
+          .set('Authorization', `Bearer ${authToken}`)
+          .send({
+            session_id: testSessionId,
+            content: 'This should be blocked',
+            language: 'es',
+          })
+          .expect(403);
+
+        // But chat history should still be accessible
+        await request(app.getHttpServer())
+          .get(`/chat/sessions/${testSessionId}/messages`)
+          .set('Authorization', `Bearer ${authToken}`)
+          .expect(200);
+
+        // And session list should still be accessible
+        await request(app.getHttpServer())
+          .get('/chat/sessions')
+          .set('Authorization', `Bearer ${authToken}`)
+          .expect(200);
+      });
+    });
+  });
 });
