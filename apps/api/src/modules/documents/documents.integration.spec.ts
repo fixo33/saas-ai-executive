@@ -3,6 +3,7 @@ import { DocumentsService } from './documents.service';
 import { UsageService } from '../usage/usage.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiWorkerClient } from './ai-worker.client';
+import { DocumentLimitGuard } from '../../common/guards/document-limit.guard';
 import { BadRequestException } from '@nestjs/common';
 import { promises as fs } from 'fs';
 import { join } from 'path';
@@ -303,6 +304,346 @@ describe('Documents Integration Tests', () => {
         } catch (error) {
           // Ignore cleanup errors
         }
+      }
+    });
+  });
+
+  describe('Document Upload Limit Integration', () => {
+    it('should allow uploads under document limit', async () => {
+      // Create a mock PDF file for testing
+      const mockPdfContent = Buffer.from('%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n');
+      const tempFilePath = join(process.cwd(), 'test-document.pdf');
+
+      try {
+        await fs.writeFile(tempFilePath, mockPdfContent);
+
+        const mockFile = {
+          originalname: 'test-document.pdf',
+          mimetype: 'application/pdf',
+          size: mockPdfContent.length,
+          buffer: mockPdfContent,
+        } as Express.Multer.File;
+
+        const mockDocument = {
+          id: 'doc-123',
+          tenantId: mockTenantId,
+          filename: 'test-document.pdf',
+          fileType: 'pdf',
+          filePath: `/uploads/${mockTenantId}/uuid-test-document.pdf`,
+          fileSizeBytes: mockPdfContent.length,
+          processingStatus: 'pending',
+          uploadDate: new Date(),
+          updatedAt: new Date(),
+        };
+
+        // Mock usage service to return under limit (10/15 documents)
+        mockUsageService.getCurrentUsage.mockResolvedValue({
+          documents_count: 10,
+          messages_this_month: 5,
+          messages_total: 20,
+          limits: {
+            max_documents: 15,
+            max_messages_per_month: 50,
+          },
+          plan_type: 'trial',
+          usage_reset_date: new Date(),
+          last_message_at: new Date(),
+        });
+
+        // Mock Prisma create to succeed
+        mockPrismaService.document.create.mockResolvedValue(mockDocument);
+
+        // Upload should succeed
+        const uploadResult = await documentsService.uploadDocument(mockFile, mockTenantId);
+
+        expect(uploadResult).toBeDefined();
+        expect(uploadResult.id).toBe('doc-123');
+        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(mockTenantId);
+
+      } finally {
+        // Clean up test file
+        try {
+          await fs.unlink(tempFilePath);
+        } catch (error) {
+          // Ignore cleanup errors
+        }
+      }
+    });
+
+    it('should block upload at document limit for trial user', async () => {
+      // Create a mock PDF file for testing
+      const mockPdfContent = Buffer.from('%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n');
+      const tempFilePath = join(process.cwd(), 'test-document.pdf');
+
+      try {
+        await fs.writeFile(tempFilePath, mockPdfContent);
+
+        const mockFile = {
+          originalname: 'test-document.pdf',
+          mimetype: 'application/pdf',
+          size: mockPdfContent.length,
+          buffer: mockPdfContent,
+        } as Express.Multer.File;
+
+        // Mock usage service to return at limit (15/15 documents)
+        mockUsageService.getCurrentUsage.mockResolvedValue({
+          documents_count: 15,
+          messages_this_month: 5,
+          messages_total: 20,
+          limits: {
+            max_documents: 15,
+            max_messages_per_month: 50,
+          },
+          plan_type: 'trial',
+          usage_reset_date: new Date(),
+          last_message_at: new Date(),
+        });
+
+        // Create DocumentLimitGuard to test guard behavior
+        const guard = new DocumentLimitGuard(mockUsageService as any);
+
+        // Create mock execution context
+        const mockRequest = {
+          user: { tenantId: mockTenantId, email: 'test@example.com' }
+        };
+        const mockContext = {
+          switchToHttp: () => ({
+            getRequest: () => mockRequest,
+          }),
+        } as any;
+
+        // Guard should block the request
+        try {
+          await guard.canActivate(mockContext);
+          fail('Expected ForbiddenException to be thrown');
+        } catch (error) {
+          expect(error.response).toMatchObject({
+            error: {
+              code: 'DOCUMENT_LIMIT_EXCEEDED',
+              message: 'Trial limit: 15 documents. Contact us for Premium (100 documents)',
+              details: {
+                current_count: 15,
+                max_documents: 15,
+                plan_type: 'trial',
+                upgrade_url: '/contact',
+              },
+            },
+          });
+        }
+
+        // Verify no database operations were attempted
+        expect(mockPrismaService.document.create).not.toHaveBeenCalled();
+        expect(mockUsageService.incrementDocumentCount).not.toHaveBeenCalled();
+
+      } finally {
+        // Clean up test file
+        try {
+          await fs.unlink(tempFilePath);
+        } catch (error) {
+          // Ignore cleanup errors
+        }
+      }
+    });
+
+    it('should block upload at document limit for premium user', async () => {
+      // Create a mock PDF file for testing
+      const mockPdfContent = Buffer.from('%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n');
+      const tempFilePath = join(process.cwd(), 'test-document.pdf');
+
+      try {
+        await fs.writeFile(tempFilePath, mockPdfContent);
+
+        const mockFile = {
+          originalname: 'test-document.pdf',
+          mimetype: 'application/pdf',
+          size: mockPdfContent.length,
+          buffer: mockPdfContent,
+        } as Express.Multer.File;
+
+        // Mock usage service to return at limit (100/100 documents)
+        mockUsageService.getCurrentUsage.mockResolvedValue({
+          documents_count: 100,
+          messages_this_month: 5,
+          messages_total: 20,
+          limits: {
+            max_documents: 100,
+            max_messages_per_month: 50,
+          },
+          plan_type: 'premium',
+          usage_reset_date: new Date(),
+          last_message_at: new Date(),
+        });
+
+        // Create DocumentLimitGuard to test guard behavior
+        const guard = new DocumentLimitGuard(mockUsageService as any);
+
+        // Create mock execution context
+        const mockRequest = {
+          user: { tenantId: mockTenantId, email: 'test@example.com' }
+        };
+        const mockContext = {
+          switchToHttp: () => ({
+            getRequest: () => mockRequest,
+          }),
+        } as any;
+
+        // Guard should block the request
+        try {
+          await guard.canActivate(mockContext);
+          fail('Expected ForbiddenException to be thrown');
+        } catch (error) {
+          expect(error.response).toMatchObject({
+            error: {
+              code: 'DOCUMENT_LIMIT_EXCEEDED',
+              message: 'Premium limit: 100 documents. Contact us for Enterprise (unlimited)',
+              details: {
+                current_count: 100,
+                max_documents: 100,
+                plan_type: 'premium',
+                upgrade_url: '/upgrade',
+              },
+            },
+          });
+        }
+
+        // Verify no database operations were attempted
+        expect(mockPrismaService.document.create).not.toHaveBeenCalled();
+        expect(mockUsageService.incrementDocumentCount).not.toHaveBeenCalled();
+
+      } finally {
+        // Clean up test file
+        try {
+          await fs.unlink(tempFilePath);
+        } catch (error) {
+          // Ignore cleanup errors
+        }
+      }
+    });
+
+    it('should allow unlimited uploads for enterprise users', async () => {
+      // Create a mock PDF file for testing
+      const mockPdfContent = Buffer.from('%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n');
+      const tempFilePath = join(process.cwd(), 'test-document.pdf');
+
+      try {
+        await fs.writeFile(tempFilePath, mockPdfContent);
+
+        const mockFile = {
+          originalname: 'test-document.pdf',
+          mimetype: 'application/pdf',
+          size: mockPdfContent.length,
+          buffer: mockPdfContent,
+        } as Express.Multer.File;
+
+        const mockDocument = {
+          id: 'doc-123',
+          tenantId: mockTenantId,
+          filename: 'test-document.pdf',
+          fileType: 'pdf',
+          filePath: `/uploads/${mockTenantId}/uuid-test-document.pdf`,
+          fileSizeBytes: mockPdfContent.length,
+          processingStatus: 'pending',
+          uploadDate: new Date(),
+          updatedAt: new Date(),
+        };
+
+        // Mock usage service to return unlimited documents (-1)
+        mockUsageService.getCurrentUsage.mockResolvedValue({
+          documents_count: 150, // Over normal limits
+          messages_this_month: 5,
+          messages_total: 20,
+          limits: {
+            max_documents: -1, // Unlimited
+            max_messages_per_month: 50,
+          },
+          plan_type: 'enterprise',
+          usage_reset_date: new Date(),
+          last_message_at: new Date(),
+        });
+
+        // Create DocumentLimitGuard to test guard behavior
+        const guard = new DocumentLimitGuard(mockUsageService as any);
+
+        // Create mock execution context
+        const mockRequest = {
+          user: { tenantId: mockTenantId, email: 'test@example.com' }
+        };
+        const mockContext = {
+          switchToHttp: () => ({
+            getRequest: () => mockRequest,
+          }),
+        } as any;
+
+        // Guard should allow the request
+        const guardResult = await guard.canActivate(mockContext);
+        expect(guardResult).toBe(true);
+
+        // Mock Prisma create to succeed
+        mockPrismaService.document.create.mockResolvedValue(mockDocument);
+
+        // Upload should succeed
+        const uploadResult = await documentsService.uploadDocument(mockFile, mockTenantId);
+
+        expect(uploadResult).toBeDefined();
+        expect(uploadResult.id).toBe('doc-123');
+        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(mockTenantId);
+
+      } finally {
+        // Clean up test file
+        try {
+          await fs.unlink(tempFilePath);
+        } catch (error) {
+          // Ignore cleanup errors
+        }
+      }
+    });
+
+    it('should include proper error details in limit exceeded response', async () => {
+      // Mock usage service to return at limit
+      mockUsageService.getCurrentUsage.mockResolvedValue({
+        documents_count: 15,
+        messages_this_month: 5,
+        messages_total: 20,
+        limits: {
+          max_documents: 15,
+          max_messages_per_month: 50,
+        },
+        plan_type: 'trial',
+        usage_reset_date: new Date(),
+        last_message_at: new Date(),
+      });
+
+      // Create DocumentLimitGuard to test guard behavior
+      const guard = new DocumentLimitGuard(mockUsageService as any);
+
+      // Create mock execution context
+      const mockRequest = {
+        user: { tenantId: mockTenantId, email: 'test@example.com' }
+      };
+      const mockContext = {
+        switchToHttp: () => ({
+          getRequest: () => mockRequest,
+        }),
+      } as any;
+
+      // Guard should throw ForbiddenException with structured error
+      try {
+        await guard.canActivate(mockContext);
+        fail('Expected ForbiddenException to be thrown');
+      } catch (error) {
+        expect(error.response).toMatchObject({
+          error: {
+            code: 'DOCUMENT_LIMIT_EXCEEDED',
+            message: 'Trial limit: 15 documents. Contact us for Premium (100 documents)',
+            details: {
+              current_count: 15,
+              max_documents: 15,
+              plan_type: 'trial',
+              upgrade_url: '/contact',
+            },
+          },
+        });
+        expect(error.response.error.timestamp).toBeDefined();
       }
     });
   });

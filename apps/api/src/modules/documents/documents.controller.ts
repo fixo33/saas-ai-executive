@@ -19,6 +19,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { DocumentsService } from './documents.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { DocumentLimitGuard } from '../../common/guards/document-limit.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { UserFromJwt } from '../auth/strategies/jwt.strategy';
 import { GetDocumentsDto } from './dto/get-documents.dto';
@@ -41,6 +42,7 @@ export class DocumentsController {
 
   @Post('upload')
   @HttpCode(HttpStatus.CREATED)
+  @UseGuards(DocumentLimitGuard)
   @UseInterceptors(FileInterceptor('file'))
   async uploadDocument(
     @UploadedFile() file: Express.Multer.File,
