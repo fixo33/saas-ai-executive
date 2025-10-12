@@ -4,6 +4,7 @@ import { SubscriptionService, SubscriptionStatus } from '../subscription/subscri
 import { AdminActionResponseDto, UserResponseDto } from './dto/admin-action-response.dto';
 import { AdminAuthInfo } from '../../common/guards/admin-auth.guard';
 import { getNextMonthFirstDay } from '../../common/utils/date.utils';
+import { UsageResetService } from '../usage/usage-reset.service';
 
 @Injectable()
 export class AdminService {
@@ -12,6 +13,7 @@ export class AdminService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly subscriptionService: SubscriptionService,
+    private readonly usageResetService: UsageResetService,
   ) {}
 
   /**
@@ -215,6 +217,32 @@ export class AdminService {
       created_at: user.createdAt,
       updated_at: user.updatedAt,
     };
+  }
+
+  /**
+   * Reset tenant usage counters
+   */
+  async resetTenantUsage(
+    tenantId: string,
+    adminAuth: AdminAuthInfo,
+  ): Promise<any> {
+    const performedBy = adminAuth.type === 'jwt' ? adminAuth.adminId! : 'API_KEY';
+
+    try {
+      const result = await this.usageResetService.resetTenantUsage(tenantId, performedBy);
+
+      // Log the admin action
+      this.logAdminAction('RESET_TENANT_USAGE', tenantId, adminAuth, {
+        tenantId,
+        previousCount: result.previous_count,
+        resetDate: result.reset_date,
+      });
+
+      return result;
+    } catch (error) {
+      this.logger.error(`Failed to reset tenant usage: ${error.message}`, error);
+      throw new Error('Failed to reset tenant usage');
+    }
   }
 
   /**
