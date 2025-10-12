@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
 import { toast } from '@/lib/hooks/use-toast';
 import { useUploadDocument } from '@/lib/api/documents';
+import { useUsageRefresh } from '@/lib/hooks/useUsageRefresh';
 import { formatFileSize, getFileExtension, getFileIcon } from '@/lib/utils/file-helpers';
 import { EnhancedApiError } from '@/lib/api/api-client';
 
@@ -43,6 +44,7 @@ const validateFileSize = (file: File): boolean => {
 export function DocumentUpload() {
   const t = useTranslations('documents.upload');
   const tError = useTranslations('errors');
+  const { refreshUsage } = useUsageRefresh();
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isDragActive, setIsDragActive] = useState(false);
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
@@ -154,6 +156,9 @@ export function DocumentUpload() {
       // Clear files and reset after successful upload
       setSelectedFiles([]);
       setUploadProgress(0);
+
+      // Refresh usage data to reflect new document count
+      refreshUsage();
     } catch (error) {
       const enhancedError = error as EnhancedApiError;
       const errorMessage = enhancedError.userMessage || error.message || 'Upload failed';

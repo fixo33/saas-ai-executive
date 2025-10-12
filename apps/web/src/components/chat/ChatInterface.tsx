@@ -13,6 +13,7 @@ import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
 import { useChatHistory, useRenameSession } from '@/lib/api/chat';
 import { useAuth } from '@/lib/hooks/useAuth';
+import { useUsageRefresh } from '@/lib/hooks/useUsageRefresh';
 import { cn } from '@/lib/utils';
 import { toast } from '@/lib/hooks/use-toast';
 import { EnhancedApiError } from '@/lib/api/api-client';
@@ -34,6 +35,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
   }>({ open: false, message: '' });
 
   const { token } = useAuth();
+  const { refreshUsage } = useUsageRefresh();
   const { data: historyData, isLoading: historyLoading, error: historyError } = useChatHistory(sessionId);
   const renameSessionMutation = useRenameSession();
 
@@ -189,6 +191,11 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
     onFinish: (message) => {
       console.log('Streaming complete:', message);
       setStreamingError(null); // Clear any previous errors
+
+      // Refresh usage data to reflect new message count
+      if (message.role === 'assistant') {
+        refreshUsage();
+      }
     },
   });
 
