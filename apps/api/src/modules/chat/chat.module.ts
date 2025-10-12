@@ -6,9 +6,10 @@ import { SSEService } from './sse.service';
 import { AIWorkerClient } from './ai-worker.client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { SubscriptionModule } from '../subscription/subscription.module';
+import { UsageModule } from '../usage/usage.module';
 
 @Module({
-  imports: [ConfigModule, SubscriptionModule],
+  imports: [ConfigModule, SubscriptionModule, UsageModule],
   controllers: [ChatController],
   providers: [ChatService, SSEService, AIWorkerClient, PrismaService],
   exports: [ChatService],

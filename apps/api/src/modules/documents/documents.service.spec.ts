@@ -8,6 +8,7 @@ import {
 import { DocumentsService } from './documents.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiWorkerClient } from './ai-worker.client';
+import { UsageService } from '../usage/usage.service';
 
 // Set test environment
 process.env.NODE_ENV = 'test';
@@ -48,6 +49,10 @@ describe('DocumentsService', () => {
     processDocument: jest.fn(),
   };
 
+  const mockUsageService = {
+    incrementDocumentCount: jest.fn().mockResolvedValue(undefined),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -59,6 +64,10 @@ describe('DocumentsService', () => {
         {
           provide: AiWorkerClient,
           useValue: mockAiWorkerClient,
+        },
+        {
+          provide: UsageService,
+          useValue: mockUsageService,
         },
       ],
     }).compile();
@@ -329,6 +338,139 @@ describe('DocumentsService', () => {
         service.uploadDocument(mockFile, 'tenant-123'),
       ).rejects.toThrow(InternalServerErrorException);
     });
+
+    describe('UsageService Integration', () => {
+      it('should call incrementDocumentCount after successful document upload', async () => {
+        const mockFile = {
+          originalname: 'report.pdf',
+          mimetype: 'application/pdf',
+          size: 2 * 1024 * 1024, // 2MB
+          buffer: Buffer.from('test content'),
+        } as Express.Multer.File;
+
+        const tenantId = 'tenant-456';
+        const mockDocument = {
+          id: 'doc-123',
+          tenantId,
+          filename: 'report.pdf',
+          fileType: 'pdf',
+          filePath: '/uploads/tenant-456/uuid-report.pdf',
+          fileSizeBytes: 2 * 1024 * 1024,
+          processingStatus: 'pending',
+          uploadDate: new Date(),
+          updatedAt: new Date(),
+        };
+
+        mockMkdir.mockResolvedValue(undefined);
+        mockWriteFile.mockResolvedValue(undefined);
+        mockPrismaService.document.create.mockResolvedValue(mockDocument);
+
+        const result = await service.uploadDocument(mockFile, tenantId);
+
+        // Verify document creation
+        expect(mockPrismaService.document.create).toHaveBeenCalledWith({
+          data: {
+            tenantId: tenantId,
+            filename: 'report.pdf',
+            fileType: 'pdf',
+            filePath: expect.stringMatching(/^\/uploads\/tenant-456\/.+/),
+            fileSizeBytes: 2 * 1024 * 1024,
+            processingStatus: 'pending',
+          },
+        });
+
+        // Verify counter increment was called
+        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(tenantId);
+
+        // Verify successful upload response
+        expect(result).toEqual({
+          id: 'doc-123',
+          filename: 'report.pdf',
+          upload_status: 'pending',
+          upload_date: expect.any(Date),
+        });
+      });
+
+      it('should NOT increment counter if document creation fails', async () => {
+        const mockFile = {
+          originalname: 'report.pdf',
+          mimetype: 'application/pdf',
+          size: 2 * 1024 * 1024, // 2MB
+          buffer: Buffer.from('test content'),
+        } as Express.Multer.File;
+
+        const tenantId = 'tenant-456';
+
+        mockMkdir.mockResolvedValue(undefined);
+        mockWriteFile.mockResolvedValue(undefined);
+
+        // Mock document creation to fail
+        mockPrismaService.document.create.mockRejectedValue(new Error('Database error'));
+
+        // Should reject and not increment counter
+        await expect(
+          service.uploadDocument(mockFile, tenantId)
+        ).rejects.toThrow(InternalServerErrorException);
+
+        // Ensure counter increment was NOT called
+        expect(mockUsageService.incrementDocumentCount).not.toHaveBeenCalled();
+      });
+
+      it('should handle counter increment errors gracefully', async () => {
+        const mockFile = {
+          originalname: 'report.pdf',
+          mimetype: 'application/pdf',
+          size: 2 * 1024 * 1024, // 2MB
+          buffer: Buffer.from('test content'),
+        } as Express.Multer.File;
+
+        const tenantId = 'tenant-456';
+        const mockDocument = {
+          id: 'doc-123',
+          tenantId,
+          filename: 'report.pdf',
+          fileType: 'pdf',
+          filePath: '/uploads/tenant-456/uuid-report.pdf',
+          fileSizeBytes: 2 * 1024 * 1024, // 2MB
+          processingStatus: 'pending',
+          uploadDate: new Date(),
+          updatedAt: new Date(),
+        };
+
+        mockMkdir.mockResolvedValue(undefined);
+        mockWriteFile.mockResolvedValue(undefined);
+        mockPrismaService.document.create.mockResolvedValue(mockDocument);
+
+        // Mock UsageService to throw error
+        mockUsageService.incrementDocumentCount.mockRejectedValue(new Error('Database error'));
+
+        // Upload should still succeed even though counter increment fails
+        const result = await service.uploadDocument(mockFile, tenantId);
+
+        // Verify document creation
+        expect(mockPrismaService.document.create).toHaveBeenCalledWith({
+          data: {
+            tenantId: tenantId,
+            filename: 'report.pdf',
+            fileType: 'pdf',
+            filePath: expect.stringMatching(/^\/uploads\/tenant-456\/.+/),
+            fileSizeBytes: 2 * 1024 * 1024, // 2MB
+            processingStatus: 'pending',
+          },
+        });
+
+        // Verify successful upload response despite counter increment failure
+        expect(result).toEqual({
+          id: 'doc-123',
+          filename: 'report.pdf',
+          upload_status: 'pending',
+          upload_date: expect.any(Date),
+        });
+
+        // Verify counter increment was attempted
+        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(tenantId);
+      });
+    });
   });
 
   describe('triggerProcessing', () => {
@@ -360,6 +502,7 @@ describe('DocumentsService', () => {
         where: { id: mockDocumentId },
         data: {
           processingStatus: 'processing',
+          errorMessage: null,
           updatedAt: expect.any(Date),
         },
       });
@@ -368,13 +511,15 @@ describe('DocumentsService', () => {
         mockDocumentId,
         expect.any(String), // The absolute path will vary by system
         mockDocument.fileType,
+        expect.any(String), // correlationId
       );
 
       // Verify that the path contains the expected relative path (normalize path separators)
-      const [calledId, calledPath, calledType] = mockAiWorkerClient.processDocument.mock.calls[0];
+      const [calledId, calledPath, calledType, calledCorrelationId] = mockAiWorkerClient.processDocument.mock.calls[0];
       expect(calledId).toBe(mockDocumentId);
       expect(calledPath.replace(/\\/g, '/')).toContain('uploads/tenant-123/uuid-test.pdf');
       expect(calledType).toBe(mockDocument.fileType);
+      expect(calledCorrelationId).toMatch(/^doc_process_doc-123/);
     });
 
     it('should throw NotFoundException when document does not exist', async () => {
@@ -406,6 +551,7 @@ describe('DocumentsService', () => {
         where: { id: mockDocumentId },
         data: {
           processingStatus: 'processing',
+          errorMessage: null,
           updatedAt: expect.any(Date),
         },
       });
@@ -708,7 +854,7 @@ describe('DocumentsService', () => {
         await callback(mockPrismaService);
       });
       mockPrismaService.document.delete.mockResolvedValue(mockDocument);
-      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsUploaded: 9 });
+      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsCount: 9 });
       mockUnlink.mockResolvedValue(undefined);
 
       const result = await service.deleteDocument(documentId, tenantId);
@@ -724,7 +870,7 @@ describe('DocumentsService', () => {
       expect(mockPrismaService.tenantUsage.update).toHaveBeenCalledWith({
         where: { tenantId },
         data: {
-          documentsUploaded: { decrement: 1 },
+          documentsCount: { decrement: 1 },
         },
       });
 
@@ -784,7 +930,7 @@ describe('DocumentsService', () => {
         await callback(mockPrismaService);
       });
       mockPrismaService.document.delete.mockResolvedValue(mockDocument);
-      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsUploaded: 9 });
+      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsCount: 9 });
       mockUnlink.mockRejectedValue(new Error('Permission denied'));
 
       const result = await service.deleteDocument(documentId, tenantId);
@@ -800,7 +946,7 @@ describe('DocumentsService', () => {
         await callback(mockPrismaService);
       });
       mockPrismaService.document.delete.mockResolvedValue(mockDocument);
-      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsUploaded: 9 });
+      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsCount: 9 });
 
       const fileNotFoundError = new Error('File not found') as NodeJS.ErrnoException;
       fileNotFoundError.code = 'ENOENT';
@@ -819,7 +965,7 @@ describe('DocumentsService', () => {
         await callback(mockPrismaService);
       });
       mockPrismaService.document.delete.mockResolvedValue(mockDocument);
-      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsUploaded: 9 });
+      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsCount: 9 });
       mockUnlink.mockResolvedValue(undefined);
 
       await service.deleteDocument(documentId, tenantId);
@@ -828,7 +974,7 @@ describe('DocumentsService', () => {
       expect(mockPrismaService.tenantUsage.update).toHaveBeenCalledWith({
         where: { tenantId },
         data: {
-          documentsUploaded: { decrement: 1 },
+          documentsCount: { decrement: 1 },
         },
       });
 

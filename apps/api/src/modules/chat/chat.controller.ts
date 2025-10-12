@@ -61,9 +61,10 @@ export class ChatController {
   @HttpCode(HttpStatus.CREATED)
   async createMessage(
     @CurrentTenant() tenantId: string,
+    @CurrentUser() user: UserFromJwt,
     @Body() dto: CreateMessageDto,
   ): Promise<ChatMessageResponseDto> {
-    return this.chatService.createMessage(dto.session_id, tenantId, dto);
+    return this.chatService.createMessage(dto.session_id, tenantId, user.userId, dto);
   }
 
   @Get('sessions/:id/messages')

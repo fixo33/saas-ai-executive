@@ -13,6 +13,7 @@ import { ChatModule } from './modules/chat/chat.module';
 import { ContactModule } from './modules/contact/contact.module';
 import { SubscriptionModule } from './modules/subscription/subscription.module';
 import { AdminModule } from './modules/admin/admin.module';
+import { UsageModule } from './modules/usage/usage.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { TrialExpirationMiddleware } from './common/middleware/trial-expiration.middleware';
 import { envValidationSchema } from './config/env.validation';
@@ -48,6 +49,7 @@ import { envValidationSchema } from './config/env.validation';
     ContactModule,
     SubscriptionModule,
     AdminModule,
+    UsageModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiWorkerClient } from './ai-worker.client';
+import { UsageService } from '../usage/usage.service';
 import { promises as fs } from 'fs';
 import { join } from 'path';
 import { v4 as uuid } from 'uuid';
@@ -27,6 +28,7 @@ export class DocumentsService {
   constructor(
     private prisma: PrismaService,
     private aiWorkerClient: AiWorkerClient,
+    private usageService: UsageService,
   ) {}
 
   async findAll(tenantId: string, options?: { status?: string; limit?: number; offset?: number }) {
@@ -100,7 +102,18 @@ export class DocumentsService {
         },
       });
 
-      // 5. Return formatted response
+      // 5. Increment document usage counter
+      try {
+        await this.usageService.incrementDocumentCount(tenantId);
+      } catch (counterError) {
+        this.logger.error(
+          `Failed to increment document count for tenant ${tenantId} after successful upload`,
+          counterError
+        );
+        // Don't fail the upload, just log the error
+      }
+
+      // 6. Return formatted response
       return {
         id: document.id,
         filename: document.filename,
@@ -216,7 +229,6 @@ export class DocumentsService {
         {
           documentId,
           error: error instanceof Error ? error.message : 'Unknown error',
-          tenantId: document?.tenantId,
         }
       );
 

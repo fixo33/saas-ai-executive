@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ChatService } from './chat.service';
 import { PrismaService } from '../../prisma/prisma.service';
+import { UsageService } from '../usage/usage.service';
+import { AIWorkerClient } from './ai-worker.client';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 
 describe('ChatService', () => {
@@ -19,7 +21,18 @@ describe('ChatService', () => {
       create: jest.fn(),
       findMany: jest.fn(),
     },
+    user: {
+      findUnique: jest.fn(),
+    },
     $transaction: jest.fn(),
+  };
+
+  const mockUsageService = {
+    incrementMessageCounters: jest.fn().mockResolvedValue(undefined),
+  };
+
+  const mockAIWorkerClient = {
+    streamGenerate: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -29,6 +42,14 @@ describe('ChatService', () => {
         {
           provide: PrismaService,
           useValue: mockPrisma,
+        },
+        {
+          provide: UsageService,
+          useValue: mockUsageService,
+        },
+        {
+          provide: AIWorkerClient,
+          useValue: mockAIWorkerClient,
         },
       ],
     }).compile();
@@ -145,6 +166,7 @@ describe('ChatService', () => {
     it('should create message and update session timestamp', async () => {
       const sessionId = 'session-123';
       const tenantId = 'tenant-123';
+      const userId = 'user-123';
       const dto = {
         session_id: sessionId,
         role: 'user' as const,
@@ -161,6 +183,7 @@ describe('ChatService', () => {
 
       const mockSession = {
         id: sessionId,
+        userId,
         tenantId,
       };
 
@@ -173,8 +196,16 @@ describe('ChatService', () => {
         createdAt: new Date(),
       };
 
+      const mockUser = {
+        id: userId,
+        subscription_status: 'trial',
+      };
+
       // Mock session verification
       mockPrisma.chatSession.findFirst.mockResolvedValue(mockSession as any);
+
+      // Mock user fetch
+      mockPrisma.user.findUnique.mockResolvedValue(mockUser as any);
 
       // Mock transaction
       mockPrisma.$transaction.mockImplementation(async (callback) => {
@@ -183,7 +214,7 @@ describe('ChatService', () => {
       mockPrisma.chatMessage.create.mockResolvedValue(mockMessage as any);
       mockPrisma.chatSession.update.mockResolvedValue({} as any);
 
-      const result = await service.createMessage(sessionId, tenantId, dto);
+      const result = await service.createMessage(sessionId, tenantId, userId, dto);
 
       expect(mockPrisma.chatSession.findFirst).toHaveBeenCalledWith({
         where: {
@@ -213,6 +244,7 @@ describe('ChatService', () => {
     it('should throw ForbiddenException when session does not belong to tenant', async () => {
       const sessionId = 'session-123';
       const tenantId = 'tenant-123';
+      const userId = 'user-123';
       const dto = {
         session_id: sessionId,
         role: 'user' as const,
@@ -221,7 +253,7 @@ describe('ChatService', () => {
 
       mockPrisma.chatSession.findFirst.mockResolvedValue(null);
 
-      await expect(service.createMessage(sessionId, tenantId, dto))
+      await expect(service.createMessage(sessionId, tenantId, userId, dto))
         .rejects.toThrow(ForbiddenException);
 
       expect(mockPrisma.chatSession.findFirst).toHaveBeenCalledWith({
@@ -229,6 +261,271 @@ describe('ChatService', () => {
           id: sessionId,
           tenantId,
         },
+      });
+    });
+
+    describe('UsageService Integration', () => {
+      it('should call incrementMessageCounters for user messages with trial plan', async () => {
+        const sessionId = 'session-123';
+        const tenantId = 'tenant-123';
+        const userId = 'user-123';
+        const dto = {
+          session_id: sessionId,
+          role: 'user' as const,
+          content: 'Hello world',
+        };
+
+        const mockSession = {
+          id: sessionId,
+          userId,
+          tenantId,
+        };
+
+        const mockMessage = {
+          id: 'message-123',
+          sessionId,
+          role: 'user',
+          content: 'Hello world',
+          createdAt: new Date(),
+        };
+
+        const mockUser = {
+          id: userId,
+          subscription_status: 'trial',
+        };
+
+        // Mock session verification
+        mockPrisma.chatSession.findFirst.mockResolvedValue(mockSession as any);
+
+        // Mock user fetch
+        mockPrisma.user.findUnique.mockResolvedValue(mockUser as any);
+
+        // Mock transaction
+        mockPrisma.$transaction.mockImplementation(async (callback) => {
+          return await callback(mockPrisma);
+        });
+        mockPrisma.chatMessage.create.mockResolvedValue(mockMessage as any);
+        mockPrisma.chatSession.update.mockResolvedValue({} as any);
+
+        const result = await service.createMessage(sessionId, tenantId, userId, dto);
+
+        // Verify counter increment was called with trial plan type
+        expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(tenantId, 'trial');
+
+        // Verify successful message creation
+        expect(result).toEqual({
+          id: 'message-123',
+          role: 'user',
+          content: 'Hello world',
+          citations: undefined,
+          created_at: mockMessage.createdAt,
+        });
+      });
+
+      it('should call incrementMessageCounters for user messages with active plan', async () => {
+        const sessionId = 'session-123';
+        const tenantId = 'tenant-123';
+        const userId = 'user-123';
+        const dto = {
+          session_id: sessionId,
+          role: 'user' as const,
+          content: 'Hello world',
+        };
+
+        const mockSession = {
+          id: sessionId,
+          userId,
+          tenantId,
+        };
+
+        const mockMessage = {
+          id: 'message-123',
+          sessionId,
+          role: 'user',
+          content: 'Hello world',
+          createdAt: new Date(),
+        };
+
+        const mockUser = {
+          id: userId,
+          subscription_status: 'active',
+        };
+
+        // Mock session verification
+        mockPrisma.chatSession.findFirst.mockResolvedValue(mockSession as any);
+
+        // Mock user fetch
+        mockPrisma.user.findUnique.mockResolvedValue(mockUser as any);
+
+        // Mock transaction
+        mockPrisma.$transaction.mockImplementation(async (callback) => {
+          return await callback(mockPrisma);
+        });
+        mockPrisma.chatMessage.create.mockResolvedValue(mockMessage as any);
+        mockPrisma.chatSession.update.mockResolvedValue({} as any);
+
+        const result = await service.createMessage(sessionId, tenantId, userId, dto);
+
+        // Verify counter increment was called with active plan type
+        expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(tenantId, 'active');
+
+        // Verify successful message creation
+        expect(result).toEqual({
+          id: 'message-123',
+          role: 'user',
+          content: 'Hello world',
+          citations: undefined,
+          created_at: mockMessage.createdAt,
+        });
+      });
+
+      it('should NOT call incrementMessageCounters for assistant messages', async () => {
+        const sessionId = 'session-123';
+        const tenantId = 'tenant-123';
+        const userId = 'user-123';
+        const dto = {
+          session_id: sessionId,
+          role: 'assistant' as const,
+          content: 'Hello! How can I help you?',
+        };
+
+        const mockSession = {
+          id: sessionId,
+          userId,
+          tenantId,
+        };
+
+        const mockMessage = {
+          id: 'message-123',
+          sessionId,
+          role: 'assistant',
+          content: 'Hello! How can I help you?',
+          createdAt: new Date(),
+        };
+
+        // Mock session verification
+        mockPrisma.chatSession.findFirst.mockResolvedValue(mockSession as any);
+
+        // Mock transaction (no user fetch needed for assistant messages)
+        mockPrisma.$transaction.mockImplementation(async (callback) => {
+          return await callback(mockPrisma);
+        });
+        mockPrisma.chatMessage.create.mockResolvedValue(mockMessage as any);
+        mockPrisma.chatSession.update.mockResolvedValue({} as any);
+
+        const result = await service.createMessage(sessionId, tenantId, userId, dto);
+
+        // Verify counter increment was NOT called for assistant messages
+        expect(mockUsageService.incrementMessageCounters).not.toHaveBeenCalled();
+
+        // Verify successful message creation
+        expect(result).toEqual({
+          id: 'message-123',
+          role: 'assistant',
+          content: 'Hello! How can I help you?',
+          citations: undefined,
+          created_at: mockMessage.createdAt,
+        });
+      });
+
+      it('should handle counter increment errors gracefully', async () => {
+        const sessionId = 'session-123';
+        const tenantId = 'tenant-123';
+        const userId = 'user-123';
+        const dto = {
+          session_id: sessionId,
+          role: 'user' as const,
+          content: 'Hello world',
+        };
+
+        const mockSession = {
+          id: sessionId,
+          userId,
+          tenantId,
+        };
+
+        const mockMessage = {
+          id: 'message-123',
+          sessionId,
+          role: 'user',
+          content: 'Hello world',
+          createdAt: new Date(),
+        };
+
+        const mockUser = {
+          id: userId,
+          subscription_status: 'trial',
+        };
+
+        // Mock session verification
+        mockPrisma.chatSession.findFirst.mockResolvedValue(mockSession as any);
+
+        // Mock user fetch
+        mockPrisma.user.findUnique.mockResolvedValue(mockUser as any);
+
+        // Mock transaction
+        mockPrisma.$transaction.mockImplementation(async (callback) => {
+          return await callback(mockPrisma);
+        });
+        mockPrisma.chatMessage.create.mockResolvedValue(mockMessage as any);
+        mockPrisma.chatSession.update.mockResolvedValue({} as any);
+
+        // Mock UsageService to throw error
+        mockUsageService.incrementMessageCounters.mockRejectedValue(new Error('Database error'));
+
+        // Message creation should still succeed even though counter increment fails
+        const result = await service.createMessage(sessionId, tenantId, userId, dto);
+
+        // Verify successful message creation despite counter increment failure
+        expect(result).toEqual({
+          id: 'message-123',
+          role: 'user',
+          content: 'Hello world',
+          citations: undefined,
+          created_at: mockMessage.createdAt,
+        });
+
+        // Verify counter increment was attempted
+        expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(tenantId, 'trial');
+      });
+
+      it('should NOT increment counters if message creation fails', async () => {
+        const sessionId = 'session-123';
+        const tenantId = 'tenant-123';
+        const userId = 'user-123';
+        const dto = {
+          session_id: sessionId,
+          role: 'user' as const,
+          content: 'Hello world',
+        };
+
+        const mockSession = {
+          id: sessionId,
+          userId,
+          tenantId,
+        };
+
+        const mockUser = {
+          id: userId,
+          subscription_status: 'trial',
+        };
+
+        // Mock session verification
+        mockPrisma.chatSession.findFirst.mockResolvedValue(mockSession as any);
+
+        // Mock user fetch
+        mockPrisma.user.findUnique.mockResolvedValue(mockUser as any);
+
+        // Mock transaction to fail during message creation
+        mockPrisma.$transaction.mockRejectedValue(new Error('Database error'));
+
+        // Should reject and not increment counter
+        await expect(
+          service.createMessage(sessionId, tenantId, userId, dto)
+        ).rejects.toThrow('Database error');
+
+        // Ensure counter increment was NOT called
+        expect(mockUsageService.incrementMessageCounters).not.toHaveBeenCalled();
       });
     });
   });

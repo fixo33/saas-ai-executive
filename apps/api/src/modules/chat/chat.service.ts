@@ -1,6 +1,7 @@
 import { Injectable, ForbiddenException, NotFoundException, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AIWorkerClient, StreamEvent } from './ai-worker.client';
+import { UsageService } from '../usage/usage.service';
 import { CreateSessionDto } from './dto/create-session.dto';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { UpdateSessionDto } from './dto/update-session.dto';
@@ -13,7 +14,8 @@ export class ChatService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly aiWorkerClient: AIWorkerClient
+    private readonly aiWorkerClient: AIWorkerClient,
+    private readonly usageService: UsageService
   ) {}
 
   async createSession(tenantId: string, userId: string, dto: CreateSessionDto): Promise<ChatSessionResponseDto> {
@@ -95,7 +97,7 @@ export class ChatService {
     };
   }
 
-  async createMessage(sessionId: string, tenantId: string, dto: CreateMessageDto): Promise<ChatMessageResponseDto> {
+  async createMessage(sessionId: string, tenantId: string, userId: string, dto: CreateMessageDto): Promise<ChatMessageResponseDto> {
     // First verify the session belongs to the tenant
     const session = await this.prisma.chatSession.findFirst({
       where: {
@@ -127,6 +129,31 @@ export class ChatService {
 
       return message;
     });
+
+    // Increment usage counters for user messages only (not assistant messages)
+    if (dto.role === 'user') {
+      try {
+        // Fetch user to determine subscription status
+        const user = await this.prisma.user.findUnique({
+          where: { id: userId },
+          select: { subscription_status: true },
+        });
+
+        if (user) {
+          // Determine plan type for counter logic
+          const planType = user.subscription_status === 'active' ? 'active' : 'trial';
+
+          // Increment appropriate counters
+          await this.usageService.incrementMessageCounters(tenantId, planType);
+        }
+      } catch (counterError) {
+        this.logger.error(
+          `Failed to increment message counters for tenant ${tenantId} after successful message save`,
+          counterError
+        );
+        // Don't fail the message creation, just log the error
+      }
+    }
 
     return {
       id: result.id,
@@ -265,7 +292,7 @@ export class ChatService {
       role: 'user',
       content: dto.content,
     };
-    await this.createMessage(dto.session_id, tenantId, userMessageDto);
+    await this.createMessage(dto.session_id, tenantId, session.userId, userMessageDto);
 
     // Step 3: Call AIWorkerClient.streamGenerate with stream=true
     // Buffer content deltas and citations in memory
@@ -305,7 +332,7 @@ export class ChatService {
             content: fullResponse,
             citations: citations.length > 0 ? citations as any : undefined,
           };
-          await this.createMessage(dto.session_id, tenantId, assistantMessageDto);
+          await this.createMessage(dto.session_id, tenantId, session.userId, assistantMessageDto);
 
           this.logger.log(
             `Streaming chat response completed and saved to database`,
