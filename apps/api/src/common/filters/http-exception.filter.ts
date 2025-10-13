@@ -9,6 +9,7 @@ import {
 import { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
 import { captureException } from '../../config/sentry.config';
+import { ExtendedRequest } from '../interfaces/extended-request.interface';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -19,10 +20,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
-    const request = ctx.getRequest<Request>();
+    const request = ctx.getRequest<ExtendedRequest>();
 
-    const correlationId = request['correlationId'] || 'unknown';
-    const tenantId = request['tenantId'] || 'unknown';
+    const correlationId = request.correlationId || 'unknown';
+    const tenantId = request.tenantId || 'unknown';
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let errorCode = 'INTERNAL_SERVER_ERROR';

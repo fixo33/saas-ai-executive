@@ -61,7 +61,7 @@ export class TrialExpirationMiddleware implements NestMiddleware {
 
         // Log deactivation event
         this.logger.warn(
-          `Trial expired and user deactivated: ${user.email} (ID: ${user.id}) - Expiration: ${user.subscriptionExpiresAt.toISOString()}`,
+          `Trial expired and user deactivated: ${user.email} (ID: ${user.id}) - Expiration: ${user.subscriptionExpiresAt?.toISOString() || 'unknown'}`,
         );
       }
 

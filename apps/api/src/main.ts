@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe, APP_INTERCEPTOR } from '@nestjs/common';
+import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { CorrelationIdInterceptor } from './common/interceptors/correlation-id.interceptor';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
@@ -43,7 +43,7 @@ async function bootstrap() {
   app.setGlobalPrefix('v1');
 
   // Register correlation ID interceptor globally
-  app.useGlobalInterceptors(new CorrelationIdInterceptor(app.get('WinstonLogger')));
+  app.useGlobalInterceptors(new CorrelationIdInterceptor());
 
   // Register global exception filter
   const configService = app.get('ConfigService');

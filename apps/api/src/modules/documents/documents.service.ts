@@ -136,16 +136,25 @@ export class DocumentsService {
   async triggerProcessing(documentId: string): Promise<void> {
     this.logger.log(`Triggering AI processing for documentId: ${documentId}`);
 
+    // 1. Fetch document from database
+    const document = await this.prisma.document.findUnique({
+      where: { id: documentId },
+      select: {
+        id: true,
+        tenantId: true,
+        filePath: true,
+        fileType: true,
+      },
+    });
+
+    if (!document) {
+      throw new NotFoundException(`Document with ID ${documentId} not found`);
+    }
+
+    // Store tenantId for error logging
+    const documentTenantId = document.tenantId;
+
     try {
-      // 1. Fetch document from database
-      const document = await this.prisma.document.findUnique({
-        where: { id: documentId },
-      });
-
-      if (!document) {
-        throw new NotFoundException(`Document with ID ${documentId} not found`);
-      }
-
       // 2. Update status to 'processing'
       await this.prisma.document.update({
         where: { id: documentId },
@@ -213,7 +222,7 @@ export class DocumentsService {
             {
               documentId,
               errorMessage,
-              tenantId: document?.tenantId,
+              tenantId: documentTenantId,
             }
           );
         } catch (updateError) {
@@ -312,6 +321,11 @@ export class DocumentsService {
       // 1. Find the document and verify tenant ownership
       const document = await this.prisma.document.findUnique({
         where: { id: documentId },
+        select: {
+          id: true,
+          tenantId: true,
+          filePath: true,
+        },
       });
 
       if (!document) {

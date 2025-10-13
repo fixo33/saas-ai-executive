@@ -1,7 +1,7 @@
 import { Injectable, InternalServerErrorException, HttpException, HttpStatus, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SES } from '@aws-sdk/client-ses';
-import { ContactDto } from './dto/contact';
+import { ContactDto } from './dto/contact.dto';
 
 @Injectable()
 export class ContactService {
@@ -152,6 +152,8 @@ export class ContactService {
         }
       }
 
+      // This should never be reached, but TypeScript needs it
+      throw new InternalServerErrorException('Unexpected error in email sending');
     } catch (error: any) {
       this.logger.error('Contact form submission error:', error);
 

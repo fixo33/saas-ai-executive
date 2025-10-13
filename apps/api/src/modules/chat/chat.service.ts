@@ -136,12 +136,12 @@ export class ChatService {
         // Fetch user to determine subscription status
         const user = await this.prisma.user.findUnique({
           where: { id: userId },
-          select: { subscription_status: true },
+          select: { subscriptionStatus: true },
         });
 
         if (user) {
           // Determine plan type for counter logic
-          const planType = user.subscription_status === 'active' ? 'active' : 'trial';
+          const planType = user.subscriptionStatus === 'active' ? 'active' : 'trial';
 
           // Increment appropriate counters
           await this.usageService.incrementMessageCounters(tenantId, planType);

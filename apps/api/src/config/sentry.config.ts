@@ -16,22 +16,13 @@ export function configureSentry() {
       // Add integrations
       integrations: [
         // Enable HTTP requests tracing
-        Sentry.httpIntegration({
-          // Track outgoing HTTP requests
-          tracing: true,
-        }),
+        Sentry.httpIntegration(),
 
         // Enable Node.js performance monitoring
         nodeProfilingIntegration(),
 
         // Express integration for request context
-        Sentry.expressIntegration({
-          // Specify which routes to track
-          requestHandler: {
-            // Don't track health checks
-            shouldHandleRequest: (req) => !req.path?.includes('/health'),
-          },
-        }),
+        Sentry.expressIntegration(),
       ],
 
       // Set release version for better error tracking
@@ -63,8 +54,6 @@ export function configureSentry() {
         tags: {
           service: 'api-gateway',
         },
-        // Server name for multi-instance deployments
-        serverName: process.env.HOSTNAME || 'unknown',
       },
     });
 

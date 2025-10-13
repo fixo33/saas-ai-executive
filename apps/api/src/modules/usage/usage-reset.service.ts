@@ -38,12 +38,12 @@ export class UsageResetService {
     // Find all premium tenants due for reset
     const tenantsToReset = await this.prisma.tenantUsage.findMany({
       where: {
-        usage_reset_date: {
+        usageResetDate: {
           lte: now,
         },
         tenant: {
           tenantLimits: {
-            plan_type: 'premium', // Only premium users
+            planType: 'active', // Only premium users
           },
         },
       },
@@ -51,7 +51,7 @@ export class UsageResetService {
         tenant: {
           select: {
             id: true,
-            company_name: true,
+            companyName: true,
           },
         },
       },
@@ -72,27 +72,27 @@ export class UsageResetService {
     try {
       await this.prisma.$transaction(async (prisma) => {
         for (const tenantUsage of tenantsToReset) {
-          const previousCount = tenantUsage.messages_this_month;
+          const previousCount = tenantUsage.messagesThisMonth;
           const nextResetDate = this.calculateNextResetDate(now);
 
           await prisma.tenantUsage.update({
-            where: { tenant_id: tenantUsage.tenant_id },
+            where: { tenantId: tenantUsage.tenantId },
             data: {
-              messages_this_month: 0,
-              usage_reset_date: nextResetDate,
-              last_reset_at: now,
-              updated_at: now,
+              messagesThisMonth: 0,
+              usageResetDate: nextResetDate,
+              lastResetAt: now,
+              updatedAt: now,
             },
           });
 
           // Log reset operation
           this.logger.log(
-            `Monthly usage reset for tenant ${tenantUsage.tenant_id} (${tenantUsage.tenant.company_name}): ${previousCount} -> 0`
+            `Monthly usage reset for tenant ${tenantUsage.tenantId} (${tenantUsage.tenant.companyName}): ${previousCount} -> 0`
           );
 
           resetDetails.push({
-            tenant_id: tenantUsage.tenant_id,
-            company_name: tenantUsage.tenant.company_name,
+            tenant_id: tenantUsage.tenantId,
+            company_name: tenantUsage.tenant.companyName,
             previous_count: previousCount,
             reset_timestamp: now,
           });
@@ -118,12 +118,12 @@ export class UsageResetService {
     }
 
     const tenantUsage = await this.prisma.tenantUsage.findUnique({
-      where: { tenant_id: tenantId },
+      where: { tenantId },
       include: {
         tenant: {
           select: {
             id: true,
-            company_name: true,
+            companyName: true,
           },
         },
       },
@@ -133,24 +133,24 @@ export class UsageResetService {
       throw new NotFoundException(`Tenant usage not found: ${tenantId}`);
     }
 
-    const previousCount = tenantUsage.messages_this_month;
+    const previousCount = tenantUsage.messagesThisMonth;
     const now = new Date();
     const nextResetDate = this.calculateNextResetDate(now);
 
     try {
       const updatedUsage = await this.prisma.tenantUsage.update({
-        where: { tenant_id: tenantId },
+        where: { tenantId },
         data: {
-          messages_this_month: 0,
-          usage_reset_date: nextResetDate,
-          last_reset_at: now,
-          updated_at: now,
+          messagesThisMonth: 0,
+          usageResetDate: nextResetDate,
+          lastResetAt: now,
+          updatedAt: now,
         },
       });
 
       // Log admin action for audit trail
       this.logger.log(
-        `Manual usage reset by admin ${adminId} for tenant ${tenantId} (${tenantUsage.tenant.company_name}): ${previousCount} -> 0`
+        `Manual usage reset by admin ${adminId} for tenant ${tenantId} (${tenantUsage.tenant.companyName}): ${previousCount} -> 0`
       );
 
       return {
