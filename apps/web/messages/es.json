@@ -78,6 +78,9 @@
     }
   },
   "usage": {
+    "common": {
+      "unknown": "Desconocido"
+    },
     "dashboard": {
       "title": "Resumen de uso",
       "planBadge": "Plan {plan}",
