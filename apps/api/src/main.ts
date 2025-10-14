@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
 import { CorrelationIdInterceptor } from './common/interceptors/correlation-id.interceptor';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
@@ -46,7 +47,7 @@ async function bootstrap() {
   app.useGlobalInterceptors(new CorrelationIdInterceptor());
 
   // Register global exception filter
-  const configService = app.get('ConfigService');
+  const configService = app.get(ConfigService);
   app.useGlobalFilters(new HttpExceptionFilter(configService));
 
   await app.listen(process.env.PORT ?? 3001);
