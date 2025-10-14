@@ -73,20 +73,50 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
   const t = useTranslations();
   const [isLimitModalOpen, setIsLimitModalOpen] = useState(false);
 
-  const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+  const translateOrFallback = (
+    key: string,
+    fallback: string,
+    values?: Record<string, unknown>
+  ) => {
+    try {
+      const translated = values ? (t as any)(key, values) : (t as any)(key);
+      if (typeof translated === 'string' && translated.length > 0 && translated !== key) {
+        return translated;
+      }
+      if (typeof (t as any).has === 'function' && (t as any).has(key)) {
+        return translated;
+      }
+    } catch (error) {
+      /* noop - fallback will be used */
+    }
+    return fallback;
+  };
 
-  const translateOrFallback = (key: string, fallback: string) =>
-    typeof t.has === 'function' && t.has(key) ? t(key as any) : fallback;
+  const toTitleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
-  const planLabel = translateOrFallback(
-    `usage.planTypes.${usage.plan_type}`,
-    capitalize(usage.plan_type)
+  const normalizeValue = (value: string | null | undefined) =>
+    typeof value === 'string' && value.trim().length > 0 ? value : 'unknown';
+
+  const unknownLabel = translateOrFallback('usage.common.unknown', 'Unknown');
+
+  const buildUsageLabel = (
+    namespace: 'planTypes' | 'subscriptionStatus',
+    value: string | null | undefined
+  ) => {
+    const normalized = normalizeValue(value);
+    const fallback = normalized === 'unknown' ? unknownLabel : toTitleCase(normalized);
+    return translateOrFallback(`usage.${namespace}.${normalized}`, fallback);
+  };
+
+  const planLabel = buildUsageLabel('planTypes', usage.plan_type as string | null | undefined);
+
+  const subscriptionLabel = buildUsageLabel(
+    'subscriptionStatus',
+    usage.subscription_status as string | null | undefined
   );
 
-  const subscriptionLabel = translateOrFallback(
-    `usage.subscriptionStatus.${usage.subscription_status}`,
-    capitalize(usage.subscription_status)
-  );
+  const shouldShowTrialCountdown =
+    usage.plan_type === 'trial' && typeof usage.days_until_trial_expiry === 'number';
 
   // Auto-open limit modal when limit is reached
   useEffect(() => {
@@ -131,12 +161,20 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
             </CardTitle>
             <div className="flex items-center gap-2">
               <Badge variant={getPlanBadgeVariant(usage.plan_type)}>
-                {t('usage.dashboard.planBadge', { plan: planLabel })}
+                {translateOrFallback(
+                  'usage.dashboard.planBadge',
+                  `${planLabel} Plan`,
+                  { plan: planLabel }
+                )}
               </Badge>
               <Badge
                 variant={usage.subscription_status === 'active' ? 'default' : 'secondary'}
               >
-                {t('usage.dashboard.statusBadge', { status: subscriptionLabel })}
+                {translateOrFallback(
+                  'usage.dashboard.statusBadge',
+                  subscriptionLabel,
+                  { status: subscriptionLabel }
+                )}
               </Badge>
             </div>
           </div>
@@ -163,8 +201,8 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
       </div>
 
       {/* Trial Countdown - only for trial users */}
-      {usage.plan_type === 'trial' && usage.days_until_trial_expiry !== null && (
-        <TrialCountdown daysRemaining={usage.days_until_trial_expiry} />
+      {shouldShowTrialCountdown && (
+        <TrialCountdown daysRemaining={usage.days_until_trial_expiry as number} />
       )}
 
       {/* Plan Information Card */}
@@ -177,20 +215,26 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             <div key="plan-type">
-              <span className="text-muted-foreground">{t('usage.planDetails.planType')}: </span>
+              <span className="text-muted-foreground">
+                {translateOrFallback('usage.planDetails.planType', 'Plan Type')}:{' '}
+              </span>
               <span className="font-medium">{planLabel}</span>
             </div>
             <div key="subscription-status">
-              <span className="text-muted-foreground">{t('usage.planDetails.status')}: </span>
+              <span className="text-muted-foreground">
+                {translateOrFallback('usage.planDetails.status', 'Status')}:{' '}
+              </span>
               <span className="font-medium">{subscriptionLabel}</span>
             </div>
           </div>
 
           {usage.plan_type === 'premium' && usage.usage_reset_date && (
             <div className="text-sm">
-              <span className="text-muted-foreground">{t('usage.planDetails.nextReset')}: </span>
+              <span className="text-muted-foreground">
+                {translateOrFallback('usage.planDetails.nextReset', 'Next reset')}:{' '}
+              </span>
               <span className="font-medium">
-                {usage.usage_reset_date.toLocaleDateString()}
+                {usage.usage_reset_date!.toLocaleDateString()}
               </span>
             </div>
           )}
@@ -198,10 +242,10 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
           <div className="pt-4 border-t">
             <div className="flex flex-col sm:flex-row gap-3">
               <Button onClick={handleUpgrade} variant="default" className="flex-1">
-                {t('usage.planDetails.upgrade')}
+                {translateOrFallback('usage.planDetails.upgrade', 'Upgrade')}
               </Button>
               <Button onClick={handleContact} variant="outline" className="flex-1">
-                {t('usage.planDetails.contactSupport')}
+                {translateOrFallback('usage.planDetails.contactSupport', 'Contact support')}
               </Button>
             </div>
           </div>

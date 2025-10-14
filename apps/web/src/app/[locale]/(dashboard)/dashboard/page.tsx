@@ -54,7 +54,10 @@ export default function DashboardPage() {
   // Try to use real API, fall back to mock data
   const { usage, isLoading, error, refreshUsage } = useUsage();
   const mockUsageData = createMockUsageData();
-  const displayUsage = usage || mockUsageData;
+
+  // Validate that usage has required nested properties
+  const isValidUsage = usage && usage.documents && usage.messages;
+  const displayUsage = isValidUsage ? usage : mockUsageData;
 
   const handleLogout = () => {
     logout();

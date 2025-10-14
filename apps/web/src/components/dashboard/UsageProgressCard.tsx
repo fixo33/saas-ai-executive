@@ -38,6 +38,25 @@ export function UsageProgressCard({
 }: UsageProgressCardProps) {
   const t = useTranslations();
 
+  const translateOrFallback = (
+    key: string,
+    fallback: string,
+    values?: Record<string, unknown>
+  ) => {
+    try {
+      const translated = values ? (t as any)(key, values) : (t as any)(key);
+      if (typeof translated === 'string' && translated.length > 0 && translated !== key) {
+        return translated;
+      }
+      if (typeof (t as any).has === 'function' && (t as any).has(key)) {
+        return translated;
+      }
+    } catch (error) {
+      /* noop - fallback will be used */
+    }
+    return fallback;
+  };
+
   const percentageDisplay = Math.round(percentage * 100);
   const progressColor = getProgressColor(percentage);
   const progressVariant = getProgressVariant(percentage);
@@ -61,8 +80,8 @@ export function UsageProgressCard({
   };
 
   const typeLabels: Record<typeof type, string> = {
-    documents: t('usage.labels.documents'),
-    messages: t('usage.labels.messages')
+    documents: translateOrFallback('usage.labels.documents', 'Documents'),
+    messages: translateOrFallback('usage.labels.messages', 'Messages')
   };
 
   const daysUntilReset = getDaysUntilReset(resetDate ?? null);
@@ -84,11 +103,15 @@ export function UsageProgressCard({
         {/* Progress bar with custom color */}
         <div className="space-y-2">
           <div className="flex justify-between text-sm text-muted-foreground">
-            <span>{t('usage.progress.used', { count: current })}</span>
+            <span>
+              {translateOrFallback('usage.progress.used', `${current} used`, {
+                count: current
+              })}
+            </span>
             <span>
               {limit === Infinity
-                ? t('usage.progress.unlimited')
-                : t('usage.progress.limit', { value: limit })}
+                ? translateOrFallback('usage.progress.unlimited', 'Unlimited')
+                : translateOrFallback('usage.progress.limit', `${limit}`, { value: limit })}
             </span>
           </div>
           <div className="relative">
@@ -120,7 +143,7 @@ export function UsageProgressCard({
         {/* Warning when near limit */}
         {percentage >= 0.8 && percentage < 1.0 && (
           <div className="text-sm text-yellow-600 bg-yellow-50 p-2 rounded">
-            {t('usage.progress.nearLimit', {
+            {t('usage.nearLimit', {
               type: typeLabels[type],
               remaining: limit - current
             })}
@@ -130,7 +153,7 @@ export function UsageProgressCard({
         {/* Limit reached message */}
         {percentage >= 1.0 && (
           <div className="text-sm text-red-600 bg-red-50 p-2 rounded">
-            {t('usage.progress.limitReached', { type: typeLabels[type] })}
+            {t('usage.limitReached', { type: typeLabels[type] })}
           </div>
         )}
       </CardContent>
