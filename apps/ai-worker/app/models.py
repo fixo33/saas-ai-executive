@@ -3,8 +3,9 @@ SQLAlchemy models for Python AI Worker
 Manages Document and DocumentChunk tables with pgvector embeddings
 """
 
+import uuid
 from sqlalchemy import Column, String, Integer, Text, TIMESTAMP, ForeignKey, text
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import UUID, JSONB, BYTEA
 from sqlalchemy.orm import declarative_base, relationship
 from pgvector.sqlalchemy import Vector
 
@@ -34,7 +35,7 @@ class Document(Base):
     """
     __tablename__ = "documents"
 
-    id = Column(String, primary_key=True)  # TEXT type to match Prisma's UUID string mapping
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))  # TEXT type to match Prisma's UUID string mapping
     tenant_id = Column(
         String,  # TEXT type to match Prisma's UUID mapping
         ForeignKey("tenants.id", ondelete="CASCADE"),
@@ -49,7 +50,7 @@ class Document(Base):
     error_message = Column(Text, nullable=True)
     metadata_ = Column("metadata", JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     upload_date = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("NOW()"))
-    updated_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("NOW()"), onupdate=text("NOW()"))
+    updated_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("NOW()"))
 
     # Relationships
     chunks = relationship("DocumentChunk", back_populates="document", cascade="all, delete-orphan")
@@ -65,7 +66,7 @@ class DocumentChunk(Base):
     """
     __tablename__ = "document_chunks"
 
-    id = Column(String, primary_key=True)  # TEXT type to match Prisma's UUID string mapping
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))  # TEXT type to match Prisma's UUID string mapping
     document_id = Column(
         String,  # TEXT type to match Prisma's UUID string mapping
         ForeignKey("documents.id", ondelete="CASCADE"),
@@ -78,9 +79,10 @@ class DocumentChunk(Base):
     )
     chunk_index = Column(Integer, nullable=False)
     content = Column(Text, nullable=False)
-    embedding = Column(Vector(3072))  # pgvector type with 3072 dimensions
+    embedding = Column(BYTEA)  # Using BYTEA to match Prisma schema
     metadata_ = Column("metadata", JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("NOW()"))
+    updated_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("NOW()"), onupdate=text("NOW()"))
 
     # Relationships
     document = relationship("Document", back_populates="chunks")
