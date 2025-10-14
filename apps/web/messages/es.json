@@ -67,7 +67,7 @@
   },
   "dashboard": {
     "title": "Panel",
-    "welcome": "¡Bienvenido, <span className=\"font-semibold\">{name}</span>!",
+    "welcome": "¡Bienvenido, {name}!",
     "successMessage": "Has iniciado sesión exitosamente en Asistente Ejecutivo IA.",
     "userInfo": {
       "email": "Correo",

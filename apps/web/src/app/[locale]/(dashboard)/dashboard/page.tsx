@@ -77,8 +77,8 @@ export default function DashboardPage() {
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-3xl font-bold">{t('dashboard.title')}</h1>
           <div className="flex items-center gap-4">
-            <LanguageSelector />
-            <Button onClick={handleLogout} variant="outline">
+            <LanguageSelector key="language-selector" />
+            <Button key="logout-button" onClick={handleLogout} variant="outline">
               {t('nav.logout')}
             </Button>
           </div>
@@ -88,12 +88,11 @@ export default function DashboardPage() {
         <Card className="mb-8">
           <CardContent className="pt-6">
             <div className="space-y-4">
-              <p
-                className="text-xl"
-                dangerouslySetInnerHTML={{
-                  __html: t('dashboard.welcome', { name: user?.name || 'User' })
-                }}
-              />
+              <p className="text-xl">
+                {t.rich('dashboard.welcome', {
+                  name: <span className="font-semibold">{user?.name || 'User'}</span>
+                })}
+              </p>
               <div className="bg-blue-50 border border-blue-200 rounded p-4">
                 <p className="text-sm text-blue-800">
                   {t('dashboard.successMessage')}
@@ -106,15 +105,15 @@ export default function DashboardPage() {
         {/* Usage Dashboard */}
         {isLoading ? (
           <div className="space-y-6">
-            <Skeleton className="h-32 w-full" />
+            <Skeleton key="header-skeleton" className="h-32 w-full" />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Skeleton className="h-48 w-full" />
-              <Skeleton className="h-48 w-full" />
+              <Skeleton key="card-skeleton-1" className="h-48 w-full" />
+              <Skeleton key="card-skeleton-2" className="h-48 w-full" />
             </div>
-            <Skeleton className="h-64 w-full" />
+            <Skeleton key="chart-skeleton" className="h-64 w-full" />
           </div>
         ) : error ? (
-          <Card>
+          <Card key="error-card">
             <CardContent className="pt-6">
               <div className="text-center space-y-4">
                 <p className="text-red-600">
@@ -128,6 +127,7 @@ export default function DashboardPage() {
           </Card>
         ) : (
           <UsageDashboard
+            key="usage-dashboard"
             usage={displayUsage}
             onUpgrade={handleUpgrade}
             onContact={handleContact}
@@ -141,19 +141,19 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-              <div>
+              <div key="user-email">
                 <span className="text-muted-foreground">Email: </span>
                 <span className="font-medium">{user?.email}</span>
               </div>
-              <div>
+              <div key="user-tenant-id">
                 <span className="text-muted-foreground">Tenant ID: </span>
                 <span className="font-medium">{user?.tenant_id}</span>
               </div>
-              <div>
+              <div key="user-subscription">
                 <span className="text-muted-foreground">Subscription: </span>
                 <span className="font-medium capitalize">{user?.subscription_status}</span>
               </div>
-              <div>
+              <div key="user-language">
                 <span className="text-muted-foreground">Language: </span>
                 <span className="font-medium">{user?.language_preference}</span>
               </div>

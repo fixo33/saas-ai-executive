@@ -111,4 +111,10 @@ export class UsageService {
       throw new InternalServerErrorException('Failed to retrieve usage data');
     }
   }
+
+  async getDashboardUsage(tenantId: string): Promise<UsageDashboard> {
+    // For now, use the same logic as getCurrentUsage
+    // This can be extended later to include additional dashboard-specific data
+    return this.getCurrentUsage(tenantId);
+  }
 }

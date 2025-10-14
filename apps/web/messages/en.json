@@ -67,7 +67,7 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "welcome": "Welcome, <span className=\"font-semibold\">{name}</span>!",
+    "welcome": "Welcome, {name}!",
     "successMessage": "You have successfully signed in to AI Executive Assistant.",
     "userInfo": {
       "email": "Email",

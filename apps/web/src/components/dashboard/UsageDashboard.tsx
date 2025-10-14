@@ -131,12 +131,14 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
       {/* Usage Progress Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <UsageProgressCard
+          key="documents-progress"
           type="documents"
           current={usage.documents.current}
           limit={usage.documents.limit}
           percentage={usage.documents.percentage}
         />
         <UsageProgressCard
+          key="messages-progress"
           type="messages"
           current={usage.messages.current}
           limit={usage.messages.limit}
@@ -159,11 +161,11 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-            <div>
+            <div key="plan-type">
               <span className="text-muted-foreground">{t('usage.planDetails.planType')}: </span>
               <span className="font-medium capitalize">{usage.plan_type}</span>
             </div>
-            <div>
+            <div key="subscription-status">
               <span className="text-muted-foreground">{t('usage.planDetails.status')}: </span>
               <span className="font-medium capitalize">{usage.subscription_status}</span>
             </div>

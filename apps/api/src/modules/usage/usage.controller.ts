@@ -13,4 +13,10 @@ export class UsageController {
   async getCurrentUsage(@CurrentTenant() tenantId: string) {
     return this.usageService.getCurrentUsage(tenantId);
   }
+
+  @Get('dashboard')
+  @HttpCode(HttpStatus.OK)
+  async getDashboardUsage(@CurrentTenant() tenantId: string) {
+    return this.usageService.getDashboardUsage(tenantId);
+  }
 }
