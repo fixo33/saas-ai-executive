@@ -52,17 +52,40 @@ export function LimitReachedModal({
   const hasLimit = hasLimitReached(usage);
   const limitTypes = getLimitTypes(usage);
 
+  const translateOrFallback = (
+    key: string,
+    fallback: string,
+    values?: Record<string, unknown>
+  ) => {
+    try {
+      const translated = values ? (t as any)(key, values) : (t as any)(key);
+      if (typeof translated === 'string' && translated.length > 0 && translated !== key) {
+        return translated;
+      }
+      if (typeof (t as any).has === 'function' && (t as any).has(key)) {
+        return translated;
+      }
+    } catch (error) {
+      /* noop - fallback will be used */
+    }
+    return fallback;
+  };
+
   const typeLabels: Record<'documents' | 'messages', string> = {
-    documents: t('usage.labels.documents'),
-    messages: t('usage.labels.messages')
+    documents: translateOrFallback('usage.labels.documents', 'documents'),
+    messages: translateOrFallback('usage.labels.messages', 'messages')
   };
 
   const formatTypeList = (types: ('documents' | 'messages')[]) =>
     types.length === 2
-      ? t('usage.labels.conjunction', {
-          first: typeLabels.documents,
-          second: typeLabels.messages
-        })
+      ? translateOrFallback(
+          'usage.labels.conjunction',
+          `${typeLabels.documents} and ${typeLabels.messages}`,
+          {
+            first: typeLabels.documents,
+            second: typeLabels.messages
+          }
+        )
       : typeLabels[types[0]];
 
   // Auto-open modal when limit is reached
@@ -92,28 +115,36 @@ export function LimitReachedModal({
         <DialogHeader>
           <DialogTitle className="text-red-600 flex items-center gap-2">
             <span className="text-2xl">🚫</span>
-            {t('usage.limitReached.title')}
+            {translateOrFallback('usage.limitReached.title', 'usage.limitReached.title')}
           </DialogTitle>
           <DialogDescription className="text-left">
             {limitTypes.length === 1 ? (
-              t('usage.limitReached.description.single', {
-                type: formatTypeList(limitTypes),
-                current: limitTypes[0] === 'documents'
-                  ? usage.documents.current
-                  : usage.messages.current,
-                limit: limitTypes[0] === 'documents'
-                  ? usage.documents.limit
-                  : usage.messages.limit
-              })
+              translateOrFallback(
+                'usage.limitReached.description.single',
+                `usage.limitReached.description.single: ${formatTypeList(limitTypes)}`,
+                {
+                  type: formatTypeList(limitTypes),
+                  current: limitTypes[0] === 'documents'
+                    ? usage.documents.current
+                    : usage.messages.current,
+                  limit: limitTypes[0] === 'documents'
+                    ? usage.documents.limit
+                    : usage.messages.limit
+                }
+              )
             ) : (
-              t('usage.limitReached.description.multiple', {
-                documentsLabel: typeLabels.documents,
-                messagesLabel: typeLabels.messages,
-                documentsCurrent: usage.documents.current,
-                documentsLimit: usage.documents.limit,
-                messagesCurrent: usage.messages.current,
-                messagesLimit: usage.messages.limit
-              })
+              translateOrFallback(
+                'usage.limitReached.description.multiple',
+                `usage.limitReached.description.multiple: ${typeLabels.documents}, ${typeLabels.messages}`,
+                {
+                  documentsLabel: typeLabels.documents,
+                  messagesLabel: typeLabels.messages,
+                  documentsCurrent: usage.documents.current,
+                  documentsLimit: usage.documents.limit,
+                  messagesCurrent: usage.messages.current,
+                  messagesLimit: usage.messages.limit
+                }
+              )
             )}
           </DialogDescription>
         </DialogHeader>
@@ -121,9 +152,13 @@ export function LimitReachedModal({
         <div className="space-y-4">
           <Alert className="border-red-200 bg-red-50 text-red-800">
             <AlertDescription>
-              {t('usage.limitReached.blocked', {
-                types: formatTypeList(limitTypes)
-              })}
+              {translateOrFallback(
+                'usage.limitReached.blocked',
+                `usage.limitReached.blocked: ${formatTypeList(limitTypes)}`,
+                {
+                  types: formatTypeList(limitTypes)
+                }
+              )}
             </AlertDescription>
           </Alert>
 
@@ -133,14 +168,14 @@ export function LimitReachedModal({
               className="flex-1"
               variant="default"
             >
-              {t('usage.limitReached.upgrade')}
+              {translateOrFallback('usage.limitReached.upgrade', 'usage.limitReached.upgrade')}
             </Button>
             <Button
               onClick={handleContact}
               variant="outline"
               className="flex-1"
             >
-              {t('usage.limitReached.contact')}
+              {translateOrFallback('usage.limitReached.contact', 'usage.limitReached.contact')}
             </Button>
           </div>
 
@@ -151,7 +186,7 @@ export function LimitReachedModal({
               size="sm"
               className="text-muted-foreground"
             >
-              {t('usage.limitReached.later')}
+              {translateOrFallback('usage.limitReached.later', 'usage.limitReached.later')}
             </Button>
           </div>
         </div>

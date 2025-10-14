@@ -36,20 +36,43 @@ function getWarningTypes(usage: UsageDashboard): ('documents' | 'messages')[] {
 export function LimitWarningBanner({ usage }: LimitWarningBannerProps) {
   const t = useTranslations();
 
+  const translateOrFallback = (
+    key: string,
+    fallback: string,
+    values?: Record<string, unknown>
+  ) => {
+    try {
+      const translated = values ? (t as any)(key, values) : (t as any)(key);
+      if (typeof translated === 'string' && translated.length > 0 && translated !== key) {
+        return translated;
+      }
+      if (typeof (t as any).has === 'function' && (t as any).has(key)) {
+        return translated;
+      }
+    } catch (error) {
+      /* noop - fallback will be used */
+    }
+    return fallback;
+  };
+
   const hasWarning = hasWarningUsage(usage);
   const warningTypes = getWarningTypes(usage);
 
   const typeLabels: Record<'documents' | 'messages', string> = {
-    documents: t('usage.labels.documents'),
-    messages: t('usage.labels.messages')
+    documents: translateOrFallback('usage.labels.documents', 'documents'),
+    messages: translateOrFallback('usage.labels.messages', 'messages')
   };
 
   const formatTypeList = (types: ('documents' | 'messages')[]) =>
     types.length === 2
-      ? t('usage.labels.conjunction', {
-          first: typeLabels.documents,
-          second: typeLabels.messages
-        })
+      ? translateOrFallback(
+          'usage.labels.conjunction',
+          `${typeLabels.documents} and ${typeLabels.messages}`,
+          {
+            first: typeLabels.documents,
+            second: typeLabels.messages
+          }
+        )
       : typeLabels[types[0]];
 
   if (!hasWarning) {
@@ -64,20 +87,28 @@ export function LimitWarningBanner({ usage }: LimitWarningBannerProps) {
           <AlertDescription className="text-sm font-medium">
             {warningTypes.length === 1 ? (
               // Single warning
-              t('usage.warning.single', {
-                type: formatTypeList(warningTypes),
-                remaining: warningTypes[0] === 'documents'
-                  ? usage.documents.limit - usage.documents.current
-                  : usage.messages.limit - usage.messages.current
-              })
+              translateOrFallback(
+                'usage.warning.single',
+                `usage.warning.single: ${formatTypeList(warningTypes)}`,
+                {
+                  type: formatTypeList(warningTypes),
+                  remaining: warningTypes[0] === 'documents'
+                    ? usage.documents.limit - usage.documents.current
+                    : usage.messages.limit - usage.messages.current
+                }
+              )
             ) : (
               // Multiple warnings
-              t('usage.warning.multiple', {
-                documentsLabel: typeLabels.documents,
-                messagesLabel: typeLabels.messages,
-                documentsRemaining: usage.documents.limit - usage.documents.current,
-                messagesRemaining: usage.messages.limit - usage.messages.current
-              })
+              translateOrFallback(
+                'usage.warning.multiple',
+                `usage.warning.multiple: ${typeLabels.documents}, ${typeLabels.messages}`,
+                {
+                  documentsLabel: typeLabels.documents,
+                  messagesLabel: typeLabels.messages,
+                  documentsRemaining: usage.documents.limit - usage.documents.current,
+                  messagesRemaining: usage.messages.limit - usage.messages.current
+                }
+              )
             )}
           </AlertDescription>
         </div>

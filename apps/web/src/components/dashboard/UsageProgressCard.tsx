@@ -143,17 +143,27 @@ export function UsageProgressCard({
         {/* Warning when near limit */}
         {percentage >= 0.8 && percentage < 1.0 && (
           <div className="text-sm text-yellow-600 bg-yellow-50 p-2 rounded">
-            {t('usage.nearLimit', {
-              type: typeLabels[type],
-              remaining: limit - current
-            })}
+            {translateOrFallback(
+              'usage.nearLimit',
+              `usage.nearLimit: ${typeLabels[type]}`,
+              {
+                type: typeLabels[type],
+                remaining: limit - current
+              }
+            )}
           </div>
         )}
 
         {/* Limit reached message */}
         {percentage >= 1.0 && (
           <div className="text-sm text-red-600 bg-red-50 p-2 rounded">
-            {t('usage.limitReached', { type: typeLabels[type] })}
+            {translateOrFallback(
+              'usage.limitReached',
+              `usage.limitReached: ${typeLabels[type]}`,
+              {
+                type: typeLabels[type]
+              }
+            )}
           </div>
         )}
       </CardContent>
