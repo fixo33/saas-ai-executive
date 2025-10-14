@@ -77,6 +77,65 @@
       "language": "Idioma preferido"
     }
   },
+  "usage": {
+    "dashboard": {
+      "title": "Resumen de uso",
+      "planBadge": "Plan {plan}",
+      "statusBadge": "{status}"
+    },
+    "planTypes": {
+      "trial": "Prueba",
+      "premium": "Premium",
+      "enterprise": "Empresarial"
+    },
+    "subscriptionStatus": {
+      "trial": "Prueba",
+      "active": "Activa",
+      "inactive": "Inactiva"
+    },
+    "labels": {
+      "documents": "Documentos",
+      "messages": "Mensajes",
+      "conjunction": "{first} y {second}"
+    },
+    "progress": {
+      "used": "{count} usados",
+      "unlimited": "Ilimitado",
+      "limit": "Límite: {value}",
+      "resetsIn": "Se reinicia en {days, plural, one {# día} other {# días}} ({date})",
+      "nearLimit": "Solo quedan {remaining} {type}",
+      "limitReached": "Se alcanzó el límite de {type}"
+    },
+    "trial": {
+      "expired": "Tu período de prueba ha finalizado. Mejora tu plan para continuar usando la plataforma.",
+      "expiringSoon": "Tu período de prueba termina en {days, plural, one {# día} other {# días}}. Mejora ahora para conservar el acceso.",
+      "upgradeNow": "Mejorar ahora",
+      "daysRemaining": "{days, plural, one {# día de prueba restante} other {# días de prueba restantes}}"
+    },
+    "warning": {
+      "single": "Estás por alcanzar el límite de {type}. Solo quedan {remaining}.",
+      "multiple": "Estás por alcanzar el límite de {documentsLabel} (quedan {documentsRemaining}) y {messagesLabel} (quedan {messagesRemaining})."
+    },
+    "limitReached": {
+      "title": "Se alcanzó el límite de uso",
+      "description": {
+        "single": "Has alcanzado el límite de {type}. Uso actual: {current} de {limit}.",
+        "multiple": "Has alcanzado el límite de {documentsLabel} ({documentsCurrent}/{documentsLimit}) y {messagesLabel} ({messagesCurrent}/{messagesLimit})."
+      },
+      "blocked": "Los nuevos {types} quedan bloqueados temporalmente hasta que mejores tu plan o se reinicie el uso.",
+      "upgrade": "Mejorar plan",
+      "contact": "Contactar soporte",
+      "later": "Luego"
+    },
+    "planDetails": {
+      "title": "Detalles del plan",
+      "planType": "Tipo de plan",
+      "status": "Estado de suscripción",
+      "nextReset": "Próximo reinicio de uso",
+      "upgrade": "Mejorar",
+      "contactSupport": "Contactar soporte"
+    }
+  },
   "documents": {
     "title": "Documentos",
     "description": "Sube documentos de negocio para análisis de IA y recomendaciones estratégicas",

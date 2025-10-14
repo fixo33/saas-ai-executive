@@ -39,6 +39,19 @@ export function LimitWarningBanner({ usage }: LimitWarningBannerProps) {
   const hasWarning = hasWarningUsage(usage);
   const warningTypes = getWarningTypes(usage);
 
+  const typeLabels: Record<'documents' | 'messages', string> = {
+    documents: t('usage.labels.documents'),
+    messages: t('usage.labels.messages')
+  };
+
+  const formatTypeList = (types: ('documents' | 'messages')[]) =>
+    types.length === 2
+      ? t('usage.labels.conjunction', {
+          first: typeLabels.documents,
+          second: typeLabels.messages
+        })
+      : typeLabels[types[0]];
+
   if (!hasWarning) {
     return null;
   }
@@ -52,7 +65,7 @@ export function LimitWarningBanner({ usage }: LimitWarningBannerProps) {
             {warningTypes.length === 1 ? (
               // Single warning
               t('usage.warning.single', {
-                type: warningTypes[0],
+                type: formatTypeList(warningTypes),
                 remaining: warningTypes[0] === 'documents'
                   ? usage.documents.limit - usage.documents.current
                   : usage.messages.limit - usage.messages.current
@@ -60,7 +73,8 @@ export function LimitWarningBanner({ usage }: LimitWarningBannerProps) {
             ) : (
               // Multiple warnings
               t('usage.warning.multiple', {
-                types: warningTypes.join(' and '),
+                documentsLabel: typeLabels.documents,
+                messagesLabel: typeLabels.messages,
                 documentsRemaining: usage.documents.limit - usage.documents.current,
                 messagesRemaining: usage.messages.limit - usage.messages.current
               })

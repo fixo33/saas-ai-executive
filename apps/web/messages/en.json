@@ -77,6 +77,65 @@
       "language": "Preferred Language"
     }
   },
+  "usage": {
+    "dashboard": {
+      "title": "Usage overview",
+      "planBadge": "{plan} plan",
+      "statusBadge": "{status}"
+    },
+    "planTypes": {
+      "trial": "Trial",
+      "premium": "Premium",
+      "enterprise": "Enterprise"
+    },
+    "subscriptionStatus": {
+      "trial": "Trial",
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "labels": {
+      "documents": "Documents",
+      "messages": "Messages",
+      "conjunction": "{first} and {second}"
+    },
+    "progress": {
+      "used": "{count} used",
+      "unlimited": "Unlimited",
+      "limit": "Limit: {value}",
+      "resetsIn": "Resets in {days, plural, one {# day} other {# days}} ({date})",
+      "nearLimit": "Only {remaining} {type} remaining",
+      "limitReached": "{type} limit reached"
+    },
+    "trial": {
+      "expired": "Your trial has ended. Upgrade to continue using the platform.",
+      "expiringSoon": "Your trial ends in {days, plural, one {# day} other {# days}}. Upgrade now to keep access.",
+      "upgradeNow": "Upgrade now",
+      "daysRemaining": "{days, plural, one {# day left in your trial} other {# days left in your trial}}"
+    },
+    "warning": {
+      "single": "You're approaching the limit for {type}. Only {remaining} remaining.",
+      "multiple": "You're approaching the limit for {documentsLabel} ({documentsRemaining} left) and {messagesLabel} ({messagesRemaining} left)."
+    },
+    "limitReached": {
+      "title": "Usage limit reached",
+      "description": {
+        "single": "You've reached the limit for {type}. Current usage: {current} of {limit}.",
+        "multiple": "You've reached the limit for both {documentsLabel} ({documentsCurrent}/{documentsLimit}) and {messagesLabel} ({messagesCurrent}/{messagesLimit})."
+      },
+      "blocked": "New {types} are temporarily blocked until you upgrade or the usage resets.",
+      "upgrade": "Upgrade plan",
+      "contact": "Contact support",
+      "later": "Maybe later"
+    },
+    "planDetails": {
+      "title": "Plan details",
+      "planType": "Plan type",
+      "status": "Subscription status",
+      "nextReset": "Next usage reset",
+      "upgrade": "Upgrade",
+      "contactSupport": "Contact support"
+    }
+  },
   "documents": {
     "title": "Documents",
     "description": "Upload business documents for AI analysis and strategic recommendations",

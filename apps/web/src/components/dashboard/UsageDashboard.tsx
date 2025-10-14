@@ -73,6 +73,21 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
   const t = useTranslations();
   const [isLimitModalOpen, setIsLimitModalOpen] = useState(false);
 
+  const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+
+  const translateOrFallback = (key: string, fallback: string) =>
+    typeof t.has === 'function' && t.has(key) ? t(key as any) : fallback;
+
+  const planLabel = translateOrFallback(
+    `usage.planTypes.${usage.plan_type}`,
+    capitalize(usage.plan_type)
+  );
+
+  const subscriptionLabel = translateOrFallback(
+    `usage.subscriptionStatus.${usage.subscription_status}`,
+    capitalize(usage.subscription_status)
+  );
+
   // Auto-open limit modal when limit is reached
   useEffect(() => {
     const hasLimitReached = usage.documents.percentage >= 1.0 || usage.messages.percentage >= 1.0;
@@ -116,12 +131,12 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
             </CardTitle>
             <div className="flex items-center gap-2">
               <Badge variant={getPlanBadgeVariant(usage.plan_type)}>
-                {usage.plan_type.charAt(0).toUpperCase() + usage.plan_type.slice(1)} Plan
+                {t('usage.dashboard.planBadge', { plan: planLabel })}
               </Badge>
               <Badge
                 variant={usage.subscription_status === 'active' ? 'default' : 'secondary'}
               >
-                {usage.subscription_status.charAt(0).toUpperCase() + usage.subscription_status.slice(1)}
+                {t('usage.dashboard.statusBadge', { status: subscriptionLabel })}
               </Badge>
             </div>
           </div>
@@ -163,11 +178,11 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
             <div key="plan-type">
               <span className="text-muted-foreground">{t('usage.planDetails.planType')}: </span>
-              <span className="font-medium capitalize">{usage.plan_type}</span>
+              <span className="font-medium">{planLabel}</span>
             </div>
             <div key="subscription-status">
               <span className="text-muted-foreground">{t('usage.planDetails.status')}: </span>
-              <span className="font-medium capitalize">{usage.subscription_status}</span>
+              <span className="font-medium">{subscriptionLabel}</span>
             </div>
           </div>
 

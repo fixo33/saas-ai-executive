@@ -52,6 +52,19 @@ export function LimitReachedModal({
   const hasLimit = hasLimitReached(usage);
   const limitTypes = getLimitTypes(usage);
 
+  const typeLabels: Record<'documents' | 'messages', string> = {
+    documents: t('usage.labels.documents'),
+    messages: t('usage.labels.messages')
+  };
+
+  const formatTypeList = (types: ('documents' | 'messages')[]) =>
+    types.length === 2
+      ? t('usage.labels.conjunction', {
+          first: typeLabels.documents,
+          second: typeLabels.messages
+        })
+      : typeLabels[types[0]];
+
   // Auto-open modal when limit is reached
   useEffect(() => {
     if (hasLimit && !isOpen) {
@@ -84,7 +97,7 @@ export function LimitReachedModal({
           <DialogDescription className="text-left">
             {limitTypes.length === 1 ? (
               t('usage.limitReached.description.single', {
-                type: limitTypes[0],
+                type: formatTypeList(limitTypes),
                 current: limitTypes[0] === 'documents'
                   ? usage.documents.current
                   : usage.messages.current,
@@ -94,6 +107,8 @@ export function LimitReachedModal({
               })
             ) : (
               t('usage.limitReached.description.multiple', {
+                documentsLabel: typeLabels.documents,
+                messagesLabel: typeLabels.messages,
                 documentsCurrent: usage.documents.current,
                 documentsLimit: usage.documents.limit,
                 messagesCurrent: usage.messages.current,
@@ -107,7 +122,7 @@ export function LimitReachedModal({
           <Alert className="border-red-200 bg-red-50 text-red-800">
             <AlertDescription>
               {t('usage.limitReached.blocked', {
-                types: limitTypes.join(' and ')
+                types: formatTypeList(limitTypes)
               })}
             </AlertDescription>
           </Alert>

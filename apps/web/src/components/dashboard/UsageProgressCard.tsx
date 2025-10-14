@@ -60,12 +60,20 @@ export function UsageProgressCard({
     return diffDays > 0 ? diffDays : 0;
   };
 
+  const typeLabels: Record<typeof type, string> = {
+    documents: t('usage.labels.documents'),
+    messages: t('usage.labels.messages')
+  };
+
+  const daysUntilReset = getDaysUntilReset(resetDate ?? null);
+  const resetDisplayDate = formatResetDate(resetDate ?? null);
+
   return (
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="text-lg font-semibold">
-            {type === 'documents' ? 'Documents' : 'Messages'}
+            {typeLabels[type]}
           </CardTitle>
           <Badge variant={progressVariant}>
             {percentageDisplay}%
@@ -76,8 +84,12 @@ export function UsageProgressCard({
         {/* Progress bar with custom color */}
         <div className="space-y-2">
           <div className="flex justify-between text-sm text-muted-foreground">
-            <span>{current} used</span>
-            <span>{limit === Infinity ? 'Unlimited' : limit}</span>
+            <span>{t('usage.progress.used', { count: current })}</span>
+            <span>
+              {limit === Infinity
+                ? t('usage.progress.unlimited')
+                : t('usage.progress.limit', { value: limit })}
+            </span>
           </div>
           <div className="relative">
             <Progress
@@ -98,9 +110,9 @@ export function UsageProgressCard({
         {/* Reset information for premium users */}
         {type === 'messages' && resetDate && (
           <div className="text-sm text-muted-foreground">
-            {t('usage.resetsIn', {
-              days: getDaysUntilReset(resetDate),
-              date: formatResetDate(resetDate)
+            {t('usage.progress.resetsIn', {
+              days: daysUntilReset ?? 0,
+              date: resetDisplayDate ?? ''
             })}
           </div>
         )}
@@ -108,8 +120,8 @@ export function UsageProgressCard({
         {/* Warning when near limit */}
         {percentage >= 0.8 && percentage < 1.0 && (
           <div className="text-sm text-yellow-600 bg-yellow-50 p-2 rounded">
-            {t('usage.nearLimit', {
-              type: type,
+            {t('usage.progress.nearLimit', {
+              type: typeLabels[type],
               remaining: limit - current
             })}
           </div>
@@ -118,7 +130,7 @@ export function UsageProgressCard({
         {/* Limit reached message */}
         {percentage >= 1.0 && (
           <div className="text-sm text-red-600 bg-red-50 p-2 rounded">
-            {t('usage.limitReached', { type })}
+            {t('usage.progress.limitReached', { type: typeLabels[type] })}
           </div>
         )}
       </CardContent>

@@ -13,7 +13,7 @@ import type { UsageDashboard as UsageDashboardType } from '@/types/usage';
 
 // Mock data for development since API has issues
 function createMockUsageData(): UsageDashboardType {
-  const planType: UsageDashboardType['plan_type'] = 'trial'; // Change this to test different scenarios
+  let planType: UsageDashboardType['plan_type'] = 'trial'; // Change this to test different scenarios
   const baseUsage = {
     tenant_id: 'mock-tenant-123',
     plan_type: planType,
