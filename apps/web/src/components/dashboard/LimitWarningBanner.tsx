@@ -81,7 +81,7 @@ export function LimitWarningBanner({ usage }: LimitWarningBannerProps) {
 
   return (
     <Alert className="border-yellow-200 bg-yellow-50 text-yellow-800">
-      <div className="flex items-center gap-2">
+      <div className="col-span-full flex items-center gap-2 justify-between w-full">
         <span className="text-lg">⚠️</span>
         <div className="flex-1">
           <AlertDescription className="text-sm font-medium">
