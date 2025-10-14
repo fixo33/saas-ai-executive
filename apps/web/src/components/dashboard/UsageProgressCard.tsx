@@ -144,8 +144,8 @@ export function UsageProgressCard({
         {percentage >= 0.8 && percentage < 1.0 && (
           <div className="text-sm text-yellow-600 bg-yellow-50 p-2 rounded">
             {translateOrFallback(
-              'usage.nearLimit',
-              `usage.nearLimit: ${typeLabels[type]}`,
+              'usage.progress.nearLimit',
+              `Only ${limit - current} ${typeLabels[type]} remaining`,
               {
                 type: typeLabels[type],
                 remaining: limit - current
@@ -158,8 +158,8 @@ export function UsageProgressCard({
         {percentage >= 1.0 && (
           <div className="text-sm text-red-600 bg-red-50 p-2 rounded">
             {translateOrFallback(
-              'usage.limitReached',
-              `usage.limitReached: ${typeLabels[type]}`,
+              'usage.progress.limitReached',
+              `${typeLabels[type]} limit reached`,
               {
                 type: typeLabels[type]
               }

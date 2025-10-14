@@ -137,6 +137,7 @@ export default function ChatLandingPage() {
             </div>
           </div>
         )}
+        </div>
       </div>
     </SubscriptionErrorBoundary>
   );
