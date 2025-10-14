@@ -67,7 +67,8 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "welcome": "Welcome, {name}!",
+  "welcome": "Welcome, <name></name>!",
+  "defaultUser": "User",
     "successMessage": "You have successfully signed in to AI Executive Assistant.",
     "userInfo": {
       "email": "Email",

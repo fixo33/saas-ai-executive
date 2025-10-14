@@ -19,7 +19,7 @@ function createMockUsageData(): UsageDashboardType {
     plan_type: planType,
     subscription_status: 'trial' as const,
     days_until_trial_expiry: planType === 'trial' ? 3 : null,
-    usage_reset_date: planType === 'premium' as UsageDashboardType['plan_type'] ? new Date(Date.now() + 20 * 24 * 60 * 60 * 1000) : null,
+    usage_reset_date: planType === 'premium' ? new Date(Date.now() + 20 * 24 * 60 * 60 * 1000) : null,
   };
 
   if (planType === 'trial') {
@@ -49,6 +49,7 @@ export default function DashboardPage() {
   const locale = useLocale();
   const { user, logout } = useAuth();
   const router = useRouter();
+  const displayName = user?.name?.trim() || t('dashboard.defaultUser');
 
   // Try to use real API, fall back to mock data
   const { usage, isLoading, error, refreshUsage } = useUsage();
@@ -90,11 +91,7 @@ export default function DashboardPage() {
             <div className="space-y-4">
               <p className="text-xl">
                 {t.rich('dashboard.welcome', {
-                  name: (chunks) => (
-                    <span key="dashboard-welcome-name" className="font-semibold">
-                      {user?.name ?? chunks}
-                    </span>
-                  )
+                  name: () => <span className="font-semibold">{displayName}</span>
                 })}
               </p>
               <div className="bg-blue-50 border border-blue-200 rounded p-4">
