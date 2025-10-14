@@ -13,13 +13,13 @@ import type { UsageDashboard as UsageDashboardType } from '@/types/usage';
 
 // Mock data for development since API has issues
 function createMockUsageData(): UsageDashboardType {
-  const planType = 'trial'; // Change this to test different scenarios
+  const planType: UsageDashboardType['plan_type'] = 'trial'; // Change this to test different scenarios
   const baseUsage = {
     tenant_id: 'mock-tenant-123',
-    plan_type: planType as 'trial' | 'premium' | 'enterprise',
+    plan_type: planType,
     subscription_status: 'trial' as const,
     days_until_trial_expiry: planType === 'trial' ? 3 : null,
-    usage_reset_date: planType === 'premium' ? new Date(Date.now() + 20 * 24 * 60 * 60 * 1000) : null,
+    usage_reset_date: planType === 'premium' as UsageDashboardType['plan_type'] ? new Date(Date.now() + 20 * 24 * 60 * 60 * 1000) : null,
   };
 
   if (planType === 'trial') {
@@ -90,7 +90,11 @@ export default function DashboardPage() {
             <div className="space-y-4">
               <p className="text-xl">
                 {t.rich('dashboard.welcome', {
-                  name: <span className="font-semibold">{user?.name || 'User'}</span>
+                  name: (chunks) => (
+                    <span key="dashboard-welcome-name" className="font-semibold">
+                      {user?.name ?? chunks}
+                    </span>
+                  )
                 })}
               </p>
               <div className="bg-blue-50 border border-blue-200 rounded p-4">
