@@ -19,7 +19,7 @@ function createMockUsageData(): UsageDashboardType {
     plan_type: planType,
     subscription_status: 'trial' as const,
     days_until_trial_expiry: planType === 'trial' ? 3 : null,
-    usage_reset_date: planType === 'premium' ? new Date(Date.now() + 20 * 24 * 60 * 60 * 1000) : null,
+    usage_reset_date: (planType as string) === 'premium' ? new Date(Date.now() + 20 * 24 * 60 * 60 * 1000) : null,
   };
 
   if (planType === 'trial') {
