@@ -29,7 +29,13 @@ const toastVariants = cva(
       variant: {
         default: "border bg-background text-foreground",
         destructive:
-          "destructive border-destructive bg-destructive text-destructive-foreground",
+          "border-destructive/50 bg-destructive/20 text-destructive",
+        success:
+          "border-emerald-500/50 bg-emerald-500/20 text-emerald-300",
+        warning:
+          "border-orange-500/50 bg-orange-500/20 text-orange-300",
+        info:
+          "border-primary/50 bg-primary/20 text-primary-light",
       },
     },
     defaultVariants: {
