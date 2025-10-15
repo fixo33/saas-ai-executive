@@ -65,7 +65,7 @@ export default function DesignSystemShowcase() {
                 <Button variant="default">Default</Button>
                 <Button variant="primary-glow">Primary Glow</Button>
                 <Button variant="glass">Glass</Button>
-                <Button variant="ghost-hover">Ghost Hover</Button>
+                <Button variant="ghost">Ghost</Button>
                 <Button variant="outline">Outline</Button>
                 <Button variant="destructive">Destructive</Button>
                 <Button variant="secondary">Secondary</Button>
@@ -77,7 +77,7 @@ export default function DesignSystemShowcase() {
 {`<Button variant="default">Default</Button>
 <Button variant="primary-glow">Primary Glow</Button>
 <Button variant="glass">Glass</Button>
-<Button variant="ghost-hover">Ghost Hover</Button>`}
+<Button variant="ghost">Ghost</Button>`}
                 </pre>
               </div>
             </CardContent>
@@ -390,7 +390,7 @@ showToast('Info message', 'info')`}
                     <li><strong>default:</strong> Standard primary action</li>
                     <li><strong>primary-glow:</strong> Main CTAs with blue glow</li>
                     <li><strong>glass:</strong> Secondary actions on dark backgrounds</li>
-                    <li><strong>ghost-hover:</strong> Tertiary actions, navigation</li>
+                    <li><strong>ghost:</strong> Tertiary actions, navigation</li>
                   </ul>
                 </div>
                 <div>
