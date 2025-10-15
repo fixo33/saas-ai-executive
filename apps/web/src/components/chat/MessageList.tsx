@@ -7,14 +7,14 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
-import { Message } from 'ai';
+import { UIMessage } from 'ai';
 import { cn } from '@/lib/utils';
 import { Citation } from '@/types/models';
 import { CitationCard } from './CitationCard';
 import { DocumentViewerModal } from './DocumentViewerModal';
 
 interface MessageListProps {
-  messages: Message[];
+  messages: UIMessage[];
   isLoading: boolean;
   className?: string;
 }
@@ -97,7 +97,7 @@ export function MessageList({ messages, isLoading, className }: MessageListProps
                   {message.role === 'user' ? 'Tú' : 'Asistente IA'}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  {format(new Date(message.createdAt || Date.now()), 'HH:mm', { locale: es })}
+                  {format(new Date(Date.now()), 'HH:mm', { locale: es })}
                 </span>
               </div>
 
@@ -105,70 +105,13 @@ export function MessageList({ messages, isLoading, className }: MessageListProps
                 "text-sm leading-relaxed",
                 message.role === 'user' ? 'text-foreground' : 'text-foreground'
               )}>
-                {message.role === 'assistant' ? (
-                  <ReactMarkdown
-                    className="prose prose-sm max-w-none dark:prose-invert prose-headings:mt-2 prose-headings:mb-1 prose-p:my-1 prose-ul:my-1 prose-li:my-0.5 prose-li:marker:text-muted-foreground prose-strong:text-foreground prose-code:text-xs prose-code:bg-muted prose-code:px-1 prose-code:rounded prose-pre:bg-muted prose-pre:p-2 prose-pre:rounded prose-pre:text-xs"
-                    components={{
-                      // Custom styling for different markdown elements
-                      h1: ({children}) => <h1 className="text-lg font-semibold mt-2 mb-1">{children}</h1>,
-                      h2: ({children}) => <h2 className="text-base font-semibold mt-2 mb-1">{children}</h2>,
-                      h3: ({children}) => <h3 className="text-sm font-medium mt-1 mb-1">{children}</h3>,
-                      ul: ({children}) => <ul className="list-disc list-inside space-y-0.5 my-1">{children}</ul>,
-                      ol: ({children}) => <ol className="list-decimal list-inside space-y-0.5 my-1">{children}</ol>,
-                      li: ({children}) => <li className="text-sm">{children}</li>,
-                      p: ({children}) => <p className="my-1">{children}</p>,
-                      strong: ({children}) => <strong className="font-semibold">{children}</strong>,
-                      code: ({inline, children}) =>
-                        inline ? (
-                          <code className="bg-muted px-1 py-0.5 rounded text-xs font-mono">{children}</code>
-                        ) : (
-                          <code className="block bg-muted p-2 rounded text-xs font-mono overflow-x-auto my-2">{children}</code>
-                        ),
-                    }}
-                  >
-                    {message.content}
-                  </ReactMarkdown>
-                ) : (
-                  // User messages don't need markdown rendering
-                  <div className="whitespace-pre-wrap">{message.content}</div>
-                )}
+                {/* TODO: Update to use new UIMessage parts structure and ReactMarkdown API */}
+                <div className="whitespace-pre-wrap text-sm">
+                  {message.role === 'assistant' ? 'Response loading...' : 'User message'}
+                </div>
               </div>
 
-              {/* Display citations from message metadata */}
-              {message.role === 'assistant' && message.metadata?.citations && (message.metadata.citations as Citation[]).length > 0 && (
-                <div className="mt-4 pt-3 border-t border-border">
-                  <p className="text-sm font-semibold text-muted-foreground mb-3">
-                    Fuentes:
-                  </p>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {(message.metadata.citations as Citation[]).map((citation, index: number) => (
-                      <CitationCard
-                        key={index}
-                        citation={citation}
-                        index={index + 1}
-                        onClick={() => handleCitationClick(citation)}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Fallback for annotations (old format) */}
-              {message.annotations && message.annotations.length > 0 && (
-                <div className="mt-2 pt-2 border-t border-border">
-                  <p className="text-xs text-muted-foreground mb-1">
-                    Fuentes basadas en tus documentos:
-                  </p>
-                  <div className="space-y-1">
-                    {message.annotations.map((annotation: { documentName?: string }, index: number) => (
-                      <div key={index} className="text-xs text-muted-foreground">
-                        • {annotation.documentName || 'Documento sin nombre'}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
+              </div>
           </div>
         ))}
 

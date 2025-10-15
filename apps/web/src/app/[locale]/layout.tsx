@@ -6,6 +6,7 @@ import { locales } from '@/i18n/config';
 import { Toaster } from '@/components/ui/toast';
 import { QueryProvider } from '@/components/providers/QueryProvider';
 import { AuthProvider } from '@/lib/contexts/auth-context';
+import { SubscriptionProvider } from '@/hooks/useSubscription';
 import { Geist, Geist_Mono } from "next/font/google";
 import "../globals.css";
 
@@ -50,7 +51,9 @@ export default async function LocaleLayout({
       >
         <NextIntlClientProvider messages={messages}>
           <QueryProvider>
-            <AuthProvider>{children}</AuthProvider>
+            <AuthProvider>
+              <SubscriptionProvider>{children}</SubscriptionProvider>
+            </AuthProvider>
           </QueryProvider>
         </NextIntlClientProvider>
         <Toaster />

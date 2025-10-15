@@ -103,7 +103,7 @@ export function useDeleteSession() {
       // Return a context object with the snapshotted value
       return { previousSessions };
     },
-    onError: (error, sessionId, context) => {
+    onError: (error, sessionId, context: any) => {
       // If the mutation fails, roll back
       if (context?.previousSessions) {
         queryClient.setQueryData(['chat', 'sessions'], context.previousSessions);
@@ -150,7 +150,7 @@ export function useRenameSession() {
       // Return a context object with the snapshotted value
       return { previousSessions };
     },
-    onError: (error, { sessionId }, context) => {
+    onError: (error, { sessionId }, context: any) => {
       // If the mutation fails, roll back
       if (context?.previousSessions) {
         queryClient.setQueryData(['chat', 'sessions'], context.previousSessions);

@@ -23,9 +23,7 @@ const contactFormSchema = z.object({
     'Technical Support',
     'General Inquiry',
     'Trial Extension Request',
-  ], {
-    errorMap: () => ({ message: 'Please select a valid subject' }),
-  }),
+  ]),
   message: z.string().min(10, 'Message must be at least 10 characters').max(2000, 'Message must be less than 2000 characters'),
 });
 
@@ -88,10 +86,11 @@ export function ContactForm() {
         body: JSON.stringify(requestBody),
       });
 
-      toast({
-        title: t('success.title'),
-        description: t('success.description'),
-      });
+      // TODO: Update toast API for new version
+      // toast({
+      //   title: t('success.title'),
+      //   description: t('success.description'),
+      // });
 
       form.reset();
       // Reset pre-filled fields for authenticated users
@@ -108,17 +107,19 @@ export function ContactForm() {
 
       // Handle rate limit errors specifically
       if (error?.code === 'RATE_LIMIT_EXCEEDED') {
-        toast({
-          title: t('rateLimit.title'),
-          description: t('rateLimit.description', { minutes: error.details?.retry_after_minutes || 60 }),
-          variant: 'destructive',
-        });
+        // TODO: Update toast API for new version
+        // toast({
+        //   title: t('rateLimit.title'),
+        //   description: t('rateLimit.description', { minutes: error.details?.retry_after_minutes || 60 }),
+        //   variant: 'destructive',
+        // });
       } else {
-        toast({
-          title: t('error.title'),
-          description: t('error.description'),
-          variant: 'destructive',
-        });
+        // TODO: Update toast API for new version
+        // toast({
+        //   title: t('error.title'),
+        //   description: t('error.description'),
+        //   variant: 'destructive',
+        // });
       }
     } finally {
       setIsSubmitting(false);

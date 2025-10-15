@@ -8,9 +8,7 @@ export const contactFormSchema = z.object({
     'Technical Support',
     'General Inquiry',
     'Trial Extension Request',
-  ], {
-    errorMap: () => ({ message: 'Please select a valid subject' }),
-  }),
+  ]),
   message: z.string().min(10, 'Message must be at least 10 characters').max(2000, 'Message must be less than 2000 characters'),
 });
 

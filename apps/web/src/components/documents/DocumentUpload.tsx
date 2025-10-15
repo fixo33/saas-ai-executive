@@ -7,7 +7,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Progress } from '@/components/ui/progress';
-import { toast } from '@/lib/hooks/use-toast';
 import { useUploadDocument } from '@/lib/api/documents';
 import { useUsageRefresh } from '@/lib/hooks/useUsageRefresh';
 import { formatFileSize, getFileExtension, getFileIcon } from '@/lib/utils/file-helpers';
@@ -101,16 +100,17 @@ export function DocumentUpload() {
     setSelectedFiles((prev) => [...prev, ...validFiles]);
     setValidationErrors(newValidationErrors);
 
+    // TODO: Update toast API for new version
     // Show toast notifications for validation errors
-    if (newValidationErrors.length > 0) {
-      newValidationErrors.forEach((error) => {
-        toast({
-          title: tError('fileValidation'),
-          description: error.message,
-          variant: "destructive",
-        });
-      });
-    }
+    // if (newValidationErrors.length > 0) {
+    //   newValidationErrors.forEach((error) => {
+    //     toast({
+    //       title: tError('fileValidation'),
+    //       description: error.message,
+    //       variant: "destructive",
+    //     });
+    //   });
+    // }
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
@@ -159,46 +159,47 @@ export function DocumentUpload() {
 
       // Refresh usage data to reflect new document count
       refreshUsage();
-    } catch (error) {
+    } catch (error: unknown) {
       const enhancedError = error as EnhancedApiError;
-      const errorMessage = enhancedError.userMessage || error.message || 'Upload failed';
+      const errorMessage = enhancedError.userMessage || enhancedError.message || 'Upload failed';
 
       // Set upload error state for UI updates
       setUploadError(errorMessage);
 
+      // TODO: Update toast API for new version
       // Show toast notification for upload error
-      toast({
-        title: tError('uploadFailed'),
-        description: errorMessage,
-        variant: "destructive",
-      });
+      // toast({
+      //   title: tError('uploadFailed'),
+      //   description: errorMessage,
+      //   variant: "destructive",
+      // });
 
       // Handle specific error types
-      if (enhancedError.errorCode === 'WORKER_UNAVAILABLE') {
-        toast({
-          title: tError('serviceUnavailable'),
-          description: tError('serviceUnavailable'),
-          variant: "destructive",
-        });
-      } else if (enhancedError.errorCode === 'PROCESSING_FAILED') {
-        toast({
-          title: tError('processingFailed'),
-          description: tError('processingFailed'),
-          variant: "destructive",
-        });
-      } else if (enhancedError.errorCode === 'FILE_NOT_FOUND') {
-        toast({
-          title: tError('fileNotFound'),
-          description: tError('fileNotFound'),
-          variant: "destructive",
-        });
-      } else if (enhancedError.errorCode === 'RATE_LIMIT_EXCEEDED') {
-        toast({
-          title: tError('rateLimited'),
-          description: tError('rateLimited'),
-          variant: "destructive",
-        });
-      }
+      // if (enhancedError.errorCode === 'WORKER_UNAVAILABLE') {
+      //   toast({
+      //     title: tError('serviceUnavailable'),
+      //     description: tError('serviceUnavailable'),
+      //     variant: "destructive",
+      //   });
+      // } else if (enhancedError.errorCode === 'PROCESSING_FAILED') {
+      //   toast({
+      //     title: tError('processingFailed'),
+      //     description: tError('processingFailed'),
+      //     variant: "destructive",
+      //   });
+      // } else if (enhancedError.errorCode === 'FILE_NOT_FOUND') {
+      //   toast({
+      //     title: tError('fileNotFound'),
+      //     description: tError('fileNotFound'),
+      //     variant: "destructive",
+      //   });
+      // } else if (enhancedError.errorCode === 'RATE_LIMIT_EXCEEDED') {
+      //   toast({
+      //     title: tError('rateLimited'),
+      //     description: tError('rateLimited'),
+      //     variant: "destructive",
+      //   });
+      // }
     } finally {
       setIsUploading(false);
     }

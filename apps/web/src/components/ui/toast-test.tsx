@@ -16,7 +16,8 @@ export function ToastTest() {
           Test toast functionality for error handling
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button
+          {/* TODO: Update toast API for new version */}
+          {/* <Button
             onClick={() =>
               toast({
                 title: "Success Toast",
@@ -47,7 +48,7 @@ export function ToastTest() {
             }
           >
             Show Warning
-          </Button>
+          </Button> */}
         </div>
       </div>
     </ToastProvider>

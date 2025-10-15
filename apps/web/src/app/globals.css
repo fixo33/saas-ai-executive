@@ -37,6 +37,13 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  /* New Design Tokens v2.0 Mappings */
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-light: var(--primary-light);
+  --color-card-glassmorphism: var(--card-glassmorphism);
+  --color-card-glassmorphism-hover: var(--card-glassmorphism-hover);
+  --color-border-glassmorphism: var(--border-glassmorphism);
+  --color-text-muted: var(--text-muted);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -44,7 +51,10 @@
 }
 
 :root {
-  --radius: 0.625rem;
+  /* Light theme (future implementation - Epic 6 focuses on dark theme) */
+  /* TODO: Implement light theme variant in future story */
+  /* Border Radius - Design Tokens v2.0 */
+  --radius: 0.5rem; /* 8px - matches md radius from tokens */
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -79,24 +89,40 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  /* Background Colors - Design Tokens v2.0 */
+  --background: oklch(0.07 0.02 265); /* Dark blue-black base background */
+  --foreground: oklch(1 0 0); /* White text for headings on dark background */
+  --card: oklch(1 0 0 / 0.05); /* Semi-transparent white for glassmorphism cards */
+  --card-foreground: oklch(1 0 0); /* White text on cards */
+  --popover: oklch(1 0 0 / 0.05); /* Match card background for consistency */
+  --popover-foreground: oklch(1 0 0); /* White text on popovers */
+  /* Primary Brand Colors - Design Tokens v2.0 */
+  --primary: oklch(0.558 0.209 255); /* Primary blue for CTA buttons */
+  --primary-foreground: oklch(1 0 0); /* White text on primary buttons */
+  --primary-hover: oklch(0.518 0.209 255); /* Darker blue for hover state */
+  --primary-light: oklch(0.628 0.204 255); /* Lighter primary blue for feature buttons */
+  /* Secondary Colors */
+  --secondary: oklch(1 0 0 / 0.1); /* Light secondary background */
+  --secondary-foreground: oklch(1 0 0); /* White text on secondary */
+  --muted: oklch(1 0 0 / 0.08); /* Muted background */
+  /* Text Colors - Design Tokens v2.0 */
+  --muted-foreground: oklch(0.865 0.013 264); /* Gray-300 for body text and secondary content */
+  --text-muted: oklch(0.647 0.047 264); /* Gray-400 for muted text */
+  /* Glassmorphism Effects - Design Tokens v2.0 */
+  --card-glassmorphism: oklch(1 0 0 / 0.05); /* Semi-transparent white card background */
+  --card-glassmorphism-hover: oklch(1 0 0 / 0.1); /* Hover state for glassmorphism cards */
+  --border-glassmorphism: oklch(1 0 0 / 0.1); /* Semi-transparent white border */
+  --blur-glassmorphism: 12px; /* Backdrop blur for glassmorphism cards */
+  --shadow-primary: 0 10px 15px -3px rgba(60, 131, 246, 0.3), 0 4px 6px -4px rgba(60, 131, 246, 0.3); /* Blue shadow for primary buttons */
+  /* Accent Colors */
+  --accent: oklch(1 0 0 / 0.1); /* Light accent background */
+  --accent-foreground: oklch(1 0 0); /* White text on accent */
+  /* Destructive Color (unchanged) */
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
+  /* Border and Input Colors - Design Tokens v2.0 */
+  --border: oklch(1 0 0 / 10%); /* Semi-transparent white border */
+  --input: oklch(1 0 0 / 15%); /* Slightly more opaque for inputs */
+  --ring: oklch(0.558 0.209 255 / 50%); /* Focus indicator matching primary blue */
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);

@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 import { ContactForm } from '@/components/forms/ContactForm';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -29,7 +30,9 @@ export default function ContactPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ContactForm />
+          <Suspense fallback={<div className="animate-pulse">Loading contact form...</div>}>
+            <ContactForm />
+          </Suspense>
         </CardContent>
       </Card>
 

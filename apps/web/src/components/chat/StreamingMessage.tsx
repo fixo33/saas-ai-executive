@@ -62,41 +62,10 @@ export function StreamingMessage({
           </span>
         </div>
 
-        <div className="text-sm leading-relaxed">
-          <ReactMarkdown
-            className="prose prose-sm max-w-none dark:prose-invert prose-headings:mt-2 prose-headings:mb-1 prose-p:my-1 prose-ul:my-1 prose-li:my-0.5 prose-li:marker:text-muted-foreground prose-strong:text-foreground prose-code:text-xs prose-code:bg-muted prose-code:px-1 prose-code:rounded prose-pre:bg-muted prose-pre:p-2 prose-pre:rounded prose-pre:text-xs"
-            components={{
-              // Custom styling for different markdown elements
-              h1: ({children}) => <h1 className="text-lg font-semibold mt-2 mb-1">{children}</h1>,
-              h2: ({children}) => <h2 className="text-base font-semibold mt-2 mb-1">{children}</h2>,
-              h3: ({children}) => <h3 className="text-sm font-medium mt-1 mb-1">{children}</h3>,
-              ul: ({children}) => <ul className="list-disc list-inside space-y-0.5 my-1">{children}</ul>,
-              ol: ({children}) => <ol className="list-decimal list-inside space-y-0.5 my-1">{children}</ol>,
-              li: ({children}) => <li className="text-sm">{children}</li>,
-              p: ({children}) => (
-                <p className="my-1">
-                  {children}
-                  {!isComplete && (
-                    <span
-                      className={cn(
-                        "inline-block w-2 h-4 ml-1 bg-foreground align-bottom",
-                        showCursor ? "opacity-100" : "opacity-0"
-                      )}
-                    />
-                  )}
-                </p>
-              ),
-              strong: ({children}) => <strong className="font-semibold">{children}</strong>,
-              code: ({inline, children}) =>
-                inline ? (
-                  <code className="bg-muted px-1 py-0.5 rounded text-xs font-mono">{children}</code>
-                ) : (
-                  <code className="block bg-muted p-2 rounded text-xs font-mono overflow-x-auto my-2">{children}</code>
-                ),
-            }}
-          >
+        {/* TODO: Update to use new ReactMarkdown API */}
+          <div className="text-sm leading-relaxed whitespace-pre-wrap">
             {displayedContent}
-          </ReactMarkdown>
+          </div>
 
           {/* Show cursor at the end if not complete and no paragraph tag was rendered */}
           {!isComplete && !displayedContent.includes('\n') && !displayedContent.endsWith('.') && (
@@ -147,6 +116,5 @@ export function StreamingMessage({
           </div>
         )}
       </div>
-    </div>
   );
 }

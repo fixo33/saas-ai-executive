@@ -117,7 +117,7 @@ export function useDeleteDocument() {
       // Return a context object with the snapshotted value
       return { previousDocuments };
     },
-    onError: (error, documentId, context) => {
+    onError: (error, documentId, context: any) => {
       // If the mutation fails, use the context returned from onMutate to roll back
       if (context?.previousDocuments) {
         queryClient.setQueryData(['documents'], context.previousDocuments);

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { MessageCircle, Plus } from 'lucide-react';
@@ -17,7 +17,18 @@ export default function ChatLandingPage() {
   const t = useTranslations('chat');
   const router = useRouter();
   const createSessionMutation = useCreateSession();
+
+  // Prevent SSR issues with subscription hook
+  const [mounted, setMounted] = useState(false);
   const { profile, isTrialSubscription, trialDaysRemaining } = useSubscription();
+
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return null;
+  }
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
 
   const handleCreateSession = async () => {

@@ -105,8 +105,8 @@ export async function apiClient<T>(
       });
 
       // Send critical errors to Sentry if configured
-      if (response.status >= 500 && typeof window !== 'undefined' && (window as Record<string, unknown>).Sentry) {
-        const sentry = (window as Record<string, Record<string, (error: Error, options: Record<string, unknown>) => void>>).Sentry;
+      if (response.status >= 500 && typeof window !== 'undefined' && (window as any).Sentry) {
+        const sentry = (window as any).Sentry;
         sentry.captureException(enhancedError, {
           extra: {
             correlationId: enhancedError.correlationId,
