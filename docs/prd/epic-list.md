@@ -22,4 +22,16 @@
 
 **Objetivo:** Implementar un sistema manual de gestión de suscripciones con controles de administrador para activar/desactivar cuentas de usuario, aplicar restricciones de acceso al chat según el estado de la suscripción, y establecer límites de uso (documentos y mensajes) con tracking automático y enforcement por plan (Trial: 15 docs/50 msgs, Premium: 100 docs/1000 msgs/mes).
 
+## Epic 6: Actualización del Sistema de Diseño (10 stories)
+
+**Objetivo:** Renovar completamente el sistema de diseño visual de la plataforma Executive AI Advisor, migrando del diseño actual (tonos grises/azul simple) a un diseño moderno con gradientes oscuros azul/púrpura, inspirado en el prototipo de Lovable, manteniendo la coherencia con shadcn/ui y estableciendo las bases visuales para futuras funcionalidades de navegación y gestión documental.
+
+**Enfoque Brownfield:** Actualización del sistema existente sin breaking changes. Componentes actualizados mantendrán compatibilidad hacia atrás. Migración gradual con feature flags disponibles para rollback seguro.
+
+## Epic 7: Navegación y Gestión Avanzada de Documentos (12 stories)
+
+**Objetivo:** Implementar un sistema de navegación chat-first (inspirado en ChatGPT/Claude), agregar funcionalidad de clasificación y agrupación de documentos con RAG selectivo, e integrar pagos con Stripe para gestionar suscripciones. El usuario accederá directamente al chat al hacer login, con onboarding inline y sugerencias contextuales para subir documentos, transformando la plataforma en una aplicación SaaS completa, intuitiva y alineada con las expectativas modernas de productos de IA conversacional.
+
+**Dependencias:** Epic 6 debe completarse antes de Epic 7 (navegación usa nuevo sistema de diseño).
+
 ---
