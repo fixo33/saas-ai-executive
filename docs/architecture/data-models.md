@@ -62,6 +62,7 @@ interface User {
   tenant_id: string;
   subscription_status: SubscriptionStatus;
   subscription_expires_at: Date | null;
+  stripe_customer_id: string | null;  // 🆕 Epic 7: Stripe integration
   language_preference: LanguagePreference;
   created_at: Date;
   updated_at: Date;
@@ -75,6 +76,7 @@ interface UserResponse {
   tenant_id: string;
   subscription_status: SubscriptionStatus;
   subscription_expires_at: Date | null;
+  stripe_customer_id: string | null;  // 🆕 Epic 7
   language_preference: LanguagePreference;
   created_at: Date;
 }
@@ -386,6 +388,93 @@ interface UsageDashboard {
 
 ---
 
+## DocumentGroup
+
+**Purpose:** Logical grouping of documents for selective RAG retrieval (Epic 7). Users can organize documents by category (e.g., "Marketing", "Finance", "Legal").
+
+**Key Attributes:**
+- `id`: UUID - Primary key
+- `tenant_id`: UUID - Foreign key to Tenant (isolation)
+- `name`: String - Group name (max 100 chars)
+- `description`: String (nullable) - Optional description
+- `color`: String (nullable) - Hex color for UI (e.g., "#3B82F6")
+- `icon`: String (nullable) - Icon identifier (e.g., "briefcase", "folder")
+- `created_at`: Timestamp
+- `updated_at`: Timestamp
+
+**TypeScript Interface:**
+
+```typescript
+interface DocumentGroup {
+  id: string;
+  tenant_id: string;
+  name: string;
+  description: string | null;
+  color: string | null;
+  icon: string | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
+// With document count for UI
+interface DocumentGroupWithCount {
+  id: string;
+  tenant_id: string;
+  name: string;
+  description: string | null;
+  color: string | null;
+  icon: string | null;
+  document_count: number;
+  created_at: Date;
+  updated_at: Date;
+}
+```
+
+**Relationships:**
+- Many-to-One: Tenant (group belongs to tenant)
+- Many-to-Many: Document (via DocumentGroupMembership)
+
+---
+
+## DocumentGroupMembership
+
+**Purpose:** Junction table for many-to-many relationship between documents and groups. A document can belong to multiple groups.
+
+**Key Attributes:**
+- `id`: UUID - Primary key
+- `document_id`: UUID - Foreign key to Document
+- `group_id`: UUID - Foreign key to DocumentGroup
+- `added_at`: Timestamp - When document was assigned to group
+
+**TypeScript Interface:**
+
+```typescript
+interface DocumentGroupMembership {
+  id: string;
+  document_id: string;
+  group_id: string;
+  added_at: Date;
+}
+
+// For RAG filtering queries
+interface GroupWithDocumentIds {
+  group_id: string;
+  group_name: string;
+  document_ids: string[];
+}
+```
+
+**Relationships:**
+- Many-to-One: Document (membership links to document)
+- Many-to-One: DocumentGroup (membership links to group)
+
+**Index Requirements:**
+- Composite unique index on `(document_id, group_id)` to prevent duplicates
+- Index on `document_id` for efficient lookup
+- Index on `group_id` for efficient group deletion
+
+---
+
 ## Entity Relationship Diagram
 
 ```mermaid
@@ -393,12 +482,16 @@ erDiagram
     Tenant ||--o{ User : "has users"
     Tenant ||--o{ Document : "owns documents"
     Tenant ||--o{ ChatSession : "has sessions"
+    Tenant ||--o{ DocumentGroup : "owns groups"
     Tenant ||--|| TenantLimits : "configured with"
     Tenant ||--|| TenantUsage : "tracks usage"
 
     User ||--o{ ChatSession : "creates sessions"
 
     Document ||--o{ DocumentChunk : "split into chunks"
+    Document ||--o{ DocumentGroupMembership : "belongs to groups"
+
+    DocumentGroup ||--o{ DocumentGroupMembership : "contains documents"
 
     ChatSession ||--o{ ChatMessage : "contains messages"
 
@@ -417,6 +510,7 @@ erDiagram
         string name
         enum subscription_status
         timestamp subscription_expires_at
+        string stripe_customer_id UK
         enum language_preference
         timestamp created_at
         timestamp updated_at
@@ -486,6 +580,31 @@ erDiagram
         timestamp last_reset_at
         timestamp updated_at
     }
+
+    DocumentGroup {
+        uuid id PK
+        uuid tenant_id FK
+        string name
+        string description
+        string color
+        string icon
+        timestamp created_at
+        timestamp updated_at
+    }
+
+    DocumentGroupMembership {
+        uuid id PK
+        uuid document_id FK
+        uuid group_id FK
+        timestamp added_at
+        UNIQUE document_id_group_id
+    }
 ```
+
+**Key Changes (Epic 7):**
+- Added `DocumentGroup` entity for document organization
+- Added `DocumentGroupMembership` junction table for many-to-many relationship
+- Added `stripe_customer_id` to User for Stripe integration
+- Updated Tenant relationships to include DocumentGroup
 
 ---

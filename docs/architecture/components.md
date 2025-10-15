@@ -23,10 +23,12 @@ Major logical components across the fullstack architecture, organized by deploym
 
 **Key Sub-Components:**
 - **Auth Pages** (`/login`, `/register`) - Static or server-rendered
-- **Dashboard** (`/dashboard`) - SSR with usage metrics
-- **Document Manager** (`/documents`) - Upload UI, document list with processing status
-- **Chat Interface** (`/chat/:sessionId`) - Streaming chat with citations display
-- **Settings** (`/settings`) - User profile and preferences
+- **Chat Interface** (`/chat/:sessionId`) - 🔄 PRINCIPAL - Default post-login route, streaming chat with group selector
+- **Usage Dashboard** (`/usage`) - 🔄 RENOMBRADO (ex-dashboard) - SSR with usage metrics
+- **Document Manager** (`/documents`) - 🔄 UPDATED - Upload UI, document list with group filtering
+- **Document Groups** (`/documents/groups`) - 🆕 NEW - Create/manage document groups
+- **Payment Success** (`/payment-success`) - 🆕 NEW - Stripe payment confirmation
+- **Profile** (`/profile`) - 🔄 UPDATED - User settings + Stripe subscription management
 
 ---
 
@@ -44,6 +46,7 @@ Major logical components across the fullstack architecture, organized by deploym
 - PostgreSQL database (Prisma ORM)
 - Python AI Worker (HTTP/Axios)
 - AWS SES (email service)
+- Stripe API (payment processing) - 🆕 Epic 7
 
 **Technology Stack:**
 - NestJS 10, TypeScript 5.3+, Prisma 5.x
@@ -54,8 +57,10 @@ Major logical components across the fullstack architecture, organized by deploym
 - **AuthModule** - Registration, login, JWT generation
 - **UsersModule** - User profile management
 - **DocumentsModule** - Document upload, metadata CRUD, orchestrates AI processing
-- **ChatModule** - Session/message management, proxies RAG queries to AI Worker
+- **DocumentGroupsModule** - 🆕 Epic 7 - CRUD for document groups, group membership management
+- **ChatModule** - 🔄 UPDATED - Session/message management, proxies RAG queries with group filtering
 - **UsageModule** - Limit enforcement, usage tracking, dashboard queries
+- **StripeModule** - 🆕 Epic 7 - Checkout sessions, webhook handling, customer portal
 - **TenantModule** - Tenant management (future: multi-user per tenant)
 
 **Cross-Cutting Concerns:**
@@ -102,12 +107,15 @@ Major logical components across the fullstack architecture, organized by deploym
 6. Update document status in PostgreSQL
 
 **RAG Query Workflow:**
-1. Receive user query and tenant_id
+1. Receive user query, tenant_id, and optional group_ids (🆕 Epic 7)
 2. Generate query embedding
-3. Execute pgvector cosine similarity search (top 5 chunks, filtered by tenant_id)
-4. Construct prompt: system instruction + retrieved context + chat history + user query
-5. Stream GPT-5 completion back to NestJS
-6. Include citations (document sources) in response
+3. Execute pgvector cosine similarity search:
+   - If group_ids provided: JOIN with document_group_memberships, filter by groups
+   - Else: standard search filtered by tenant_id only
+4. Retrieve top 5 chunks (from selected groups if applicable)
+5. Construct prompt: system instruction + retrieved context + chat history + user query
+6. Stream GPT-5 completion back to NestJS
+7. Include citations with group information (🆕 Epic 7)
 
 ---
 
@@ -127,10 +135,13 @@ Major logical components across the fullstack architecture, organized by deploym
 - pgvector 0.5.x extension
 
 **Schema Design:**
-- 8 core tables (see Data Models section)
+- 10 core tables (🔄 +2 from Epic 7: document_groups, document_group_memberships)
 - Strict tenant isolation via `tenant_id` foreign key on all tenant-scoped tables
 - Vector index on `document_chunks.embedding` column
-- Composite indexes for performance (e.g., `(tenant_id, document_id)`)
+- Composite indexes for performance:
+  - `(tenant_id, document_id)` on document_chunks
+  - `(document_id, group_id)` UNIQUE on document_group_memberships (🆕 Epic 7)
+  - `group_id` on document_group_memberships for efficient filtering (🆕 Epic 7)
 
 ---
 
@@ -170,7 +181,30 @@ Major logical components across the fullstack architecture, organized by deploym
 
 ---
 
-## Component Interaction Diagram
+### Stripe API (Epic 7)
+
+**Responsibility:** Payment processing and subscription management.
+
+**Key Operations:**
+- Create Checkout Session - Hosted payment page for premium subscriptions
+- Process Webhooks - Automated subscription activation/cancellation
+- Customer Portal - Self-service subscription management (cancel, update payment)
+
+**Integration Point:** NestJS API Gateway (StripeModule)
+
+**Security:**
+- Webhook signature verification (HMAC SHA-256)
+- PCI compliance through Stripe's hosted checkout (no card data in our system)
+- Metadata for linking Stripe customers to our users
+
+**Configuration:**
+- Product: "Executive AI Advisor Premium"
+- Pricing: Monthly recurring subscription
+- Test mode for development with test cards (4242 4242 4242 4242)
+
+---
+
+## Component Interaction Diagram (Updated Epic 7)
 
 ```mermaid
 graph TB
@@ -191,15 +225,19 @@ graph TB
     subgraph "External APIs"
         OPENAI[OpenAI API]
         SES[AWS SES]
+        STRIPE[Stripe API]
     end
 
     WEB -->|REST API<br/>JWT Auth| API
+    WEB -->|Redirect to Checkout| STRIPE
     API -->|SQL Queries<br/>Prisma ORM| DB
     API -->|HTTP POST<br/>/ai/process-document| AI
-    API -->|HTTP POST<br/>/ai/rag-query| AI
+    API -->|HTTP POST<br/>/ai/rag-query<br/>+ group_ids| AI
     API -->|Send Email| SES
+    API -->|Create Session<br/>Customer Portal| STRIPE
+    STRIPE -->|Webhooks<br/>checkout.session.completed| API
     AI -->|Read Files| FS
-    AI -->|Vector Search<br/>SQLAlchemy| DB
+    AI -->|Vector Search<br/>+ JOIN groups| DB
     AI -->|Generate Embeddings| OPENAI
     AI -->|RAG Completion| OPENAI
 
@@ -207,6 +245,13 @@ graph TB
     style API fill:#10b981
     style AI fill:#f59e0b
     style DB fill:#ec4899
+    style STRIPE fill:#635bff
 ```
+
+**Key Changes (Epic 7):**
+- Added Stripe API integration for payment processing
+- Updated RAG query flow to include group_ids parameter
+- Stripe webhooks flow for automated subscription activation
+- Vector search now includes JOIN with document_group_memberships when filtering by groups
 
 ---

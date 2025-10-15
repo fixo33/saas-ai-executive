@@ -38,6 +38,7 @@ This is the **DEFINITIVE** technology selection for the entire project. All deve
 | **Monitoring** | AWS CloudWatch + Sentry | Sentry 7.x | Error tracking and metrics | CloudWatch for infra metrics, Sentry for application errors, free tiers for MVP |
 | **Logging** | Winston (NestJS) + Python logging | Winston 3.x | Structured application logs | JSON-structured logs, log levels, CloudWatch integration, debugging support |
 | **Email Service** | AWS SES | - | Transactional emails | Registration, password reset, contact form, cost-effective ($0.10/1000 emails) |
+| **Payment Processing** | Stripe | API 2024-04-10, SDK 12.x (Node), stripe-js 1.x (Frontend) | Subscription payments & billing | Industry standard for SaaS, hosted checkout (PCI compliant), webhooks for automation, test mode for development, customer portal for self-service |
 | **HTTP Client (Frontend)** | fetch API + TanStack Query | TanStack Query 5.x | API communication | Native fetch, TanStack Query for caching/refetching, React Server Components compatible |
 | **HTTP Client (Backend)** | Axios | 1.x | Service-to-service calls | NestJS → Python AI worker communication, retry logic, timeout configuration |
 | **Validation** | Zod | 3.x | Runtime type validation | Shared validation schemas, TypeScript inference, API request/response validation |

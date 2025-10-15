@@ -25,6 +25,7 @@ CREATE TABLE users (
     name VARCHAR(255) NOT NULL,
     subscription_status VARCHAR(20) NOT NULL DEFAULT 'trial',
     subscription_expires_at TIMESTAMP WITH TIME ZONE,
+    stripe_customer_id VARCHAR(255) UNIQUE,
     language_preference VARCHAR(2) NOT NULL DEFAULT 'es',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -104,6 +105,32 @@ CREATE TABLE chat_messages (
 );
 
 CREATE INDEX idx_messages_session_created ON chat_messages(session_id, created_at);
+
+-- Document groups table (Epic 7: Navigation & Document Management)
+CREATE TABLE document_groups (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id UUID NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
+    name VARCHAR(100) NOT NULL,
+    description TEXT,
+    color VARCHAR(7),
+    icon VARCHAR(50),
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+);
+
+CREATE INDEX idx_document_groups_tenant_id ON document_groups(tenant_id);
+
+-- Document group membership table (Epic 7: Many-to-many relationship)
+CREATE TABLE document_group_memberships (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    document_id UUID NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+    group_id UUID NOT NULL REFERENCES document_groups(id) ON DELETE CASCADE,
+    added_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+    UNIQUE(document_id, group_id)
+);
+
+CREATE INDEX idx_group_memberships_document ON document_group_memberships(document_id);
+CREATE INDEX idx_group_memberships_group ON document_group_memberships(group_id);
 ```
 
 ---
@@ -133,11 +160,12 @@ model Tenant {
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   // Relations
-  users        User[]
-  documents    Document[]
-  chatSessions ChatSession[]
-  tenantLimits TenantLimits?
-  tenantUsage  TenantUsage?
+  users          User[]
+  documents      Document[]
+  chatSessions   ChatSession[]
+  documentGroups DocumentGroup[]
+  tenantLimits   TenantLimits?
+  tenantUsage    TenantUsage?
 
   @@map("tenants")
 }
@@ -150,6 +178,7 @@ model User {
   name                   String    @db.VarChar(255)
   subscriptionStatus     String    @default("trial") @map("subscription_status") @db.VarChar(20)
   subscriptionExpiresAt  DateTime? @map("subscription_expires_at") @db.Timestamptz(6)
+  stripeCustomerId       String?   @unique @map("stripe_customer_id") @db.VarChar(255)
   languagePreference     String    @default("es") @map("language_preference") @db.VarChar(2)
   createdAt              DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt              DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -209,8 +238,9 @@ model Document {
   updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   // Relations
-  tenant Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  chunks DocumentChunk[]
+  tenant           Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  chunks           DocumentChunk[]
+  groupMemberships DocumentGroupMembership[]
 
   @@index([tenantId])
   @@map("documents")
@@ -269,6 +299,40 @@ model ChatMessage {
 
   @@index([sessionId, createdAt])
   @@map("chat_messages")
+}
+
+model DocumentGroup {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  name        String   @db.VarChar(100)
+  description String?  @db.Text
+  color       String?  @db.VarChar(7)
+  icon        String?  @db.VarChar(50)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  tenant      Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  memberships DocumentGroupMembership[]
+
+  @@index([tenantId])
+  @@map("document_groups")
+}
+
+model DocumentGroupMembership {
+  id         String   @id @default(uuid())
+  documentId String   @map("document_id")
+  groupId    String   @map("group_id")
+  addedAt    DateTime @default(now()) @map("added_at") @db.Timestamptz(6)
+
+  // Relations
+  document Document      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  group    DocumentGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, groupId])
+  @@index([documentId])
+  @@index([groupId])
+  @@map("document_group_memberships")
 }
 ```
 

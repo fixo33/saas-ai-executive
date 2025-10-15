@@ -155,6 +155,160 @@ Delete document and associated chunks.
 
 ---
 
+## Document Groups Endpoints
+
+### POST /document-groups
+Create new document group.
+
+**Request:**
+```json
+{
+  "name": "Marketing",
+  "description": "Marketing and sales documents",
+  "color": "#3B82F6",
+  "icon": "briefcase"
+}
+```
+
+**Response (201 Created):**
+```json
+{
+  "group": {
+    "id": "uuid",
+    "tenant_id": "uuid",
+    "name": "Marketing",
+    "description": "Marketing and sales documents",
+    "color": "#3B82F6",
+    "icon": "briefcase",
+    "created_at": "2025-10-14T10:00:00Z",
+    "updated_at": "2025-10-14T10:00:00Z"
+  }
+}
+```
+
+**Business Logic:**
+- Validates color format (hex color)
+- Automatically assigns tenant_id from JWT
+
+---
+
+### GET /document-groups
+List all document groups for current tenant.
+
+**Response (200 OK):**
+```json
+{
+  "groups": [
+    {
+      "id": "uuid",
+      "name": "Marketing",
+      "description": "Marketing and sales documents",
+      "color": "#3B82F6",
+      "icon": "briefcase",
+      "document_count": 5,
+      "created_at": "2025-10-14T10:00:00Z",
+      "updated_at": "2025-10-14T10:00:00Z"
+    }
+  ]
+}
+```
+
+**Business Logic:**
+- Includes count of documents in each group via JOIN
+
+---
+
+### PUT /document-groups/:groupId
+Update document group.
+
+**Request:**
+```json
+{
+  "name": "Updated Marketing",
+  "description": "Updated description",
+  "color": "#10B981",
+  "icon": "folder"
+}
+```
+
+**Response (200 OK):**
+```json
+{
+  "group": {
+    "id": "uuid",
+    "name": "Updated Marketing",
+    "description": "Updated description",
+    "color": "#10B981",
+    "icon": "folder",
+    "updated_at": "2025-10-14T11:00:00Z"
+  }
+}
+```
+
+**Business Logic:**
+- Validates ownership (tenant_id match)
+- Returns 404 if group not found
+
+---
+
+### DELETE /document-groups/:groupId
+Delete document group.
+
+**Response (204 No Content)**
+
+**Business Logic:**
+- Validates ownership (tenant_id match)
+- Deletes associated memberships (CASCADE)
+- Documents remain intact, only group association is removed
+
+---
+
+### POST /documents/:documentId/groups
+Assign document to one or more groups.
+
+**Request:**
+```json
+{
+  "group_ids": ["uuid1", "uuid2"]
+}
+```
+
+**Response (200 OK):**
+```json
+{
+  "document_id": "uuid",
+  "groups_assigned": 2,
+  "groups": [
+    {
+      "id": "uuid1",
+      "name": "Marketing"
+    },
+    {
+      "id": "uuid2",
+      "name": "Sales"
+    }
+  ]
+}
+```
+
+**Business Logic:**
+- Validates document and groups belong to same tenant
+- Uses UNIQUE constraint to prevent duplicates
+- Idempotent operation (no error if already assigned)
+
+---
+
+### DELETE /documents/:documentId/groups/:groupId
+Remove document from group.
+
+**Response (204 No Content)**
+
+**Business Logic:**
+- Validates ownership
+- Returns 404 if membership doesn't exist
+
+---
+
 ## Chat Endpoints
 
 ### POST /chat/sessions
@@ -205,9 +359,13 @@ Send message and get AI response (streaming).
 **Request:**
 ```json
 {
-  "content": "¿Cuáles fueron los ingresos en Q3?"
+  "content": "¿Cuáles fueron los ingresos en Q3?",
+  "group_ids": ["uuid1", "uuid2"]
 }
 ```
+
+**Query Parameters:**
+- `group_ids` (optional): Array of document group IDs to filter RAG retrieval. If omitted, searches all documents.
 
 **Response (200 OK - Server-Sent Events):**
 ```
@@ -228,7 +386,7 @@ data: {"finish_reason": "stop"}
 1. Validate message limit
 2. Save user message
 3. Increment TenantUsage counters
-4. Call Python AI Worker for RAG query
+4. Call Python AI Worker for RAG query (with group_ids if provided)
 5. Stream response with citations
 
 ---
@@ -329,17 +487,21 @@ Process uploaded document.
 ---
 
 ### POST /ai/rag-query
-Execute RAG query.
+Execute RAG query with optional group filtering.
 
 **Request:**
 ```json
 {
   "query": "¿Cuáles fueron los ingresos?",
   "tenant_id": "uuid",
+  "group_ids": ["uuid1", "uuid2"],
   "top_k": 5,
   "stream": true
 }
 ```
+
+**Query Parameters:**
+- `group_ids` (optional): Array of document group IDs to filter chunk retrieval. If omitted, searches all tenant documents.
 
 **Response (Streaming):**
 ```
@@ -350,9 +512,101 @@ data: {"type": "done"}
 
 **Processing Steps:**
 1. Generate query embedding
-2. Vector similarity search (pgvector, filtered by tenant_id)
+2. Vector similarity search (pgvector, filtered by tenant_id AND group_ids if provided)
 3. Retrieve top_k chunks
 4. Build prompt with context
 5. Stream OpenAI GPT-5 response
+
+---
+
+## Stripe Payment Endpoints
+
+### POST /stripe/create-checkout-session
+Create Stripe checkout session for premium subscription.
+
+**Request:**
+```json
+{
+  "price_id": "price_xxxxx",
+  "success_url": "https://app.asistente-ejecutivo.com/payment-success",
+  "cancel_url": "https://app.asistente-ejecutivo.com/profile"
+}
+```
+
+**Response (200 OK):**
+```json
+{
+  "checkout_url": "https://checkout.stripe.com/c/pay/cs_test_xxxxx",
+  "session_id": "cs_test_xxxxx"
+}
+```
+
+**Business Logic:**
+- Creates Stripe Checkout Session with user email from JWT
+- Includes user_id and tenant_id in session metadata
+- Redirects to success_url after payment completion
+- Returns checkout URL for frontend redirection
+
+---
+
+### POST /stripe/webhooks
+Handle Stripe webhook events (PUBLIC endpoint, no JWT auth).
+
+**Request Headers:**
+```
+stripe-signature: t=xxxxx,v1=xxxxx
+```
+
+**Request Body:** Raw Stripe webhook event
+
+**Response (200 OK):**
+```json
+{
+  "received": true
+}
+```
+
+**Handled Events:**
+- `checkout.session.completed`: Activate premium subscription, update limits
+- `customer.subscription.updated`: Update subscription status
+- `customer.subscription.deleted`: Mark subscription as inactive
+
+**Business Logic:**
+1. Verify webhook signature with `STRIPE_WEBHOOK_SECRET`
+2. Extract user_id from session metadata
+3. Update User: `subscription_status='active'`, `subscription_expires_at=null`
+4. Update TenantLimits: `max_documents=100`, `max_messages_per_month=1000`
+5. Store `stripe_customer_id` in User record
+6. Idempotent processing using event.id
+
+**Security:**
+- NO JWT authentication (Stripe calls this endpoint)
+- Signature verification mandatory
+- IP allowlist recommended (Stripe webhook IPs)
+
+---
+
+### POST /stripe/create-portal-session
+Create Stripe Customer Portal session for subscription management.
+
+**Request:**
+```json
+{
+  "return_url": "https://app.asistente-ejecutivo.com/profile"
+}
+```
+
+**Response (200 OK):**
+```json
+{
+  "portal_url": "https://billing.stripe.com/p/session/xxxxx"
+}
+```
+
+**Business Logic:**
+- Requires authenticated user with `stripe_customer_id`
+- Creates portal session for subscription management
+- Portal allows: cancel subscription, update payment method, view invoices
+- Returns 400 if user has no Stripe customer ID
 
 ---

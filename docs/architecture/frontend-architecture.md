@@ -22,19 +22,23 @@ apps/web/src/
 │   │   └── register/
 │   │       └── page.tsx          # Registration page
 │   ├── (dashboard)/              # Protected routes group (dynamic)
-│   │   ├── layout.tsx            # Dashboard layout with sidebar
-│   │   ├── dashboard/
+│   │   ├── layout.tsx            # Dashboard layout with chat-first sidebar
+│   │   ├── chat/                 # 🆕 PRINCIPAL - Default post-login route
+│   │   │   ├── page.tsx          # Chat session list OR auto-redirect to latest
+│   │   │   └── [sessionId]/
+│   │   │       └── page.tsx      # Chat interface (streaming) with group selector
+│   │   ├── usage/                # 🔄 RENOMBRADO (ex-dashboard)
 │   │   │   └── page.tsx          # Usage dashboard (SSR)
 │   │   ├── documents/
-│   │   │   ├── page.tsx          # Document list
+│   │   │   ├── page.tsx          # 🔄 Document list with group filtering
 │   │   │   └── upload/
 │   │   │       └── page.tsx      # Upload form
-│   │   ├── chat/
-│   │   │   ├── page.tsx          # Chat session list
-│   │   │   └── [sessionId]/
-│   │   │       └── page.tsx      # Chat interface (streaming)
+│   │   ├── payment-success/      # 🆕 NUEVO - Stripe payment confirmation
+│   │   │   └── page.tsx
+│   │   ├── profile/
+│   │   │   └── page.tsx          # 🔄 User settings + Stripe subscription management
 │   │   └── settings/
-│   │       └── page.tsx          # User settings
+│   │       └── page.tsx          # User settings (deprecated - merge with profile)
 │   ├── api/                      # API routes
 │   │   └── chat/
 │   │       └── [sessionId]/
@@ -44,9 +48,10 @@ apps/web/src/
 │   ├── layout.tsx                # Root layout
 │   └── globals.css               # Tailwind imports
 ├── components/                   # React components
-│   ├── ui/                       # shadcn/ui components
-│   │   ├── button.tsx
-│   │   ├── card.tsx
+│   ├── ui/                       # shadcn/ui components (Epic 6 updated)
+│   │   ├── button.tsx            # 🔄 Updated variants (glassmorphism, glow)
+│   │   ├── card.tsx              # 🔄 Glass card variant
+│   │   ├── badge.tsx             # 🔄 New color variants
 │   │   ├── dialog.tsx
 │   │   └── ...
 │   ├── marketing/                # 🆕 Landing page components
@@ -60,19 +65,29 @@ apps/web/src/
 │   │   ├── ChatInterface.tsx
 │   │   ├── MessageList.tsx
 │   │   ├── MessageInput.tsx
-│   │   └── CitationBadge.tsx
+│   │   ├── CitationBadge.tsx
+│   │   ├── GroupSelector.tsx     # 🆕 NUEVO - Select document groups for RAG
+│   │   └── OnboardingBanner.tsx  # 🆕 NUEVO - Upload docs suggestion
 │   ├── documents/
-│   │   ├── DocumentList.tsx
+│   │   ├── DocumentList.tsx      # 🔄 UPDATED - with group badges
 │   │   ├── DocumentUpload.tsx
-│   │   └── ProcessingStatus.tsx
+│   │   ├── ProcessingStatus.tsx
+│   │   ├── DocumentGroupManager.tsx  # 🆕 NUEVO - Create/edit groups
+│   │   ├── GroupFilterSidebar.tsx    # 🆕 NUEVO - Filter by group
+│   │   └── AssignToGroupModal.tsx    # 🆕 NUEVO - Multi-select assign
 │   ├── layout/
-│   │   ├── MarketingNavbar.tsx  # 🆕 Landing navbar
-│   │   ├── DashboardNavbar.tsx  # Dashboard navbar
-│   │   ├── Sidebar.tsx
+│   │   ├── MarketingNavbar.tsx  # 🔄 Landing navbar (Epic 6 styling)
+│   │   ├── DashboardNavbar.tsx  # 🔄 UPDATED - User dropdown, language selector
+│   │   ├── DashboardSidebar.tsx # 🆕 NUEVO - Chat-first (ChatGPT-style)
+│   │   ├── Sidebar.tsx           # (deprecated - use DashboardSidebar)
 │   │   └── Footer.tsx
-│   └── dashboard/
-│       ├── UsageCard.tsx
-│       └── LimitWarning.tsx
+│   ├── dashboard/
+│   │   ├── UsageCard.tsx
+│   │   └── LimitWarningBanner.tsx  # 🔄 UPDATED - dismissible toast
+│   └── payment/                  # 🆕 NUEVO - Stripe components
+│       ├── StripeCheckoutButton.tsx
+│       ├── SubscriptionCard.tsx
+│       └── PaymentSuccessConfirmation.tsx
 ├── lib/
 │   ├── api/
 │   ├── stores/
@@ -355,7 +370,7 @@ export default nextConfig
 
 ## State Management Architecture
 
-### Zustand Store for Chat State
+### Zustand Store for Chat State (Epic 7: With Group Filtering)
 
 ```typescript
 // lib/stores/chatStore.ts
@@ -367,12 +382,14 @@ interface ChatState {
   currentSessionId: string | null;
   messages: ChatMessage[];
   isStreaming: boolean;
+  selectedGroupIds: string[];  // 🆕 Epic 7: Selected document groups for RAG
 
   setSessions: (sessions: ChatSession[]) => void;
   setCurrentSession: (sessionId: string) => void;
   addMessage: (message: ChatMessage) => void;
   updateStreamingMessage: (delta: string) => void;
   setStreaming: (isStreaming: boolean) => void;
+  setSelectedGroupIds: (groupIds: string[]) => void;  // 🆕 Epic 7
 }
 
 export const useChatStore = create<ChatState>((set) => ({
@@ -380,6 +397,7 @@ export const useChatStore = create<ChatState>((set) => ({
   currentSessionId: null,
   messages: [],
   isStreaming: false,
+  selectedGroupIds: [],  // 🆕 Default: all documents
 
   setSessions: (sessions) => set({ sessions }),
   setCurrentSession: (sessionId) => set({ currentSessionId: sessionId }),
@@ -399,6 +417,43 @@ export const useChatStore = create<ChatState>((set) => ({
     return state;
   }),
   setStreaming: (isStreaming) => set({ isStreaming }),
+  setSelectedGroupIds: (groupIds) => set({ selectedGroupIds: groupIds }),  // 🆕
+}));
+```
+
+### Zustand Store for Document Groups (Epic 7)
+
+```typescript
+// lib/stores/documentGroupsStore.ts
+import { create } from 'zustand';
+import type { DocumentGroup } from '@/types/models';
+
+interface DocumentGroupsState {
+  groups: DocumentGroup[];
+  selectedGroupId: string | null;  // For filtering documents page
+
+  setGroups: (groups: DocumentGroup[]) => void;
+  addGroup: (group: DocumentGroup) => void;
+  updateGroup: (groupId: string, updates: Partial<DocumentGroup>) => void;
+  deleteGroup: (groupId: string) => void;
+  setSelectedGroup: (groupId: string | null) => void;
+}
+
+export const useDocumentGroupsStore = create<DocumentGroupsState>((set) => ({
+  groups: [],
+  selectedGroupId: null,
+
+  setGroups: (groups) => set({ groups }),
+  addGroup: (group) => set((state) => ({
+    groups: [...state.groups, group]
+  })),
+  updateGroup: (groupId, updates) => set((state) => ({
+    groups: state.groups.map(g => g.id === groupId ? { ...g, ...updates } : g)
+  })),
+  deleteGroup: (groupId) => set((state) => ({
+    groups: state.groups.filter(g => g.id !== groupId)
+  })),
+  setSelectedGroup: (groupId) => set({ selectedGroupId: groupId }),
 }));
 ```
 
@@ -406,7 +461,7 @@ export const useChatStore = create<ChatState>((set) => ({
 
 ## Routing Architecture
 
-### Protected Route Middleware
+### Protected Route Middleware (Epic 7: Chat-First)
 
 ```typescript
 // middleware.ts
@@ -417,18 +472,24 @@ export function middleware(request: NextRequest) {
   const token = request.cookies.get('auth_token')?.value;
   const isAuthPage = request.nextUrl.pathname.startsWith('/login') ||
                      request.nextUrl.pathname.startsWith('/register');
-  const isProtectedPage = request.nextUrl.pathname.startsWith('/dashboard') ||
+  const isProtectedPage = request.nextUrl.pathname.startsWith('/chat') ||
+                          request.nextUrl.pathname.startsWith('/usage') ||
                           request.nextUrl.pathname.startsWith('/documents') ||
-                          request.nextUrl.pathname.startsWith('/chat');
+                          request.nextUrl.pathname.startsWith('/profile');
 
   // Redirect to login if accessing protected page without token
   if (isProtectedPage && !token) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  // Redirect to dashboard if accessing auth page with valid token
+  // 🔄 UPDATED: Redirect to /chat (not /dashboard) if accessing auth page with valid token
   if (isAuthPage && token) {
-    return NextResponse.redirect(new URL('/dashboard', request.url));
+    return NextResponse.redirect(new URL('/chat', request.url));
+  }
+
+  // 🆕 NEW: Redirect /dashboard to /usage for backward compatibility
+  if (request.nextUrl.pathname === '/dashboard') {
+    return NextResponse.redirect(new URL('/usage', request.url));
   }
 
   return NextResponse.next();
@@ -438,6 +499,11 @@ export const config = {
   matcher: ['/((?!api|_next/static|_next/image|favicon.ico).*)'],
 };
 ```
+
+**Key Changes (Epic 7):**
+- Post-login redirect: `/dashboard` → `/chat` (chat-first UX)
+- Backward compat: `/dashboard` redirects to `/usage`
+- Protected pages updated to include new routes
 
 ---
 
@@ -510,7 +576,7 @@ export function useUploadDocument() {
 
 ---
 
-## Chat Interface with AI SDK
+## Chat Interface with AI SDK (Epic 7: Group Filtering)
 
 ```typescript
 // components/chat/ChatInterface.tsx
@@ -519,16 +585,30 @@ export function useUploadDocument() {
 import { useChat } from 'ai/react';
 import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
+import { GroupSelector } from './GroupSelector';  // 🆕 Epic 7
+import { useChatStore } from '@/lib/stores/chatStore';
 
 export function ChatInterface({ sessionId }: { sessionId: string }) {
+  const { selectedGroupIds, setSelectedGroupIds } = useChatStore();  // 🆕 Epic 7
+
   const { messages, input, handleInputChange, handleSubmit, isLoading } = useChat({
     api: `/api/chat/${sessionId}`,
     initialMessages: [], // Load from API
+    body: {
+      group_ids: selectedGroupIds,  // 🆕 Epic 7: Send selected groups to API
+    },
   });
 
   return (
     <div className="flex flex-col h-full">
+      {/* 🆕 Epic 7: Group selector above chat */}
+      <GroupSelector
+        selectedGroupIds={selectedGroupIds}
+        onSelectionChange={setSelectedGroupIds}
+      />
+
       <MessageList messages={messages} isLoading={isLoading} />
+
       <MessageInput
         value={input}
         onChange={handleInputChange}
@@ -539,5 +619,10 @@ export function ChatInterface({ sessionId }: { sessionId: string }) {
   );
 }
 ```
+
+**Key Changes (Epic 7):**
+- Added `GroupSelector` component for filtering RAG retrieval
+- Integrated Zustand store for `selectedGroupIds` state
+- Pass `group_ids` in request body to AI SDK
 
 ---
