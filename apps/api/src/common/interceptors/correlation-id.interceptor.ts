@@ -18,7 +18,8 @@ export class CorrelationIdInterceptor implements NestInterceptor {
     const response = context.switchToHttp().getResponse<Response>();
 
     // Get correlation ID from request headers or generate a new one
-    const correlationId = request.headers['x-correlation-id'] as string || randomUUID();
+    const correlationId =
+      (request.headers['x-correlation-id'] as string) || randomUUID();
 
     // Inject correlation ID into request context
     request.correlationId = correlationId;

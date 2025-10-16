@@ -1,11 +1,22 @@
-import { Injectable, ForbiddenException, NotFoundException, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  ForbiddenException,
+  NotFoundException,
+  Logger,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AIWorkerClient, StreamEvent } from './ai-worker.client';
 import { UsageService } from '../usage/usage.service';
 import { CreateSessionDto } from './dto/create-session.dto';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { UpdateSessionDto } from './dto/update-session.dto';
-import { ChatSessionResponseDto, ChatSessionWithStatsResponseDto, ChatMessageResponseDto, GetMessagesResponseDto, GetSessionsResponseDto } from './dto/chat-response.dto';
+import {
+  ChatSessionResponseDto,
+  ChatSessionWithStatsResponseDto,
+  ChatMessageResponseDto,
+  GetMessagesResponseDto,
+  GetSessionsResponseDto,
+} from './dto/chat-response.dto';
 import { StreamChatDto } from './dto/stream-chat.dto';
 
 @Injectable()
@@ -15,10 +26,14 @@ export class ChatService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly aiWorkerClient: AIWorkerClient,
-    private readonly usageService: UsageService
+    private readonly usageService: UsageService,
   ) {}
 
-  async createSession(tenantId: string, userId: string, dto: CreateSessionDto): Promise<ChatSessionResponseDto> {
+  async createSession(
+    tenantId: string,
+    userId: string,
+    dto: CreateSessionDto,
+  ): Promise<ChatSessionResponseDto> {
     const title = dto.title || 'New Conversation';
 
     const session = await this.prisma.chatSession.create({
@@ -37,7 +52,10 @@ export class ChatService {
     };
   }
 
-  async getSessions(tenantId: string, userId: string): Promise<ChatSessionResponseDto[]> {
+  async getSessions(
+    tenantId: string,
+    userId: string,
+  ): Promise<ChatSessionResponseDto[]> {
     const sessions = await this.prisma.chatSession.findMany({
       where: {
         tenantId,
@@ -48,7 +66,7 @@ export class ChatService {
       },
     });
 
-    return sessions.map(session => ({
+    return sessions.map((session) => ({
       id: session.id,
       title: session.title,
       created_at: session.createdAt,
@@ -56,7 +74,10 @@ export class ChatService {
     }));
   }
 
-  async getAllSessionsWithStats(tenantId: string, userId: string): Promise<GetSessionsResponseDto> {
+  async getAllSessionsWithStats(
+    tenantId: string,
+    userId: string,
+  ): Promise<GetSessionsResponseDto> {
     const sessions = await this.prisma.chatSession.findMany({
       where: {
         tenantId,
@@ -83,11 +104,12 @@ export class ChatService {
       },
     });
 
-    const sessionsWithStats = sessions.map(session => ({
+    const sessionsWithStats = sessions.map((session) => ({
       id: session.id,
       title: session.title,
       message_count: session._count.messages,
-      last_message_preview: session.messages[0]?.content.substring(0, 50) || null,
+      last_message_preview:
+        session.messages[0]?.content.substring(0, 50) || null,
       created_at: session.createdAt,
       updated_at: session.updatedAt,
     }));
@@ -97,7 +119,12 @@ export class ChatService {
     };
   }
 
-  async createMessage(sessionId: string, tenantId: string, userId: string, dto: CreateMessageDto): Promise<ChatMessageResponseDto> {
+  async createMessage(
+    sessionId: string,
+    tenantId: string,
+    userId: string,
+    dto: CreateMessageDto,
+  ): Promise<ChatMessageResponseDto> {
     // First verify the session belongs to the tenant
     const session = await this.prisma.chatSession.findFirst({
       where: {
@@ -117,7 +144,7 @@ export class ChatService {
           sessionId,
           role: dto.role,
           content: dto.content,
-          citations: dto.citations as any || undefined,
+          citations: (dto.citations as any) || undefined,
         },
       });
 
@@ -141,7 +168,8 @@ export class ChatService {
 
         if (user) {
           // Determine plan type for counter logic
-          const planType = user.subscriptionStatus === 'active' ? 'active' : 'trial';
+          const planType =
+            user.subscriptionStatus === 'active' ? 'active' : 'trial';
 
           // Increment appropriate counters
           await this.usageService.incrementMessageCounters(tenantId, planType);
@@ -149,7 +177,7 @@ export class ChatService {
       } catch (counterError) {
         this.logger.error(
           `Failed to increment message counters for tenant ${tenantId} after successful message save`,
-          counterError
+          counterError,
         );
         // Don't fail the message creation, just log the error
       }
@@ -164,7 +192,10 @@ export class ChatService {
     };
   }
 
-  async getMessages(sessionId: string, tenantId: string): Promise<GetMessagesResponseDto> {
+  async getMessages(
+    sessionId: string,
+    tenantId: string,
+  ): Promise<GetMessagesResponseDto> {
     // First verify the session belongs to the tenant
     const session = await this.prisma.chatSession.findFirst({
       where: {
@@ -187,7 +218,7 @@ export class ChatService {
     });
 
     return {
-      messages: messages.map(message => ({
+      messages: messages.map((message) => ({
         id: message.id,
         role: message.role,
         content: message.content,
@@ -218,7 +249,11 @@ export class ChatService {
     });
   }
 
-  async updateSession(sessionId: string, tenantId: string, dto: UpdateSessionDto): Promise<ChatSessionResponseDto> {
+  async updateSession(
+    sessionId: string,
+    tenantId: string,
+    dto: UpdateSessionDto,
+  ): Promise<ChatSessionResponseDto> {
     // Verify session exists and belongs to tenant
     const session = await this.prisma.chatSession.findFirst({
       where: {
@@ -259,20 +294,17 @@ export class ChatService {
   async *streamChatResponse(
     dto: StreamChatDto,
     tenantId: string,
-    correlationId?: string
+    correlationId?: string,
   ): AsyncGenerator<StreamEvent> {
     const effectiveCorrelationId = correlationId || `chat_stream_${Date.now()}`;
 
-    this.logger.log(
-      `Starting streaming chat response`,
-      {
-        correlationId: effectiveCorrelationId,
-        tenantId,
-        sessionId: dto.session_id,
-        language: dto.language,
-        contentLength: dto.content.length
-      }
-    );
+    this.logger.log(`Starting streaming chat response`, {
+      correlationId: effectiveCorrelationId,
+      tenantId,
+      sessionId: dto.session_id,
+      language: dto.language,
+      contentLength: dto.content.length,
+    });
 
     // Step 1: Validate session belongs to tenant
     const session = await this.prisma.chatSession.findFirst({
@@ -292,7 +324,12 @@ export class ChatService {
       role: 'user',
       content: dto.content,
     };
-    await this.createMessage(dto.session_id, tenantId, session.userId, userMessageDto);
+    await this.createMessage(
+      dto.session_id,
+      tenantId,
+      session.userId,
+      userMessageDto,
+    );
 
     // Step 3: Call AIWorkerClient.streamGenerate with stream=true
     // Buffer content deltas and citations in memory
@@ -307,9 +344,9 @@ export class ChatService {
           tenant_id: tenantId,
           language,
           session_id: dto.session_id,
-          stream: true
+          stream: true,
         },
-        effectiveCorrelationId
+        effectiveCorrelationId,
       )) {
         // Step 4: Yield events to controller for SSE streaming to client
         yield event;
@@ -322,7 +359,7 @@ export class ChatService {
             document_id: event.document_id,
             document_name: event.document_name,
             chunk_content: event.chunk_content,
-            relevance_score: event.relevance_score
+            relevance_score: event.relevance_score,
           });
         } else if (event.type === 'done') {
           // Step 5: Save assistant ChatMessage to database after streaming completes
@@ -330,9 +367,14 @@ export class ChatService {
             session_id: dto.session_id,
             role: 'assistant',
             content: fullResponse,
-            citations: citations.length > 0 ? citations as any : undefined,
+            citations: citations.length > 0 ? (citations as any) : undefined,
           };
-          await this.createMessage(dto.session_id, tenantId, session.userId, assistantMessageDto);
+          await this.createMessage(
+            dto.session_id,
+            tenantId,
+            session.userId,
+            assistantMessageDto,
+          );
 
           this.logger.log(
             `Streaming chat response completed and saved to database`,
@@ -341,37 +383,32 @@ export class ChatService {
               tenantId,
               sessionId: dto.session_id,
               responseLength: fullResponse.length,
-              citationCount: citations.length
-            }
+              citationCount: citations.length,
+            },
           );
         } else if (event.type === 'error') {
-          this.logger.error(
-            `Error received from AI worker during streaming`,
-            {
-              correlationId: effectiveCorrelationId,
-              errorCode: event.code,
-              errorMessage: event.message
-            }
-          );
+          this.logger.error(`Error received from AI worker during streaming`, {
+            correlationId: effectiveCorrelationId,
+            errorCode: event.code,
+            errorMessage: event.message,
+          });
         }
       }
     } catch (error) {
-      this.logger.error(
-        `Streaming chat response failed`,
-        {
-          correlationId: effectiveCorrelationId,
-          tenantId,
-          sessionId: dto.session_id,
-          error: error instanceof Error ? error.message : 'Unknown error',
-          stack: error instanceof Error ? error.stack : undefined
-        }
-      );
+      this.logger.error(`Streaming chat response failed`, {
+        correlationId: effectiveCorrelationId,
+        tenantId,
+        sessionId: dto.session_id,
+        error: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined,
+      });
 
       // Handle errors: Send error event to client
       yield {
         type: 'error',
         code: 'STREAMING_ERROR',
-        message: error instanceof Error ? error.message : 'Unknown streaming error'
+        message:
+          error instanceof Error ? error.message : 'Unknown streaming error',
       };
 
       // Optionally: Rollback user message if streaming fails

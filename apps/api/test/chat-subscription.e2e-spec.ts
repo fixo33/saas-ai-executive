@@ -89,7 +89,7 @@ describe('Chat Subscription Access Control (e2e)', () => {
       .expect(200);
 
     activeUserToken = activeLoginResponse.body.access_token;
-    const activeDecodedToken = jwtService.decode(activeUserToken) as any;
+    const activeDecodedToken = jwtService.decode(activeUserToken);
     await prisma.user.update({
       where: { id: activeDecodedToken.sub },
       data: {
@@ -129,7 +129,7 @@ describe('Chat Subscription Access Control (e2e)', () => {
       .expect(200);
 
     expiredTrialUserToken = expiredTrialLoginResponse.body.access_token;
-    const expiredDecodedToken = jwtService.decode(expiredTrialUserToken) as any;
+    const expiredDecodedToken = jwtService.decode(expiredTrialUserToken);
     await prisma.user.update({
       where: { id: expiredDecodedToken.sub },
       data: {
@@ -152,7 +152,7 @@ describe('Chat Subscription Access Control (e2e)', () => {
       .expect(200);
 
     inactiveUserToken = inactiveLoginResponse.body.access_token;
-    const inactiveDecodedToken = jwtService.decode(inactiveUserToken) as any;
+    const inactiveDecodedToken = jwtService.decode(inactiveUserToken);
     await prisma.user.update({
       where: { id: inactiveDecodedToken.sub },
       data: {
@@ -263,7 +263,10 @@ describe('Chat Subscription Access Control (e2e)', () => {
         .expect(403)
         .expect((res) => {
           expect(res.body).toHaveProperty('error');
-          expect(res.body.error).toHaveProperty('code', 'SUBSCRIPTION_REQUIRED');
+          expect(res.body.error).toHaveProperty(
+            'code',
+            'SUBSCRIPTION_REQUIRED',
+          );
           expect(res.body.error).toHaveProperty('message');
           expect(res.body.error.message).toContain('subscription');
           expect(res.body.error).toHaveProperty('timestamp');
@@ -280,7 +283,10 @@ describe('Chat Subscription Access Control (e2e)', () => {
         .expect(403)
         .expect((res) => {
           expect(res.body).toHaveProperty('error');
-          expect(res.body.error).toHaveProperty('code', 'SUBSCRIPTION_REQUIRED');
+          expect(res.body.error).toHaveProperty(
+            'code',
+            'SUBSCRIPTION_REQUIRED',
+          );
           expect(res.body.error).toHaveProperty('message');
           expect(res.body.error.message).toContain('subscription');
           expect(res.body.error).toHaveProperty('timestamp');
@@ -334,7 +340,9 @@ describe('Chat Subscription Access Control (e2e)', () => {
         .expect(200);
 
       // Verify SSE headers
-      expect(response.headers['content-type']).toBe('text/event-stream; charset=utf-8');
+      expect(response.headers['content-type']).toBe(
+        'text/event-stream; charset=utf-8',
+      );
       expect(response.headers['cache-control']).toBe('no-cache');
       expect(response.headers['connection']).toBe('keep-alive');
 
@@ -355,7 +363,9 @@ describe('Chat Subscription Access Control (e2e)', () => {
         .expect(200);
 
       // Verify SSE headers
-      expect(response.headers['content-type']).toBe('text/event-stream; charset=utf-8');
+      expect(response.headers['content-type']).toBe(
+        'text/event-stream; charset=utf-8',
+      );
       expect(response.headers['cache-control']).toBe('no-cache');
       expect(response.headers['connection']).toBe('keep-alive');
 
@@ -376,7 +386,10 @@ describe('Chat Subscription Access Control (e2e)', () => {
         .expect(403)
         .expect((res) => {
           expect(res.body).toHaveProperty('error');
-          expect(res.body.error).toHaveProperty('code', 'SUBSCRIPTION_REQUIRED');
+          expect(res.body.error).toHaveProperty(
+            'code',
+            'SUBSCRIPTION_REQUIRED',
+          );
           expect(res.body.error).toHaveProperty('message');
           expect(res.body.error.message).toContain('subscription');
           expect(res.body.error).toHaveProperty('timestamp');
@@ -395,7 +408,10 @@ describe('Chat Subscription Access Control (e2e)', () => {
         .expect(403)
         .expect((res) => {
           expect(res.body).toHaveProperty('error');
-          expect(res.body.error).toHaveProperty('code', 'SUBSCRIPTION_REQUIRED');
+          expect(res.body.error).toHaveProperty(
+            'code',
+            'SUBSCRIPTION_REQUIRED',
+          );
           expect(res.body.error).toHaveProperty('message');
           expect(res.body.error.message).toContain('subscription');
           expect(res.body.error).toHaveProperty('timestamp');
@@ -444,7 +460,7 @@ describe('Chat Subscription Access Control (e2e)', () => {
 
     it('should verify subscription check happens before streaming logic starts', async () => {
       // Create a valid session for inactive user first (by temporarily activating them)
-      const inactiveDecodedToken = jwtService.decode(inactiveUserToken) as any;
+      const inactiveDecodedToken = jwtService.decode(inactiveUserToken);
 
       // Temporarily activate user to create a session
       await prisma.user.update({
@@ -492,7 +508,7 @@ describe('Chat Subscription Access Control (e2e)', () => {
     });
 
     it('should handle rapid subscription status changes correctly', async () => {
-      const decodedToken = jwtService.decode(expiredTrialUserToken) as any;
+      const decodedToken = jwtService.decode(expiredTrialUserToken);
       const userId = decodedToken.sub;
 
       // 1. User is expired trial - should be blocked
@@ -552,7 +568,10 @@ describe('Chat Subscription Access Control (e2e)', () => {
         .expect((res) => {
           // Verify error response structure
           expect(res.body).toHaveProperty('error');
-          expect(res.body.error).toHaveProperty('code', 'SUBSCRIPTION_REQUIRED');
+          expect(res.body.error).toHaveProperty(
+            'code',
+            'SUBSCRIPTION_REQUIRED',
+          );
           expect(res.body.error).toHaveProperty('message');
           expect(res.body.error).toHaveProperty('timestamp');
           expect(res.body.error).toHaveProperty('request_id');

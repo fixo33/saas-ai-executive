@@ -22,7 +22,9 @@ describe('Document Groups Schema (e2e)', () => {
 
   afterAll(async () => {
     // Cleanup
-    await prisma.documentGroupMembership.deleteMany({ where: { group: { tenantId } } });
+    await prisma.documentGroupMembership.deleteMany({
+      where: { group: { tenantId } },
+    });
     await prisma.documentGroup.deleteMany({ where: { tenantId } });
     await prisma.document.deleteMany({ where: { tenantId } });
     await prisma.tenant.delete({ where: { id: tenantId } });
@@ -85,7 +87,7 @@ describe('Document Groups Schema (e2e)', () => {
       });
 
       expect(otherTenantGroups).toHaveLength(0);
-      expect(otherTenantGroups.find(g => g.id === group.id)).toBeUndefined();
+      expect(otherTenantGroups.find((g) => g.id === group.id)).toBeUndefined();
 
       // Cleanup
       await prisma.tenant.delete({ where: { id: otherTenant.id } });
@@ -150,7 +152,7 @@ describe('Document Groups Schema (e2e)', () => {
       await expect(
         prisma.documentGroupMembership.create({
           data: { documentId: document.id, groupId: group.id },
-        })
+        }),
       ).rejects.toThrow();
     });
 
@@ -230,9 +232,11 @@ describe('Document Groups Schema (e2e)', () => {
       await prisma.documentGroup.delete({ where: { id: group.id } });
 
       // Verify membership was deleted
-      const deletedMembership = await prisma.documentGroupMembership.findUnique({
-        where: { id: membership.id },
-      });
+      const deletedMembership = await prisma.documentGroupMembership.findUnique(
+        {
+          where: { id: membership.id },
+        },
+      );
 
       expect(deletedMembership).toBeNull();
 
@@ -265,9 +269,11 @@ describe('Document Groups Schema (e2e)', () => {
       await prisma.document.delete({ where: { id: document.id } });
 
       // Verify membership was deleted
-      const deletedMembership = await prisma.documentGroupMembership.findUnique({
-        where: { id: membership.id },
-      });
+      const deletedMembership = await prisma.documentGroupMembership.findUnique(
+        {
+          where: { id: membership.id },
+        },
+      );
 
       expect(deletedMembership).toBeNull();
 
@@ -290,7 +296,9 @@ describe('Document Groups Schema (e2e)', () => {
       expect(groupWithTenant).toBeDefined();
       expect(groupWithTenant?.tenant).toBeDefined();
       expect(groupWithTenant?.tenant.id).toBe(tenantId);
-      expect(groupWithTenant?.tenant.companyName).toBe('Test Company for Document Groups');
+      expect(groupWithTenant?.tenant.companyName).toBe(
+        'Test Company for Document Groups',
+      );
 
       // Cleanup
       await prisma.documentGroup.delete({ where: { id: group.id } });
@@ -322,10 +330,14 @@ describe('Document Groups Schema (e2e)', () => {
 
       expect(documentWithMemberships).toBeDefined();
       expect(documentWithMemberships?.groupMemberships).toHaveLength(1);
-      expect(documentWithMemberships?.groupMemberships[0].groupId).toBe(group.id);
+      expect(documentWithMemberships?.groupMemberships[0].groupId).toBe(
+        group.id,
+      );
 
       // Cleanup
-      await prisma.documentGroupMembership.deleteMany({ where: { group: { tenantId } } });
+      await prisma.documentGroupMembership.deleteMany({
+        where: { group: { tenantId } },
+      });
       await prisma.document.delete({ where: { id: document.id } });
       await prisma.documentGroup.delete({ where: { id: group.id } });
     });

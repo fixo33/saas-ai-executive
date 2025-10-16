@@ -6,11 +6,7 @@ import { UsageModule } from '../usage/usage.module';
 import { PrismaModule } from '../../prisma/prisma.module';
 
 @Module({
-  imports: [
-    SubscriptionModule,
-    UsageModule,
-    PrismaModule,
-  ],
+  imports: [SubscriptionModule, UsageModule, PrismaModule],
   controllers: [AdminController],
   providers: [AdminService],
   exports: [AdminService],

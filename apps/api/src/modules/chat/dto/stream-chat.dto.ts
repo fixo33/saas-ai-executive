@@ -1,4 +1,12 @@
-import { IsUUID, IsString, IsNotEmpty, IsOptional, IsIn, MinLength, MaxLength } from 'class-validator';
+import {
+  IsUUID,
+  IsString,
+  IsNotEmpty,
+  IsOptional,
+  IsIn,
+  MinLength,
+  MaxLength,
+} from 'class-validator';
 
 export class StreamChatDto {
   @IsUUID()

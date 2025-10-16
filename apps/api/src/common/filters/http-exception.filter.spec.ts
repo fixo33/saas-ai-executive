@@ -65,7 +65,7 @@ describe('HttpExceptionFilter', () => {
           error: expect.objectContaining({
             request_id: 'test-correlation-id',
           }),
-        })
+        }),
       );
     });
 
@@ -90,7 +90,7 @@ describe('HttpExceptionFilter', () => {
           error: expect.objectContaining({
             request_id: 'unknown',
           }),
-        })
+        }),
       );
     });
 
@@ -118,10 +118,11 @@ describe('HttpExceptionFilter', () => {
         expect.objectContaining({
           error: expect.objectContaining({
             code: 'VALIDATION_ERROR',
-            message: 'Invalid input provided. Please check your data and try again.',
+            message:
+              'Invalid input provided. Please check your data and try again.',
             request_id: 'test-correlation-id',
           }),
-        })
+        }),
       );
     });
 
@@ -140,7 +141,7 @@ describe('HttpExceptionFilter', () => {
             code: 'UNAUTHORIZED',
             message: 'Authentication required. Please log in.',
           }),
-        })
+        }),
       );
     });
 
@@ -160,7 +161,7 @@ describe('HttpExceptionFilter', () => {
             code: 'RATE_LIMIT_EXCEEDED',
             message: 'Too many requests. Please wait a moment and try again.',
           }),
-        })
+        }),
       );
     });
 
@@ -177,9 +178,10 @@ describe('HttpExceptionFilter', () => {
         expect.objectContaining({
           error: expect.objectContaining({
             code: 'WORKER_UNAVAILABLE',
-            message: 'Document processing service unavailable. Please try again later.',
+            message:
+              'Document processing service unavailable. Please try again later.',
           }),
-        })
+        }),
       );
     });
 
@@ -196,9 +198,10 @@ describe('HttpExceptionFilter', () => {
         expect.objectContaining({
           error: expect.objectContaining({
             code: 'OPENAI_RATE_LIMIT',
-            message: 'AI service temporarily unavailable. Please try again in a moment.',
+            message:
+              'AI service temporarily unavailable. Please try again in a moment.',
           }),
-        })
+        }),
       );
     });
 
@@ -217,7 +220,7 @@ describe('HttpExceptionFilter', () => {
             code: 'SERVICE_TIMEOUT',
             message: 'Service request timed out. Please try again.',
           }),
-        })
+        }),
       );
     });
 
@@ -236,7 +239,7 @@ describe('HttpExceptionFilter', () => {
             code: 'INTERNAL_SERVER_ERROR',
             message: 'An unexpected error occurred. Please try again.',
           }),
-        })
+        }),
       );
     });
 
@@ -250,8 +253,12 @@ describe('HttpExceptionFilter', () => {
       const responseCall = mockResponse.json.mock.calls[0][0];
       const responseTimestamp = new Date(responseCall.error.timestamp);
 
-      expect(responseTimestamp.getTime()).toBeGreaterThanOrEqual(beforeCatch.getTime());
-      expect(responseTimestamp.getTime()).toBeLessThanOrEqual(afterCatch.getTime());
+      expect(responseTimestamp.getTime()).toBeGreaterThanOrEqual(
+        beforeCatch.getTime(),
+      );
+      expect(responseTimestamp.getTime()).toBeLessThanOrEqual(
+        afterCatch.getTime(),
+      );
     });
 
     it('should include stack trace in non-production environment', () => {
@@ -300,7 +307,7 @@ describe('HttpExceptionFilter', () => {
             message: 'Unable to process the provided data.',
             details: { field: 'email', issue: 'Invalid format' },
           }),
-        })
+        }),
       );
     });
   });

@@ -74,7 +74,7 @@ export function captureException(
     userId?: string;
     errorCode?: string;
     [key: string]: any;
-  }
+  },
 ) {
   if (process.env.NODE_ENV !== 'production') {
     return; // Only send to Sentry in production
@@ -125,7 +125,7 @@ export function captureMessage(
     correlationId?: string;
     tenantId?: string;
     [key: string]: any;
-  }
+  },
 ) {
   if (process.env.NODE_ENV !== 'production') {
     return; // Only send to Sentry in production

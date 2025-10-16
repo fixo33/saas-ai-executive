@@ -108,17 +108,19 @@ describe('Usage Integration Tests', () => {
       mockPrismaService.tenantUsage.findUnique.mockResolvedValue(null);
       mockPrismaService.tenantLimits.findUnique.mockResolvedValue(null);
 
-      await expect(usageController.getCurrentUsage('new-tenant-test'))
-        .rejects.toThrow('Failed to retrieve usage data');
+      await expect(
+        usageController.getCurrentUsage('new-tenant-test'),
+      ).rejects.toThrow('Failed to retrieve usage data');
     });
 
     it('should handle database errors gracefully', async () => {
       mockPrismaService.tenantUsage.findUnique.mockRejectedValue(
-        new Error('Database connection failed')
+        new Error('Database connection failed'),
       );
 
-      await expect(usageController.getCurrentUsage(mockTenantId))
-        .rejects.toThrow('Failed to retrieve usage data');
+      await expect(
+        usageController.getCurrentUsage(mockTenantId),
+      ).rejects.toThrow('Failed to retrieve usage data');
     });
 
     it('should verify tenant isolation in service calls', async () => {
@@ -147,7 +149,7 @@ describe('Usage Integration Tests', () => {
           max_messages_per_month: expect.any(Number),
         },
         plan_type: expect.any(String),
-        usage_reset_date: expect.any(String) // Accepts any string (Date will be serialized)
+        usage_reset_date: expect.any(String), // Accepts any string (Date will be serialized)
       });
     });
   });
@@ -192,14 +194,16 @@ describe('Usage Integration Tests', () => {
 
     it('should handle counter increment errors gracefully', async () => {
       mockPrismaService.tenantUsage.update.mockRejectedValue(
-        new Error('Database connection failed')
+        new Error('Database connection failed'),
       );
 
-      await expect(usageService.incrementDocumentCount(mockTenantId))
-        .rejects.toThrow('Failed to update usage counter');
+      await expect(
+        usageService.incrementDocumentCount(mockTenantId),
+      ).rejects.toThrow('Failed to update usage counter');
 
-      await expect(usageService.incrementMessageCounters(mockTenantId, 'trial'))
-        .rejects.toThrow('Failed to update usage counter');
+      await expect(
+        usageService.incrementMessageCounters(mockTenantId, 'trial'),
+      ).rejects.toThrow('Failed to update usage counter');
     });
 
     it('should combine usage and limits data correctly', async () => {
@@ -250,8 +254,9 @@ describe('Usage Integration Tests', () => {
       mockPrismaService.tenantUsage.findUnique.mockResolvedValue(mockUsage);
       mockPrismaService.tenantLimits.findUnique.mockResolvedValue(null);
 
-      await expect(usageService.getCurrentUsage(mockTenantId))
-        .rejects.toThrow('Failed to retrieve usage data');
+      await expect(usageService.getCurrentUsage(mockTenantId)).rejects.toThrow(
+        'Failed to retrieve usage data',
+      );
     });
 
     it('should handle missing usage data', async () => {
@@ -265,8 +270,9 @@ describe('Usage Integration Tests', () => {
       mockPrismaService.tenantUsage.findUnique.mockResolvedValue(null);
       mockPrismaService.tenantLimits.findUnique.mockResolvedValue(mockLimits);
 
-      await expect(usageService.getCurrentUsage(mockTenantId))
-        .rejects.toThrow('Failed to retrieve usage data');
+      await expect(usageService.getCurrentUsage(mockTenantId)).rejects.toThrow(
+        'Failed to retrieve usage data',
+      );
     });
   });
 });

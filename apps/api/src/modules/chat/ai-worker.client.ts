@@ -1,4 +1,8 @@
-import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 // Retry configuration constants
@@ -32,7 +36,10 @@ export class AIWorkerClient {
   private readonly baseUrl: string;
 
   constructor(private readonly configService: ConfigService) {
-    this.baseUrl = this.configService.get<string>('AI_WORKER_URL', 'http://localhost:8001');
+    this.baseUrl = this.configService.get<string>(
+      'AI_WORKER_URL',
+      'http://localhost:8001',
+    );
     this.logger.log(`AI Worker client initialized with URL: ${this.baseUrl}`);
   }
 
@@ -45,46 +52,45 @@ export class AIWorkerClient {
    */
   async *streamGenerate(
     request: StreamGenerateRequest,
-    correlationId?: string
+    correlationId?: string,
   ): AsyncGenerator<StreamEvent> {
     const url = `${this.baseUrl}/ai/generate`;
 
-    this.logger.log(
-      `Starting streaming request to AI worker: ${url}`,
-      {
-        correlationId,
-        tenant_id: request.tenant_id,
-        session_id: request.session_id,
-        query_length: request.query_text.length
-      }
-    );
+    this.logger.log(`Starting streaming request to AI worker: ${url}`, {
+      correlationId,
+      tenant_id: request.tenant_id,
+      session_id: request.session_id,
+      query_length: request.query_text.length,
+    });
 
     // Retry logic with exponential backoff
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
       try {
         this.logger.debug(
           `AI worker request attempt ${attempt + 1}/${MAX_RETRIES + 1}`,
-          { correlationId }
+          { correlationId },
         );
 
         const response = await fetch(url, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Accept': 'text/event-stream',
+            Accept: 'text/event-stream',
             'Cache-Control': 'no-cache',
             ...(correlationId && { 'X-Correlation-ID': correlationId }),
           },
           body: JSON.stringify({
             ...request,
-            stream: true // Ensure streaming mode is enabled
+            stream: true, // Ensure streaming mode is enabled
           }),
-          signal: AbortSignal.timeout(QUERY_TIMEOUT)
+          signal: AbortSignal.timeout(QUERY_TIMEOUT),
         });
 
         if (!response.ok) {
           const errorText = await response.text();
-          const error = new Error(`AI worker request failed: ${response.status} ${response.statusText} - ${errorText}`);
+          const error = new Error(
+            `AI worker request failed: ${response.status} ${response.statusText} - ${errorText}`,
+          );
 
           // Check if this is a connection error that should trigger retry
           if (this.isRetryableError(response.status, error)) {
@@ -96,8 +102,8 @@ export class AIWorkerClient {
                   correlationId,
                   status: response.status,
                   error: error.message,
-                  retryDelay: delay
-                }
+                  retryDelay: delay,
+                },
               );
               await this.sleep(delay);
               continue;
@@ -113,7 +119,6 @@ export class AIWorkerClient {
         // Success - process the stream
         yield* this.processStream(response, correlationId);
         return; // Exit the retry loop on success
-
       } catch (error) {
         // Check if this is a connection/timeout error that should trigger retry
         if (this.isRetryableError(0, error) && attempt < MAX_RETRIES) {
@@ -123,8 +128,8 @@ export class AIWorkerClient {
             {
               correlationId,
               error: error instanceof Error ? error.message : 'Unknown error',
-              retryDelay: delay
-            }
+              retryDelay: delay,
+            },
           );
           await this.sleep(delay);
           continue;
@@ -136,12 +141,14 @@ export class AIWorkerClient {
           {
             correlationId,
             error: error instanceof Error ? error.message : 'Unknown error',
-            stack: error instanceof Error ? error.stack : undefined
-          }
+            stack: error instanceof Error ? error.stack : undefined,
+          },
         );
 
         // Throw ServiceUnavailableException for worker connection issues
-        throw new ServiceUnavailableException('Document processing service unavailable');
+        throw new ServiceUnavailableException(
+          'Document processing service unavailable',
+        );
       }
     }
   }
@@ -151,26 +158,22 @@ export class AIWorkerClient {
    */
   private async *processStream(
     response: Response,
-    correlationId?: string
+    correlationId?: string,
   ): AsyncGenerator<StreamEvent> {
     const reader = response.body!.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
 
-    this.logger.log(
-      `SSE stream established from AI worker`,
-      { correlationId }
-    );
+    this.logger.log(`SSE stream established from AI worker`, { correlationId });
 
     try {
       while (true) {
         const { done, value } = await reader.read();
 
         if (done) {
-          this.logger.log(
-            `SSE stream completed from AI worker`,
-            { correlationId }
-          );
+          this.logger.log(`SSE stream completed from AI worker`, {
+            correlationId,
+          });
           break;
         }
 
@@ -199,8 +202,8 @@ export class AIWorkerClient {
                   correlationId,
                   eventType: event.type,
                   hasDelta: !!event.delta,
-                  hasCitation: event.type === 'citation'
-                }
+                  hasCitation: event.type === 'citation',
+                },
               );
 
               yield event;
@@ -209,8 +212,11 @@ export class AIWorkerClient {
                 `Failed to parse SSE event from AI worker: ${line}`,
                 {
                   correlationId,
-                  error: parseError instanceof Error ? parseError.message : 'Unknown error'
-                }
+                  error:
+                    parseError instanceof Error
+                      ? parseError.message
+                      : 'Unknown error',
+                },
               );
             }
           }
@@ -246,7 +252,7 @@ export class AIWorkerClient {
    * Sleep for the specified number of milliseconds
    */
   private sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 
   /**
@@ -269,22 +275,22 @@ export class AIWorkerClient {
       if (!response.ok) {
         return {
           status: 'unhealthy',
-          error: `HTTP ${response.status}: ${response.statusText}`
+          error: `HTTP ${response.status}: ${response.statusText}`,
         };
       }
 
       const data = await response.json();
       return {
-        status: data.status || 'healthy'
+        status: data.status || 'healthy',
       };
     } catch (error) {
       this.logger.error('AI worker health check failed', {
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : 'Unknown error',
       });
 
       return {
         status: 'unhealthy',
-        error: error instanceof Error ? error.message : 'Unknown error'
+        error: error instanceof Error ? error.message : 'Unknown error',
       };
     }
   }

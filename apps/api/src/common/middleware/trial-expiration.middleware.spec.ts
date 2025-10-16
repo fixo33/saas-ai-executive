@@ -28,7 +28,9 @@ describe('TrialExpirationMiddleware', () => {
       ],
     }).compile();
 
-    middleware = module.get<TrialExpirationMiddleware>(TrialExpirationMiddleware);
+    middleware = module.get<TrialExpirationMiddleware>(
+      TrialExpirationMiddleware,
+    );
     prismaService = module.get<PrismaService>(PrismaService);
 
     mockRequest = {
@@ -121,7 +123,9 @@ describe('TrialExpirationMiddleware', () => {
       subscriptionExpiresAt: new Date(Date.now() - 24 * 60 * 60 * 1000), // Yesterday
     };
 
-    jest.spyOn(prismaService.user, 'findUnique').mockResolvedValue(expiredTrialUser);
+    jest
+      .spyOn(prismaService.user, 'findUnique')
+      .mockResolvedValue(expiredTrialUser);
     jest.spyOn(prismaService.user, 'update').mockResolvedValue({
       ...expiredTrialUser,
       subscriptionStatus: 'inactive',
@@ -140,7 +144,9 @@ describe('TrialExpirationMiddleware', () => {
   });
 
   it('should handle database errors gracefully', async () => {
-    jest.spyOn(prismaService.user, 'findUnique').mockRejectedValue(new Error('Database error'));
+    jest
+      .spyOn(prismaService.user, 'findUnique')
+      .mockRejectedValue(new Error('Database error'));
 
     await middleware.use(mockRequest, mockResponse, mockNext);
 
@@ -155,7 +161,9 @@ describe('TrialExpirationMiddleware', () => {
       subscriptionExpiresAt: null,
     };
 
-    jest.spyOn(prismaService.user, 'findUnique').mockResolvedValue(trialUserNoExpiration);
+    jest
+      .spyOn(prismaService.user, 'findUnique')
+      .mockResolvedValue(trialUserNoExpiration);
 
     await middleware.use(mockRequest, mockResponse, mockNext);
 

@@ -27,7 +27,9 @@ export function getNextMonthFirstDay(): Date {
  */
 export function getTrialExpirationDate(trialDurationDays: number = 7): Date {
   const now = new Date();
-  const trialExpiration = new Date(now.getTime() + trialDurationDays * 24 * 60 * 60 * 1000);
+  const trialExpiration = new Date(
+    now.getTime() + trialDurationDays * 24 * 60 * 60 * 1000,
+  );
 
   return trialExpiration;
 }

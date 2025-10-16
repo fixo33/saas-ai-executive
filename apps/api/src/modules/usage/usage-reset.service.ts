@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export interface ResetSummary {
@@ -87,7 +92,7 @@ export class UsageResetService {
 
           // Log reset operation
           this.logger.log(
-            `Monthly usage reset for tenant ${tenantUsage.tenantId} (${tenantUsage.tenant.companyName}): ${previousCount} -> 0`
+            `Monthly usage reset for tenant ${tenantUsage.tenantId} (${tenantUsage.tenant.companyName}): ${previousCount} -> 0`,
           );
 
           resetDetails.push({
@@ -99,7 +104,9 @@ export class UsageResetService {
         }
       });
 
-      this.logger.log(`Monthly reset completed: ${resetDetails.length} tenants reset`);
+      this.logger.log(
+        `Monthly reset completed: ${resetDetails.length} tenants reset`,
+      );
 
       return {
         total_tenants_reset: resetDetails.length,
@@ -112,9 +119,14 @@ export class UsageResetService {
     }
   }
 
-  async resetTenantUsage(tenantId: string, adminId: string): Promise<ManualResetResult> {
+  async resetTenantUsage(
+    tenantId: string,
+    adminId: string,
+  ): Promise<ManualResetResult> {
     if (!tenantId || !adminId) {
-      throw new InternalServerErrorException('Tenant ID and Admin ID are required');
+      throw new InternalServerErrorException(
+        'Tenant ID and Admin ID are required',
+      );
     }
 
     const tenantUsage = await this.prisma.tenantUsage.findUnique({
@@ -150,7 +162,7 @@ export class UsageResetService {
 
       // Log admin action for audit trail
       this.logger.log(
-        `Manual usage reset by admin ${adminId} for tenant ${tenantId} (${tenantUsage.tenant.companyName}): ${previousCount} -> 0`
+        `Manual usage reset by admin ${adminId} for tenant ${tenantId} (${tenantUsage.tenant.companyName}): ${previousCount} -> 0`,
       );
 
       return {
@@ -163,7 +175,10 @@ export class UsageResetService {
         performed_by: adminId,
       };
     } catch (error) {
-      this.logger.error(`Manual reset failed for tenant ${tenantId} by admin ${adminId}`, error.stack);
+      this.logger.error(
+        `Manual reset failed for tenant ${tenantId} by admin ${adminId}`,
+        error.stack,
+      );
       throw new InternalServerErrorException('Manual reset operation failed');
     }
   }
@@ -177,7 +192,7 @@ export class UsageResetService {
     // Handle edge case where setting month might overflow
     // For example, January 31st + 1 month = March 3rd (February has 28/29 days)
     // We always want the 1st of the next month
-    if (nextMonth.getMonth() !== ((currentDate.getMonth() + 1) % 12)) {
+    if (nextMonth.getMonth() !== (currentDate.getMonth() + 1) % 12) {
       nextMonth.setDate(1);
     }
 

@@ -14,6 +14,7 @@ import { ContactModule } from './modules/contact/contact.module';
 import { SubscriptionModule } from './modules/subscription/subscription.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { UsageModule } from './modules/usage/usage.module';
+import { DocumentGroupsModule } from './modules/document-groups/document-groups.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { TrialExpirationMiddleware } from './common/middleware/trial-expiration.middleware';
 import { SchedulesModule } from './schedules/schedules.module';
@@ -52,6 +53,7 @@ import { envValidationSchema } from './config/env.validation';
     SubscriptionModule,
     AdminModule,
     UsageModule,
+    DocumentGroupsModule,
   ],
   controllers: [AppController, HealthController],
   providers: [
@@ -74,8 +76,6 @@ import { envValidationSchema } from './config/env.validation';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer
-      .apply(TrialExpirationMiddleware)
-      .forRoutes('*'); // Apply to all routes
+    consumer.apply(TrialExpirationMiddleware).forRoutes('*'); // Apply to all routes
   }
 }

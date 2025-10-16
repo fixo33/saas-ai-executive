@@ -1,7 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
-import { SubscriptionService, SubscriptionStatus } from './subscription.service';
+import {
+  SubscriptionService,
+  SubscriptionStatus,
+} from './subscription.service';
 
 describe('SubscriptionService', () => {
   let service: SubscriptionService;
@@ -81,7 +84,9 @@ describe('SubscriptionService', () => {
       // Assert
       expect(result).toBeInstanceOf(Date);
       // Allow for 1 second difference due to execution time
-      expect(Math.abs(result.getTime() - expectedExpiration.getTime())).toBeLessThan(1000);
+      expect(
+        Math.abs(result.getTime() - expectedExpiration.getTime()),
+      ).toBeLessThan(1000);
     });
 
     it('should calculate trial expiration correctly with custom start date', () => {
@@ -197,7 +202,11 @@ describe('SubscriptionService', () => {
         subscriptionStatus: 'trial',
         subscriptionExpiresAt: expect.any(Date),
       });
-      expect(Math.abs(result.subscriptionExpiresAt.getTime() - expectedExpiration.getTime())).toBeLessThan(1000);
+      expect(
+        Math.abs(
+          result.subscriptionExpiresAt.getTime() - expectedExpiration.getTime(),
+        ),
+      ).toBeLessThan(1000);
     });
   });
 

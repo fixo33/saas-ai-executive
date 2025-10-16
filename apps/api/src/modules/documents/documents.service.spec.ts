@@ -380,7 +380,9 @@ describe('DocumentsService', () => {
         });
 
         // Verify counter increment was called
-        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(tenantId);
+        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(
+          tenantId,
+        );
 
         // Verify successful upload response
         expect(result).toEqual({
@@ -405,11 +407,13 @@ describe('DocumentsService', () => {
         mockWriteFile.mockResolvedValue(undefined);
 
         // Mock document creation to fail
-        mockPrismaService.document.create.mockRejectedValue(new Error('Database error'));
+        mockPrismaService.document.create.mockRejectedValue(
+          new Error('Database error'),
+        );
 
         // Should reject and not increment counter
         await expect(
-          service.uploadDocument(mockFile, tenantId)
+          service.uploadDocument(mockFile, tenantId),
         ).rejects.toThrow(InternalServerErrorException);
 
         // Ensure counter increment was NOT called
@@ -442,7 +446,9 @@ describe('DocumentsService', () => {
         mockPrismaService.document.create.mockResolvedValue(mockDocument);
 
         // Mock UsageService to throw error
-        mockUsageService.incrementDocumentCount.mockRejectedValue(new Error('Database error'));
+        mockUsageService.incrementDocumentCount.mockRejectedValue(
+          new Error('Database error'),
+        );
 
         // Upload should still succeed even though counter increment fails
         const result = await service.uploadDocument(mockFile, tenantId);
@@ -468,7 +474,9 @@ describe('DocumentsService', () => {
         });
 
         // Verify counter increment was attempted
-        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(tenantId);
+        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(
+          tenantId,
+        );
       });
     });
   });
@@ -489,8 +497,14 @@ describe('DocumentsService', () => {
 
     it('should successfully trigger AI processing', async () => {
       mockPrismaService.document.findUnique.mockResolvedValue(mockDocument);
-      mockPrismaService.document.update.mockResolvedValue({ ...mockDocument, processingStatus: 'processing' });
-      mockAiWorkerClient.processDocument.mockResolvedValue({ status: 'processing', jobId: 'job-123' });
+      mockPrismaService.document.update.mockResolvedValue({
+        ...mockDocument,
+        processingStatus: 'processing',
+      });
+      mockAiWorkerClient.processDocument.mockResolvedValue({
+        status: 'processing',
+        jobId: 'job-123',
+      });
 
       await service.triggerProcessing(mockDocumentId);
 
@@ -515,9 +529,12 @@ describe('DocumentsService', () => {
       );
 
       // Verify that the path contains the expected relative path (normalize path separators)
-      const [calledId, calledPath, calledType, calledCorrelationId] = mockAiWorkerClient.processDocument.mock.calls[0];
+      const [calledId, calledPath, calledType, calledCorrelationId] =
+        mockAiWorkerClient.processDocument.mock.calls[0];
       expect(calledId).toBe(mockDocumentId);
-      expect(calledPath.replace(/\\/g, '/')).toContain('uploads/tenant-123/uuid-test.pdf');
+      expect(calledPath.replace(/\\/g, '/')).toContain(
+        'uploads/tenant-123/uuid-test.pdf',
+      );
       expect(calledType).toBe(mockDocument.fileType);
       expect(calledCorrelationId).toMatch(/^doc_process_doc-123/);
     });
@@ -540,11 +557,20 @@ describe('DocumentsService', () => {
       const error = new Error('AI Worker unavailable');
       mockPrismaService.document.findUnique.mockResolvedValue(mockDocument);
       mockPrismaService.document.update
-        .mockResolvedValueOnce({ ...mockDocument, processingStatus: 'processing' })
-        .mockResolvedValueOnce({ ...mockDocument, processingStatus: 'failed', errorMessage: error.message });
+        .mockResolvedValueOnce({
+          ...mockDocument,
+          processingStatus: 'processing',
+        })
+        .mockResolvedValueOnce({
+          ...mockDocument,
+          processingStatus: 'failed',
+          errorMessage: error.message,
+        });
       mockAiWorkerClient.processDocument.mockRejectedValue(error);
 
-      await expect(service.triggerProcessing(mockDocumentId)).rejects.toThrow(error);
+      await expect(service.triggerProcessing(mockDocumentId)).rejects.toThrow(
+        error,
+      );
 
       // Should update status to 'processing' first
       expect(mockPrismaService.document.update).toHaveBeenNthCalledWith(1, {
@@ -572,11 +598,16 @@ describe('DocumentsService', () => {
       const dbError = new Error('Database update failed');
       mockPrismaService.document.findUnique.mockResolvedValue(mockDocument);
       mockPrismaService.document.update
-        .mockResolvedValueOnce({ ...mockDocument, processingStatus: 'processing' })
+        .mockResolvedValueOnce({
+          ...mockDocument,
+          processingStatus: 'processing',
+        })
         .mockRejectedValueOnce(dbError);
       mockAiWorkerClient.processDocument.mockRejectedValue(error);
 
-      await expect(service.triggerProcessing(mockDocumentId)).rejects.toThrow(error);
+      await expect(service.triggerProcessing(mockDocumentId)).rejects.toThrow(
+        error,
+      );
 
       // Should still attempt to update status to 'failed' even if it fails
       expect(mockPrismaService.document.update).toHaveBeenCalledTimes(2);
@@ -585,7 +616,9 @@ describe('DocumentsService', () => {
     it('should not update status to failed when error is NotFoundException', async () => {
       mockPrismaService.document.findUnique.mockResolvedValue(null);
 
-      await expect(service.triggerProcessing(mockDocumentId)).rejects.toThrow(NotFoundException);
+      await expect(service.triggerProcessing(mockDocumentId)).rejects.toThrow(
+        NotFoundException,
+      );
 
       // Should not attempt to update status when document doesn't exist
       expect(mockPrismaService.document.update).not.toHaveBeenCalled();
@@ -695,7 +728,9 @@ describe('DocumentsService', () => {
     });
 
     it('should filter documents by status', async () => {
-      const completedDocuments = mockDocuments.filter(doc => doc.processingStatus === 'completed');
+      const completedDocuments = mockDocuments.filter(
+        (doc) => doc.processingStatus === 'completed',
+      );
 
       mockPrismaService.document.count.mockResolvedValue(1);
       mockPrismaService.document.findMany.mockResolvedValue(completedDocuments);
@@ -742,15 +777,19 @@ describe('DocumentsService', () => {
     });
 
     it('should handle combined status filtering and pagination', async () => {
-      const processingDocuments = mockDocuments.filter(doc => doc.processingStatus === 'processing');
+      const processingDocuments = mockDocuments.filter(
+        (doc) => doc.processingStatus === 'processing',
+      );
 
       mockPrismaService.document.count.mockResolvedValue(1);
-      mockPrismaService.document.findMany.mockResolvedValue(processingDocuments);
+      mockPrismaService.document.findMany.mockResolvedValue(
+        processingDocuments,
+      );
 
       const result = await service.findAll(tenantId, {
         status: 'processing',
         limit: 5,
-        offset: 10
+        offset: 10,
       });
 
       expect(mockPrismaService.document.count).toHaveBeenCalledWith({
@@ -790,10 +829,16 @@ describe('DocumentsService', () => {
     });
 
     it('should handle database errors', async () => {
-      mockPrismaService.document.count.mockRejectedValue(new Error('Database connection failed'));
+      mockPrismaService.document.count.mockRejectedValue(
+        new Error('Database connection failed'),
+      );
 
-      await expect(service.findAll(tenantId)).rejects.toThrow(InternalServerErrorException);
-      await expect(service.findAll(tenantId)).rejects.toThrow('Failed to fetch documents');
+      await expect(service.findAll(tenantId)).rejects.toThrow(
+        InternalServerErrorException,
+      );
+      await expect(service.findAll(tenantId)).rejects.toThrow(
+        'Failed to fetch documents',
+      );
     });
 
     it('should ensure tenant isolation', async () => {
@@ -854,7 +899,9 @@ describe('DocumentsService', () => {
         await callback(mockPrismaService);
       });
       mockPrismaService.document.delete.mockResolvedValue(mockDocument);
-      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsCount: 9 });
+      mockPrismaService.tenantUsage.update.mockResolvedValue({
+        documentsCount: 9,
+      });
       mockUnlink.mockResolvedValue(undefined);
 
       const result = await service.deleteDocument(documentId, tenantId);
@@ -881,12 +928,12 @@ describe('DocumentsService', () => {
     it('should throw NotFoundException when document does not exist', async () => {
       mockPrismaService.document.findUnique.mockResolvedValue(null);
 
-      await expect(service.deleteDocument(documentId, tenantId)).rejects.toThrow(
-        NotFoundException,
-      );
-      await expect(service.deleteDocument(documentId, tenantId)).rejects.toThrow(
-        'Document not found',
-      );
+      await expect(
+        service.deleteDocument(documentId, tenantId),
+      ).rejects.toThrow(NotFoundException);
+      await expect(
+        service.deleteDocument(documentId, tenantId),
+      ).rejects.toThrow('Document not found');
 
       expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
       expect(mockPrismaService.document.delete).not.toHaveBeenCalled();
@@ -895,14 +942,16 @@ describe('DocumentsService', () => {
 
     it('should throw ForbiddenException when document belongs to different tenant', async () => {
       const otherTenantDocument = { ...mockDocument, tenantId: otherTenantId };
-      mockPrismaService.document.findUnique.mockResolvedValue(otherTenantDocument);
+      mockPrismaService.document.findUnique.mockResolvedValue(
+        otherTenantDocument,
+      );
 
-      await expect(service.deleteDocument(documentId, tenantId)).rejects.toThrow(
-        ForbiddenException,
-      );
-      await expect(service.deleteDocument(documentId, tenantId)).rejects.toThrow(
-        'You do not have permission to delete this document',
-      );
+      await expect(
+        service.deleteDocument(documentId, tenantId),
+      ).rejects.toThrow(ForbiddenException);
+      await expect(
+        service.deleteDocument(documentId, tenantId),
+      ).rejects.toThrow('You do not have permission to delete this document');
 
       expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
       expect(mockPrismaService.document.delete).not.toHaveBeenCalled();
@@ -911,14 +960,16 @@ describe('DocumentsService', () => {
 
     it('should handle transaction rollback when database operations fail', async () => {
       mockPrismaService.document.findUnique.mockResolvedValue(mockDocument);
-      mockPrismaService.$transaction.mockRejectedValue(new Error('Database connection failed'));
+      mockPrismaService.$transaction.mockRejectedValue(
+        new Error('Database connection failed'),
+      );
 
-      await expect(service.deleteDocument(documentId, tenantId)).rejects.toThrow(
-        InternalServerErrorException,
-      );
-      await expect(service.deleteDocument(documentId, tenantId)).rejects.toThrow(
-        'Failed to delete document',
-      );
+      await expect(
+        service.deleteDocument(documentId, tenantId),
+      ).rejects.toThrow(InternalServerErrorException);
+      await expect(
+        service.deleteDocument(documentId, tenantId),
+      ).rejects.toThrow('Failed to delete document');
 
       expect(mockPrismaService.document.delete).not.toHaveBeenCalled();
       expect(mockPrismaService.tenantUsage.update).not.toHaveBeenCalled();
@@ -930,7 +981,9 @@ describe('DocumentsService', () => {
         await callback(mockPrismaService);
       });
       mockPrismaService.document.delete.mockResolvedValue(mockDocument);
-      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsCount: 9 });
+      mockPrismaService.tenantUsage.update.mockResolvedValue({
+        documentsCount: 9,
+      });
       mockUnlink.mockRejectedValue(new Error('Permission denied'));
 
       const result = await service.deleteDocument(documentId, tenantId);
@@ -946,9 +999,13 @@ describe('DocumentsService', () => {
         await callback(mockPrismaService);
       });
       mockPrismaService.document.delete.mockResolvedValue(mockDocument);
-      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsCount: 9 });
+      mockPrismaService.tenantUsage.update.mockResolvedValue({
+        documentsCount: 9,
+      });
 
-      const fileNotFoundError = new Error('File not found') as NodeJS.ErrnoException;
+      const fileNotFoundError = new Error(
+        'File not found',
+      ) as NodeJS.ErrnoException;
       fileNotFoundError.code = 'ENOENT';
       mockUnlink.mockRejectedValue(fileNotFoundError);
 
@@ -965,7 +1022,9 @@ describe('DocumentsService', () => {
         await callback(mockPrismaService);
       });
       mockPrismaService.document.delete.mockResolvedValue(mockDocument);
-      mockPrismaService.tenantUsage.update.mockResolvedValue({ documentsCount: 9 });
+      mockPrismaService.tenantUsage.update.mockResolvedValue({
+        documentsCount: 9,
+      });
       mockUnlink.mockResolvedValue(undefined);
 
       await service.deleteDocument(documentId, tenantId);

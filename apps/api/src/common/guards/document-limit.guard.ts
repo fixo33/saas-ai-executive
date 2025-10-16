@@ -1,5 +1,14 @@
-import { Injectable, CanActivate, ExecutionContext, ForbiddenException, Logger } from '@nestjs/common';
-import { UsageService, UsageDashboard } from '../../modules/usage/usage.service';
+import {
+  Injectable,
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+  Logger,
+} from '@nestjs/common';
+import {
+  UsageService,
+  UsageDashboard,
+} from '../../modules/usage/usage.service';
 
 /**
  * DocumentLimitGuard
@@ -25,7 +34,9 @@ export class DocumentLimitGuard implements CanActivate {
 
     // Ensure tenantId is available (should be set by JwtStrategy)
     if (!tenantId) {
-      this.logger.error('DocumentLimitGuard: tenantId not found in request.user');
+      this.logger.error(
+        'DocumentLimitGuard: tenantId not found in request.user',
+      );
       throw new ForbiddenException('Tenant information required');
     }
 
@@ -41,7 +52,8 @@ export class DocumentLimitGuard implements CanActivate {
         }
 
         // Determine upgrade URL based on plan type
-        const upgradeUrl = usage.plan_type === 'trial' ? '/contact' : '/upgrade';
+        const upgradeUrl =
+          usage.plan_type === 'trial' ? '/contact' : '/upgrade';
 
         // Create plan-specific error message
         let errorMessage: string;
@@ -54,7 +66,7 @@ export class DocumentLimitGuard implements CanActivate {
         }
 
         this.logger.warn(
-          `Document upload blocked for tenant ${tenantId}: limit reached (${usage.documents_count}/${usage.limits.max_documents})`
+          `Document upload blocked for tenant ${tenantId}: limit reached (${usage.documents_count}/${usage.limits.max_documents})`,
         );
 
         throw new ForbiddenException({
@@ -81,7 +93,7 @@ export class DocumentLimitGuard implements CanActivate {
 
       this.logger.error(
         `Failed to check document limit for tenant ${tenantId}`,
-        error instanceof Error ? error.stack : error
+        error instanceof Error ? error.stack : error,
       );
       throw new ForbiddenException('Failed to verify document limit');
     }

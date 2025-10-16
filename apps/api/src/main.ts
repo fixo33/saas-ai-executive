@@ -28,7 +28,7 @@ async function bootstrap() {
       'Accept',
       'Origin',
       'x-tenant-id',
-      'X-Correlation-ID'
+      'X-Correlation-ID',
     ],
     credentials: true, // Para cookies y autenticación
   });

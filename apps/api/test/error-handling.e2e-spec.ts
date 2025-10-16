@@ -83,7 +83,8 @@ describe('Error Handling Integration (e2e)', () => {
       expect(response.body).toEqual({
         error: {
           code: 'WORKER_UNAVAILABLE',
-          message: 'Document processing service unavailable. Please try again later.',
+          message:
+            'Document processing service unavailable. Please try again later.',
           request_id: expect.any(String),
           timestamp: expect.any(String),
         },
@@ -172,7 +173,9 @@ describe('Error Handling Integration (e2e)', () => {
         .attach('file', Buffer.from('test content'), 'test.exe')
         .expect(400);
 
-      expect(response.body.error.code).toMatch(/VALIDATION_ERROR|UNSUPPORTED_FILE_TYPE/);
+      expect(response.body.error.code).toMatch(
+        /VALIDATION_ERROR|UNSUPPORTED_FILE_TYPE/,
+      );
     });
 
     it('should propagate correlation ID in upload errors', async () => {

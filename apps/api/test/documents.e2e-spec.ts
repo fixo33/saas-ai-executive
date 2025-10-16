@@ -564,7 +564,8 @@ describe('Documents Upload (e2e)', () => {
 
       // Verify filtering works (documents should be either pending or failed due to AI Worker being unavailable)
       expect(allResponse.body.documents.length).toBe(
-        pendingResponse.body.documents.length + failedResponse.body.documents.length
+        pendingResponse.body.documents.length +
+          failedResponse.body.documents.length,
       );
     });
 
@@ -641,7 +642,9 @@ describe('Documents Upload (e2e)', () => {
 
       expect(getResponse.body.documents).toHaveLength(1);
       expect(getResponse.body.documents[0].processing_status).toBe('failed');
-      expect(getResponse.body.documents[0].error_message).toContain('AI Worker');
+      expect(getResponse.body.documents[0].error_message).toContain(
+        'AI Worker',
+      );
     });
 
     it('should maintain initial pending status immediately after upload', async () => {
@@ -757,7 +760,10 @@ describe('Documents Upload (e2e)', () => {
         .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
-      expect(deleteResponse.body).toHaveProperty('message', 'Document deleted successfully');
+      expect(deleteResponse.body).toHaveProperty(
+        'message',
+        'Document deleted successfully',
+      );
 
       // Verify document is removed from database
       const documentAfterDeletion = await prisma.document.findUnique({
@@ -806,7 +812,10 @@ describe('Documents Upload (e2e)', () => {
         .set('Authorization', `Bearer ${authToken2}`)
         .expect(403);
 
-      expect(deleteResponse.body).toHaveProperty('message', 'You do not have permission to delete this document');
+      expect(deleteResponse.body).toHaveProperty(
+        'message',
+        'You do not have permission to delete this document',
+      );
 
       // Document should still exist
       const documentStillExists = await prisma.document.findUnique({
@@ -828,7 +837,10 @@ describe('Documents Upload (e2e)', () => {
         .set('Authorization', `Bearer ${authToken}`)
         .expect(404);
 
-      expect(deleteResponse.body).toHaveProperty('message', 'Document not found');
+      expect(deleteResponse.body).toHaveProperty(
+        'message',
+        'Document not found',
+      );
     });
 
     it('should return 401 Unauthorized when not authenticated', async () => {
@@ -949,7 +961,9 @@ describe('Documents Upload (e2e)', () => {
       });
 
       // Both operations should have succeeded
-      expect(usageAfter?.documentsUploaded).toBe((usageBefore?.documentsUploaded || 0) - 1);
+      expect(usageAfter?.documentsUploaded).toBe(
+        (usageBefore?.documentsUploaded || 0) - 1,
+      );
 
       // Document should be deleted
       const document = await prisma.document.findUnique({
@@ -989,7 +1003,10 @@ describe('Documents Upload (e2e)', () => {
         .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
-      expect(deleteResponse.body).toHaveProperty('message', 'Document deleted successfully');
+      expect(deleteResponse.body).toHaveProperty(
+        'message',
+        'Document deleted successfully',
+      );
 
       // Document should be deleted from database
       const documentAfterDeletion = await prisma.document.findUnique({

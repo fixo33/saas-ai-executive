@@ -101,7 +101,10 @@ describe('AdminService', () => {
       });
 
       // Act
-      const result = await service.activateUserSubscription(userId, mockAdminAuth);
+      const result = await service.activateUserSubscription(
+        userId,
+        mockAdminAuth,
+      );
 
       // Assert
       expect(mockPrismaService.tenantLimits.upsert).toHaveBeenCalledWith({
@@ -121,7 +124,9 @@ describe('AdminService', () => {
         },
       });
 
-      expect(result.message).toBe('User subscription activated successfully with premium limits');
+      expect(result.message).toBe(
+        'User subscription activated successfully with premium limits',
+      );
       expect(result.user.subscription_status).toBe('active');
     });
 
@@ -134,7 +139,10 @@ describe('AdminService', () => {
       });
 
       // Act
-      const result = await service.activateUserSubscription(userId, mockAdminAuth);
+      const result = await service.activateUserSubscription(
+        userId,
+        mockAdminAuth,
+      );
 
       // Assert
       expect(mockPrismaService.tenantUsage.upsert).toHaveBeenCalledWith({
@@ -152,7 +160,9 @@ describe('AdminService', () => {
       });
 
       expect(getNextMonthFirstDay).toHaveBeenCalled();
-      expect(result.message).toBe('User subscription activated successfully with premium limits');
+      expect(result.message).toBe(
+        'User subscription activated successfully with premium limits',
+      );
     });
 
     it('should preserve existing usage counters on activation', async () => {
@@ -190,8 +200,9 @@ describe('AdminService', () => {
       mockPrismaService.user.findUnique.mockResolvedValue(null);
 
       // Act & Assert
-      await expect(service.activateUserSubscription(userId, mockAdminAuth))
-        .rejects.toThrow(NotFoundException);
+      await expect(
+        service.activateUserSubscription(userId, mockAdminAuth),
+      ).rejects.toThrow(NotFoundException);
 
       // Verify no database operations were performed
       expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
@@ -259,12 +270,13 @@ describe('AdminService', () => {
       mockPrismaService.$transaction.mockRejectedValue(transactionError);
 
       // Act & Assert
-      await expect(service.activateUserSubscription(userId, mockAdminAuth))
-        .rejects.toThrow('Failed to activate user subscription');
+      await expect(
+        service.activateUserSubscription(userId, mockAdminAuth),
+      ).rejects.toThrow('Failed to activate user subscription');
 
       expect(logger.error).toHaveBeenCalledWith(
         'Failed to activate user subscription: Database connection failed',
-        transactionError
+        transactionError,
       );
     });
 
@@ -285,7 +297,10 @@ describe('AdminService', () => {
       });
 
       // Act
-      const result = await service.activateUserSubscription(userId, mockAdminAuth);
+      const result = await service.activateUserSubscription(
+        userId,
+        mockAdminAuth,
+      );
 
       // Assert
       expect(result.user).toEqual({

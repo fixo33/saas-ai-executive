@@ -96,7 +96,11 @@ describe('Chat Integration Tests', () => {
       mockPrismaService.chatSession.create.mockResolvedValue(mockSession);
 
       const createSessionDto = { title: 'Test Session' };
-      const session = await chatService.createSession(mockTenantId, mockUserId, createSessionDto);
+      const session = await chatService.createSession(
+        mockTenantId,
+        mockUserId,
+        createSessionDto,
+      );
 
       expect(session).toBeDefined();
       expect(session.id).toBe('session-123');
@@ -147,7 +151,12 @@ describe('Chat Integration Tests', () => {
         content: 'Hello, how are you?',
       };
 
-      const userMessage = await chatService.createMessage('session-123', mockTenantId, mockUserId, userMessageDto);
+      const userMessage = await chatService.createMessage(
+        'session-123',
+        mockTenantId,
+        mockUserId,
+        userMessageDto,
+      );
 
       expect(userMessage).toBeDefined();
       expect(userMessage.id).toBe('message-123');
@@ -155,7 +164,10 @@ describe('Chat Integration Tests', () => {
       expect(userMessage.content).toBe('Hello, how are you?');
 
       // Verify usage counter was incremented with trial plan type
-      expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(mockTenantId, 'trial');
+      expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(
+        mockTenantId,
+        'trial',
+      );
 
       // Step 3: Send an assistant message (should not increment counter)
       const mockAssistantMessage = {
@@ -166,7 +178,9 @@ describe('Chat Integration Tests', () => {
         createdAt: new Date(),
       };
 
-      mockPrismaService.chatMessage.create.mockResolvedValue(mockAssistantMessage);
+      mockPrismaService.chatMessage.create.mockResolvedValue(
+        mockAssistantMessage,
+      );
 
       const assistantMessageDto = {
         session_id: 'session-123',
@@ -174,7 +188,12 @@ describe('Chat Integration Tests', () => {
         content: 'I am doing well, thank you!',
       };
 
-      const assistantMessage = await chatService.createMessage('session-123', mockTenantId, mockUserId, assistantMessageDto);
+      const assistantMessage = await chatService.createMessage(
+        'session-123',
+        mockTenantId,
+        mockUserId,
+        assistantMessageDto,
+      );
 
       expect(assistantMessage).toBeDefined();
       expect(assistantMessage.id).toBe('message-124');
@@ -182,7 +201,9 @@ describe('Chat Integration Tests', () => {
       expect(assistantMessage.content).toBe('I am doing well, thank you!');
 
       // Verify usage counter was NOT called for assistant message
-      expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledTimes(1); // Only called once for user message
+      expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledTimes(
+        1,
+      ); // Only called once for user message
 
       // Step 4: Send another user message
       const mockUserMessage2 = {
@@ -201,7 +222,12 @@ describe('Chat Integration Tests', () => {
         content: 'What can you help me with?',
       };
 
-      const userMessage2 = await chatService.createMessage('session-123', mockTenantId, mockUserId, userMessageDto2);
+      const userMessage2 = await chatService.createMessage(
+        'session-123',
+        mockTenantId,
+        mockUserId,
+        userMessageDto2,
+      );
 
       expect(userMessage2).toBeDefined();
       expect(userMessage2.id).toBe('message-125');
@@ -209,7 +235,9 @@ describe('Chat Integration Tests', () => {
       expect(userMessage2.content).toBe('What can you help me with?');
 
       // Verify usage counter was called again for second user message
-      expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledTimes(2);
+      expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledTimes(
+        2,
+      );
     });
 
     it('should complete full chat workflow with counter increment for premium user', async () => {
@@ -226,7 +254,11 @@ describe('Chat Integration Tests', () => {
       mockPrismaService.chatSession.create.mockResolvedValue(mockSession);
 
       const createSessionDto = { title: 'Premium Test Session' };
-      const session = await chatService.createSession(mockTenantId, mockUserId, createSessionDto);
+      const session = await chatService.createSession(
+        mockTenantId,
+        mockUserId,
+        createSessionDto,
+      );
 
       expect(session).toBeDefined();
       expect(session.id).toBe('session-123');
@@ -269,7 +301,12 @@ describe('Chat Integration Tests', () => {
         content: 'Hello, I am a premium user',
       };
 
-      const userMessage = await chatService.createMessage('session-123', mockTenantId, mockUserId, userMessageDto);
+      const userMessage = await chatService.createMessage(
+        'session-123',
+        mockTenantId,
+        mockUserId,
+        userMessageDto,
+      );
 
       expect(userMessage).toBeDefined();
       expect(userMessage.id).toBe('message-123');
@@ -277,7 +314,10 @@ describe('Chat Integration Tests', () => {
       expect(userMessage.content).toBe('Hello, I am a premium user');
 
       // Verify usage counter was incremented with active plan type (premium user)
-      expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(mockTenantId, 'active');
+      expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(
+        mockTenantId,
+        'active',
+      );
     });
 
     it('should not increment counters when session does not belong to tenant', async () => {
@@ -291,7 +331,12 @@ describe('Chat Integration Tests', () => {
       };
 
       await expect(
-        chatService.createMessage('unauthorized-session', mockTenantId, mockUserId, userMessageDto)
+        chatService.createMessage(
+          'unauthorized-session',
+          mockTenantId,
+          mockUserId,
+          userMessageDto,
+        ),
       ).rejects.toThrow(ForbiddenException);
 
       // Verify usage counter was NOT called
@@ -315,7 +360,11 @@ describe('Chat Integration Tests', () => {
       mockPrismaService.chatSession.create.mockResolvedValue(mockSession);
 
       const createSessionDto = { title: 'Test Session' };
-      await chatService.createSession(mockTenantId, mockUserId, createSessionDto);
+      await chatService.createSession(
+        mockTenantId,
+        mockUserId,
+        createSessionDto,
+      );
 
       // Step 2: Mock session verification
       mockPrismaService.chatSession.findFirst.mockResolvedValue({
@@ -337,7 +386,7 @@ describe('Chat Integration Tests', () => {
 
       // Mock UsageService to throw an error
       mockUsageService.incrementMessageCounters.mockRejectedValueOnce(
-        new Error('Database connection failed')
+        new Error('Database connection failed'),
       );
 
       const mockUserMessage = {
@@ -358,7 +407,12 @@ describe('Chat Integration Tests', () => {
       };
 
       // Message creation should still succeed even though counter increment fails
-      const userMessage = await chatService.createMessage('session-123', mockTenantId, mockUserId, userMessageDto);
+      const userMessage = await chatService.createMessage(
+        'session-123',
+        mockTenantId,
+        mockUserId,
+        userMessageDto,
+      );
 
       expect(userMessage).toBeDefined();
       expect(userMessage.id).toBe('message-123');
@@ -366,7 +420,10 @@ describe('Chat Integration Tests', () => {
       expect(userMessage.content).toBe('Hello, even if counter fails');
 
       // Verify counter increment was attempted
-      expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(mockTenantId, 'trial');
+      expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(
+        mockTenantId,
+        'trial',
+      );
     });
 
     it('should integrate session retrieval with messages', async () => {
@@ -383,7 +440,11 @@ describe('Chat Integration Tests', () => {
       mockPrismaService.chatSession.create.mockResolvedValue(mockSession);
 
       const createSessionDto = { title: 'Integration Test Session' };
-      const session = await chatService.createSession(mockTenantId, mockUserId, createSessionDto);
+      const session = await chatService.createSession(
+        mockTenantId,
+        mockUserId,
+        createSessionDto,
+      );
 
       expect(session).toBeDefined();
       expect(session.id).toBe('session-123');
@@ -433,38 +494,64 @@ describe('Chat Integration Tests', () => {
       mockPrismaService.chatSession.update.mockResolvedValue({});
 
       // Send first user message
-      mockPrismaService.chatMessage.create.mockResolvedValueOnce(mockMessages[0]);
-      const firstMessage = await chatService.createMessage('session-123', mockTenantId, mockUserId, {
-        session_id: 'session-123',
-        role: 'user',
-        content: 'First message',
-      });
+      mockPrismaService.chatMessage.create.mockResolvedValueOnce(
+        mockMessages[0],
+      );
+      const firstMessage = await chatService.createMessage(
+        'session-123',
+        mockTenantId,
+        mockUserId,
+        {
+          session_id: 'session-123',
+          role: 'user',
+          content: 'First message',
+        },
+      );
 
       expect(firstMessage.id).toBe('message-1');
-      expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(mockTenantId, 'trial');
+      expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(
+        mockTenantId,
+        'trial',
+      );
 
       // Send assistant message
-      mockPrismaService.chatMessage.create.mockResolvedValueOnce(mockMessages[1]);
-      const assistantMessage = await chatService.createMessage('session-123', mockTenantId, mockUserId, {
-        session_id: 'session-123',
-        role: 'assistant',
-        content: 'First response',
-      });
+      mockPrismaService.chatMessage.create.mockResolvedValueOnce(
+        mockMessages[1],
+      );
+      const assistantMessage = await chatService.createMessage(
+        'session-123',
+        mockTenantId,
+        mockUserId,
+        {
+          session_id: 'session-123',
+          role: 'assistant',
+          content: 'First response',
+        },
+      );
 
       expect(assistantMessage.id).toBe('message-2');
 
       // Send second user message
-      mockPrismaService.chatMessage.create.mockResolvedValueOnce(mockMessages[2]);
-      const secondMessage = await chatService.createMessage('session-123', mockTenantId, mockUserId, {
-        session_id: 'session-123',
-        role: 'user',
-        content: 'Second message',
-      });
+      mockPrismaService.chatMessage.create.mockResolvedValueOnce(
+        mockMessages[2],
+      );
+      const secondMessage = await chatService.createMessage(
+        'session-123',
+        mockTenantId,
+        mockUserId,
+        {
+          session_id: 'session-123',
+          role: 'user',
+          content: 'Second message',
+        },
+      );
 
       expect(secondMessage.id).toBe('message-3');
 
       // Verify counter was incremented twice (for two user messages)
-      expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledTimes(2);
+      expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledTimes(
+        2,
+      );
 
       // Step 3: Retrieve all messages
       mockPrismaService.chatSession.findFirst.mockResolvedValue({
@@ -473,7 +560,10 @@ describe('Chat Integration Tests', () => {
       });
       mockPrismaService.chatMessage.findMany.mockResolvedValue(mockMessages);
 
-      const retrievedMessages = await chatService.getMessages('session-123', mockTenantId);
+      const retrievedMessages = await chatService.getMessages(
+        'session-123',
+        mockTenantId,
+      );
 
       expect(retrievedMessages.messages).toHaveLength(3);
       expect(retrievedMessages.messages[0].id).toBe('message-1');

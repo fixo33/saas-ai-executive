@@ -53,18 +53,19 @@ export class DocumentsController {
     }
 
     // Upload document first
-    const uploadResult = await this.documentsService.uploadDocument(file, user.tenantId);
+    const uploadResult = await this.documentsService.uploadDocument(
+      file,
+      user.tenantId,
+    );
 
     // Trigger AI processing asynchronously (don't wait for it)
-    this.documentsService
-      .triggerProcessing(uploadResult.id)
-      .catch((error) => {
-        // Log error but don't fail the upload
-        this.logger.error(
-          `Failed to trigger AI processing for document ${uploadResult.id}`,
-          error instanceof Error ? error.stack : error,
-        );
-      });
+    this.documentsService.triggerProcessing(uploadResult.id).catch((error) => {
+      // Log error but don't fail the upload
+      this.logger.error(
+        `Failed to trigger AI processing for document ${uploadResult.id}`,
+        error instanceof Error ? error.stack : error,
+      );
+    });
 
     return uploadResult;
   }
@@ -76,13 +77,18 @@ export class DocumentsController {
     @CurrentUser() user: UserFromJwt,
   ) {
     try {
-      return await this.documentsService.deleteDocument(documentId, user.tenantId);
+      return await this.documentsService.deleteDocument(
+        documentId,
+        user.tenantId,
+      );
     } catch (error) {
       if (error instanceof NotFoundException) {
         throw new NotFoundException('Document not found');
       }
       if (error instanceof ForbiddenException) {
-        throw new ForbiddenException('You do not have permission to delete this document');
+        throw new ForbiddenException(
+          'You do not have permission to delete this document',
+        );
       }
       throw error;
     }

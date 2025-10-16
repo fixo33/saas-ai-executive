@@ -1,6 +1,9 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { DocumentLimitGuard } from './document-limit.guard';
-import { UsageService, UsageDashboard } from '../../modules/usage/usage.service';
+import {
+  UsageService,
+  UsageDashboard,
+} from '../../modules/usage/usage.service';
 
 describe('DocumentLimitGuard', () => {
   let guard: DocumentLimitGuard;
@@ -45,10 +48,14 @@ describe('DocumentLimitGuard', () => {
 
       mockUsageService.getCurrentUsage.mockResolvedValue(mockUsage);
 
-      const result = await guard.canActivate(mockContext({ tenantId: mockTenantId }));
+      const result = await guard.canActivate(
+        mockContext({ tenantId: mockTenantId }),
+      );
 
       expect(result).toBe(true);
-      expect(mockUsageService.getCurrentUsage).toHaveBeenCalledWith(mockTenantId);
+      expect(mockUsageService.getCurrentUsage).toHaveBeenCalledWith(
+        mockTenantId,
+      );
     });
 
     it('should throw ForbiddenException when documents_count >= max_documents for trial user', async () => {
@@ -67,8 +74,9 @@ describe('DocumentLimitGuard', () => {
 
       mockUsageService.getCurrentUsage.mockResolvedValue(mockUsage);
 
-      await expect(guard.canActivate(mockContext({ tenantId: mockTenantId })))
-        .rejects.toThrow(ForbiddenException);
+      await expect(
+        guard.canActivate(mockContext({ tenantId: mockTenantId })),
+      ).rejects.toThrow(ForbiddenException);
 
       // Verify error structure
       try {
@@ -78,7 +86,8 @@ describe('DocumentLimitGuard', () => {
         expect(error.response).toMatchObject({
           error: {
             code: 'DOCUMENT_LIMIT_EXCEEDED',
-            message: 'Trial limit: 15 documents. Contact us for Premium (100 documents)',
+            message:
+              'Trial limit: 15 documents. Contact us for Premium (100 documents)',
             details: {
               current_count: 15,
               max_documents: 15,
@@ -107,8 +116,9 @@ describe('DocumentLimitGuard', () => {
 
       mockUsageService.getCurrentUsage.mockResolvedValue(mockUsage);
 
-      await expect(guard.canActivate(mockContext({ tenantId: mockTenantId })))
-        .rejects.toThrow(ForbiddenException);
+      await expect(
+        guard.canActivate(mockContext({ tenantId: mockTenantId })),
+      ).rejects.toThrow(ForbiddenException);
 
       // Verify error structure
       try {
@@ -118,7 +128,8 @@ describe('DocumentLimitGuard', () => {
         expect(error.response).toMatchObject({
           error: {
             code: 'DOCUMENT_LIMIT_EXCEEDED',
-            message: 'Premium limit: 100 documents. Contact us for Enterprise (unlimited)',
+            message:
+              'Premium limit: 100 documents. Contact us for Enterprise (unlimited)',
             details: {
               current_count: 100,
               max_documents: 100,
@@ -146,8 +157,9 @@ describe('DocumentLimitGuard', () => {
 
       mockUsageService.getCurrentUsage.mockResolvedValue(mockUsage);
 
-      await expect(guard.canActivate(mockContext({ tenantId: mockTenantId })))
-        .rejects.toThrow(ForbiddenException);
+      await expect(
+        guard.canActivate(mockContext({ tenantId: mockTenantId })),
+      ).rejects.toThrow(ForbiddenException);
 
       try {
         await guard.canActivate(mockContext({ tenantId: mockTenantId }));
@@ -173,17 +185,24 @@ describe('DocumentLimitGuard', () => {
 
       mockUsageService.getCurrentUsage.mockResolvedValue(mockUsage);
 
-      const result = await guard.canActivate(mockContext({ tenantId: mockTenantId }));
+      const result = await guard.canActivate(
+        mockContext({ tenantId: mockTenantId }),
+      );
 
       expect(result).toBe(true);
     });
 
     it('should throw ForbiddenException when tenantId is missing from user', async () => {
-      await expect(guard.canActivate(mockContext({ id: 'user-123', email: 'test@example.com' })))
-        .rejects.toThrow(ForbiddenException);
+      await expect(
+        guard.canActivate(
+          mockContext({ id: 'user-123', email: 'test@example.com' }),
+        ),
+      ).rejects.toThrow(ForbiddenException);
 
       try {
-        await guard.canActivate(mockContext({ id: 'user-123', email: 'test@example.com' }));
+        await guard.canActivate(
+          mockContext({ id: 'user-123', email: 'test@example.com' }),
+        );
       } catch (error) {
         expect(error.message).toBe('Tenant information required');
       }
@@ -192,8 +211,9 @@ describe('DocumentLimitGuard', () => {
     });
 
     it('should throw ForbiddenException when user is null', async () => {
-      await expect(guard.canActivate(mockContext(null)))
-        .rejects.toThrow(ForbiddenException);
+      await expect(guard.canActivate(mockContext(null))).rejects.toThrow(
+        ForbiddenException,
+      );
 
       try {
         await guard.canActivate(mockContext(null));
@@ -205,10 +225,13 @@ describe('DocumentLimitGuard', () => {
     });
 
     it('should throw ForbiddenException when UsageService fails', async () => {
-      mockUsageService.getCurrentUsage.mockRejectedValue(new Error('Database error'));
+      mockUsageService.getCurrentUsage.mockRejectedValue(
+        new Error('Database error'),
+      );
 
-      await expect(guard.canActivate(mockContext({ tenantId: mockTenantId })))
-        .rejects.toThrow(ForbiddenException);
+      await expect(
+        guard.canActivate(mockContext({ tenantId: mockTenantId })),
+      ).rejects.toThrow(ForbiddenException);
 
       try {
         await guard.canActivate(mockContext({ tenantId: mockTenantId }));
@@ -216,15 +239,18 @@ describe('DocumentLimitGuard', () => {
         expect(error.message).toBe('Failed to verify document limit');
       }
 
-      expect(mockUsageService.getCurrentUsage).toHaveBeenCalledWith(mockTenantId);
+      expect(mockUsageService.getCurrentUsage).toHaveBeenCalledWith(
+        mockTenantId,
+      );
     });
 
     it('should propagate existing ForbiddenException from UsageService', async () => {
       const originalError = new ForbiddenException('Custom error');
       mockUsageService.getCurrentUsage.mockRejectedValue(originalError);
 
-      await expect(guard.canActivate(mockContext({ tenantId: mockTenantId })))
-        .rejects.toThrow(originalError);
+      await expect(
+        guard.canActivate(mockContext({ tenantId: mockTenantId })),
+      ).rejects.toThrow(originalError);
     });
 
     it('should handle edge case where documents_count equals exactly max_documents', async () => {
@@ -242,8 +268,9 @@ describe('DocumentLimitGuard', () => {
 
       mockUsageService.getCurrentUsage.mockResolvedValue(mockUsage);
 
-      await expect(guard.canActivate(mockContext({ tenantId: mockTenantId })))
-        .rejects.toThrow(ForbiddenException);
+      await expect(
+        guard.canActivate(mockContext({ tenantId: mockTenantId })),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should include timestamp in error response', async () => {

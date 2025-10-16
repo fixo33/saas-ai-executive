@@ -80,7 +80,9 @@ describe('Admin Endpoints (e2e)', () => {
 
       expect(response.body.user.subscription_status).toBe('active');
       expect(response.body.user.subscription_expires_at).toBeNull();
-      expect(response.body.message).toBe('User subscription activated successfully');
+      expect(response.body.message).toBe(
+        'User subscription activated successfully',
+      );
 
       // Verify database state
       const dbUser = await prisma.user.findUnique({
@@ -112,7 +114,9 @@ describe('Admin Endpoints (e2e)', () => {
         .expect(200);
 
       expect(response.body.user.subscription_status).toBe('inactive');
-      expect(response.body.message).toBe('User subscription deactivated successfully');
+      expect(response.body.message).toBe(
+        'User subscription deactivated successfully',
+      );
 
       // Verify database state
       const dbUser = await prisma.user.findUnique({
@@ -142,9 +146,13 @@ describe('Admin Endpoints (e2e)', () => {
 
       // Check that expiration is approximately 7 days from now
       const now = new Date();
-      const expectedExpiration = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      const expectedExpiration = new Date(
+        now.getTime() + 7 * 24 * 60 * 60 * 1000,
+      );
       const actualExpiration = new Date(dbUser?.subscriptionExpiresAt!);
-      const timeDiff = Math.abs(actualExpiration.getTime() - expectedExpiration.getTime());
+      const timeDiff = Math.abs(
+        actualExpiration.getTime() - expectedExpiration.getTime(),
+      );
       expect(timeDiff).toBeLessThan(60000); // Allow 1 minute difference
     });
   });

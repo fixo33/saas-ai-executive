@@ -1,7 +1,13 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
-import { SubscriptionService, SubscriptionStatus } from '../subscription/subscription.service';
-import { AdminActionResponseDto, UserResponseDto } from './dto/admin-action-response.dto';
+import {
+  SubscriptionService,
+  SubscriptionStatus,
+} from '../subscription/subscription.service';
+import {
+  AdminActionResponseDto,
+  UserResponseDto,
+} from './dto/admin-action-response.dto';
 import { AdminAuthInfo } from '../../common/guards/admin-auth.guard';
 import { getNextMonthFirstDay } from '../../common/utils/date.utils';
 import { UsageResetService } from '../usage/usage-reset.service';
@@ -100,7 +106,10 @@ export class AdminService {
         message: 'User subscription activated successfully with premium limits',
       };
     } catch (error) {
-      this.logger.error(`Failed to activate user subscription: ${error.message}`, error);
+      this.logger.error(
+        `Failed to activate user subscription: ${error.message}`,
+        error,
+      );
       throw new Error('Failed to activate user subscription');
     }
   }
@@ -226,10 +235,14 @@ export class AdminService {
     tenantId: string,
     adminAuth: AdminAuthInfo,
   ): Promise<any> {
-    const performedBy = adminAuth.type === 'jwt' ? adminAuth.adminId! : 'API_KEY';
+    const performedBy =
+      adminAuth.type === 'jwt' ? adminAuth.adminId! : 'API_KEY';
 
     try {
-      const result = await this.usageResetService.resetTenantUsage(tenantId, performedBy);
+      const result = await this.usageResetService.resetTenantUsage(
+        tenantId,
+        performedBy,
+      );
 
       // Log the admin action
       this.logAdminAction('RESET_TENANT_USAGE', tenantId, adminAuth, {
@@ -240,7 +253,10 @@ export class AdminService {
 
       return result;
     } catch (error) {
-      this.logger.error(`Failed to reset tenant usage: ${error.message}`, error);
+      this.logger.error(
+        `Failed to reset tenant usage: ${error.message}`,
+        error,
+      );
       throw new Error('Failed to reset tenant usage');
     }
   }
@@ -254,7 +270,8 @@ export class AdminService {
     adminAuth: AdminAuthInfo,
     metadata?: any,
   ): void {
-    const performedBy = adminAuth.type === 'jwt' ? adminAuth.adminId : 'API_KEY';
+    const performedBy =
+      adminAuth.type === 'jwt' ? adminAuth.adminId : 'API_KEY';
 
     this.logger.log({
       level: 'info',

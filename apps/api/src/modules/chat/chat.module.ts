@@ -12,7 +12,13 @@ import { UsageModule } from '../usage/usage.module';
 @Module({
   imports: [ConfigModule, SubscriptionModule, UsageModule],
   controllers: [ChatController],
-  providers: [ChatService, SSEService, AIWorkerClient, PrismaService, MessageLimitGuard],
+  providers: [
+    ChatService,
+    SSEService,
+    AIWorkerClient,
+    PrismaService,
+    MessageLimitGuard,
+  ],
   exports: [ChatService],
 })
 export class ChatModule {}

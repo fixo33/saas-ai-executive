@@ -106,7 +106,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
     response.status(status).json(errorResponse);
   }
 
-  private mapStatusToErrorCode(status: number, exception: HttpException): string {
+  private mapStatusToErrorCode(
+    status: number,
+    exception: HttpException,
+  ): string {
     switch (status) {
       case HttpStatus.BAD_REQUEST:
         return 'VALIDATION_ERROR';
@@ -114,7 +117,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
         return 'UNAUTHORIZED';
       case HttpStatus.FORBIDDEN:
         // Check if it's a subscription-related error
-        if (exception.message.includes('subscription') || exception.message.includes('expired')) {
+        if (
+          exception.message.includes('subscription') ||
+          exception.message.includes('expired')
+        ) {
           return 'SUBSCRIPTION_REQUIRED';
         }
         return 'FORBIDDEN';
@@ -130,7 +136,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
         return 'UNPROCESSABLE_ENTITY';
       case HttpStatus.SERVICE_UNAVAILABLE:
         // Check if it's a worker availability issue
-        if (exception.message.includes('worker') || exception.message.includes('processing')) {
+        if (
+          exception.message.includes('worker') ||
+          exception.message.includes('processing')
+        ) {
           return 'WORKER_UNAVAILABLE';
         }
         return 'SERVICE_UNAVAILABLE';
@@ -139,7 +148,10 @@ export class HttpExceptionFilter implements ExceptionFilter {
       case HttpStatus.INTERNAL_SERVER_ERROR:
       default:
         // Check for specific OpenAI-related errors
-        if (exception.message.includes('OpenAI') || exception.message.includes('rate limit')) {
+        if (
+          exception.message.includes('OpenAI') ||
+          exception.message.includes('rate limit')
+        ) {
           return 'OPENAI_RATE_LIMIT';
         }
         if (exception.message.includes('timeout')) {
@@ -149,23 +161,31 @@ export class HttpExceptionFilter implements ExceptionFilter {
     }
   }
 
-  private getLocalizedErrorMessage(errorCode: string, defaultMessage: string): string {
+  private getLocalizedErrorMessage(
+    errorCode: string,
+    defaultMessage: string,
+  ): string {
     // In a real implementation, you would use i18n to get localized messages
     // For now, return user-friendly English messages based on error codes
     const errorMessages: Record<string, string> = {
-      VALIDATION_ERROR: 'Invalid input provided. Please check your data and try again.',
+      VALIDATION_ERROR:
+        'Invalid input provided. Please check your data and try again.',
       UNAUTHORIZED: 'Authentication required. Please log in.',
       SUBSCRIPTION_REQUIRED: defaultMessage, // Use the subscription guard's message
       FORBIDDEN: 'You do not have permission to perform this action.',
       NOT_FOUND: 'The requested resource was not found.',
-      RATE_LIMIT_EXCEEDED: 'Too many requests. Please wait a moment and try again.',
+      RATE_LIMIT_EXCEEDED:
+        'Too many requests. Please wait a moment and try again.',
       REQUEST_TIMEOUT: 'Request timed out. Please try again.',
       CONFLICT: 'Resource conflict detected. Please refresh and try again.',
       UNPROCESSABLE_ENTITY: 'Unable to process the provided data.',
-      WORKER_UNAVAILABLE: 'Document processing service unavailable. Please try again later.',
-      SERVICE_UNAVAILABLE: 'Service temporarily unavailable. Please try again in a moment.',
+      WORKER_UNAVAILABLE:
+        'Document processing service unavailable. Please try again later.',
+      SERVICE_UNAVAILABLE:
+        'Service temporarily unavailable. Please try again in a moment.',
       GATEWAY_TIMEOUT: 'External service timeout. Please try again.',
-      OPENAI_RATE_LIMIT: 'AI service temporarily unavailable. Please try again in a moment.',
+      OPENAI_RATE_LIMIT:
+        'AI service temporarily unavailable. Please try again in a moment.',
       SERVICE_TIMEOUT: 'Service request timed out. Please try again.',
       INTERNAL_SERVER_ERROR: 'An unexpected error occurred. Please try again.',
     };

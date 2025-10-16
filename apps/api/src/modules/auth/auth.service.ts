@@ -66,7 +66,8 @@ export class AuthService {
       const passwordHash = await bcrypt.hash(password, 10);
 
       // Set up trial subscription using the subscription service
-      const trialSubscription = this.subscriptionService.setupTrialSubscription();
+      const trialSubscription =
+        this.subscriptionService.setupTrialSubscription();
 
       // Create Tenant, User, TenantLimits, TenantUsage atomically
       const result = await this.prisma.$transaction(async (prisma) => {

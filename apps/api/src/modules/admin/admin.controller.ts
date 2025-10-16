@@ -25,7 +25,10 @@ export class AdminController {
     @Param('userId') userId: string,
     @Request() req: any,
   ): Promise<AdminActionResponseDto> {
-    return await this.adminService.activateUserSubscription(userId, req.adminAuth);
+    return await this.adminService.activateUserSubscription(
+      userId,
+      req.adminAuth,
+    );
   }
 
   @Post('users/:userId/deactivate')
@@ -34,7 +37,10 @@ export class AdminController {
     @Param('userId') userId: string,
     @Request() req: any,
   ): Promise<AdminActionResponseDto> {
-    return await this.adminService.deactivateUserSubscription(userId, req.adminAuth);
+    return await this.adminService.deactivateUserSubscription(
+      userId,
+      req.adminAuth,
+    );
   }
 
   @Post('users/:userId/set-trial')

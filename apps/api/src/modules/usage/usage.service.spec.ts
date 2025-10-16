@@ -83,8 +83,9 @@ describe('UsageService', () => {
       prismaService.tenantUsage.update.mockRejectedValue(error);
 
       // Act & Assert
-      await expect(service.incrementDocumentCount(mockTenantId))
-        .rejects.toThrow(InternalServerErrorException);
+      await expect(
+        service.incrementDocumentCount(mockTenantId),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -130,8 +131,9 @@ describe('UsageService', () => {
       prismaService.tenantUsage.update.mockRejectedValue(error);
 
       // Act & Assert
-      await expect(service.incrementMessageCounters(mockTenantId, 'trial'))
-        .rejects.toThrow(InternalServerErrorException);
+      await expect(
+        service.incrementMessageCounters(mockTenantId, 'trial'),
+      ).rejects.toThrow(InternalServerErrorException);
     });
   });
 
@@ -172,8 +174,9 @@ describe('UsageService', () => {
       prismaService.tenantUsage.findUnique.mockRejectedValue(error);
 
       // Act & Assert
-      await expect(service.getCurrentUsage(mockTenantId))
-        .rejects.toThrow(InternalServerErrorException);
+      await expect(service.getCurrentUsage(mockTenantId)).rejects.toThrow(
+        InternalServerErrorException,
+      );
     });
 
     it('should throw InternalServerErrorException when limits fetch fails', async () => {
@@ -183,8 +186,9 @@ describe('UsageService', () => {
       prismaService.tenantLimits.findUnique.mockRejectedValue(error);
 
       // Act & Assert
-      await expect(service.getCurrentUsage(mockTenantId))
-        .rejects.toThrow(InternalServerErrorException);
+      await expect(service.getCurrentUsage(mockTenantId)).rejects.toThrow(
+        InternalServerErrorException,
+      );
     });
   });
 });

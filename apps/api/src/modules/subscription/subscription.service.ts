@@ -38,7 +38,10 @@ export class SubscriptionService {
   /**
    * Get subscription information for a user
    */
-  async getUserSubscription(userId: string, tenantId: string): Promise<SubscriptionInfo | null> {
+  async getUserSubscription(
+    userId: string,
+    tenantId: string,
+  ): Promise<SubscriptionInfo | null> {
     const user = await this.prisma.user.findFirst({
       where: {
         id: userId,
@@ -54,7 +57,10 @@ export class SubscriptionService {
       return null;
     }
 
-    return this.analyzeSubscriptionStatus(user.subscriptionStatus, user.subscriptionExpiresAt);
+    return this.analyzeSubscriptionStatus(
+      user.subscriptionStatus,
+      user.subscriptionExpiresAt,
+    );
   }
 
   /**
@@ -92,7 +98,9 @@ export class SubscriptionService {
       const isExpired = expiresAt < now;
       const daysRemaining = isExpired
         ? 0
-        : Math.ceil((expiresAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+        : Math.ceil(
+            (expiresAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
+          );
 
       return {
         status: subscriptionStatus,
@@ -114,7 +122,10 @@ export class SubscriptionService {
   /**
    * Check if a user has an active subscription (not expired)
    */
-  async isUserSubscriptionActive(userId: string, tenantId: string): Promise<boolean> {
+  async isUserSubscriptionActive(
+    userId: string,
+    tenantId: string,
+  ): Promise<boolean> {
     const subscription = await this.getUserSubscription(userId, tenantId);
     if (!subscription) {
       return false;

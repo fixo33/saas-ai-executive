@@ -1,6 +1,9 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { MessageLimitGuard } from './message-limit.guard';
-import { UsageService, UsageDashboard } from '../../modules/usage/usage.service';
+import {
+  UsageService,
+  UsageDashboard,
+} from '../../modules/usage/usage.service';
 
 describe('MessageLimitGuard', () => {
   let guard: MessageLimitGuard;
@@ -45,10 +48,14 @@ describe('MessageLimitGuard', () => {
 
       mockUsageService.getCurrentUsage.mockResolvedValue(mockUsage);
 
-      const result = await guard.canActivate(mockContext({ tenantId: mockTenantId }));
+      const result = await guard.canActivate(
+        mockContext({ tenantId: mockTenantId }),
+      );
 
       expect(result).toBe(true);
-      expect(mockUsageService.getCurrentUsage).toHaveBeenCalledWith(mockTenantId);
+      expect(mockUsageService.getCurrentUsage).toHaveBeenCalledWith(
+        mockTenantId,
+      );
     });
 
     it('should return true when premium user has messages_this_month < 1000', async () => {
@@ -67,10 +74,14 @@ describe('MessageLimitGuard', () => {
 
       mockUsageService.getCurrentUsage.mockResolvedValue(mockUsage);
 
-      const result = await guard.canActivate(mockContext({ tenantId: mockTenantId }));
+      const result = await guard.canActivate(
+        mockContext({ tenantId: mockTenantId }),
+      );
 
       expect(result).toBe(true);
-      expect(mockUsageService.getCurrentUsage).toHaveBeenCalledWith(mockTenantId);
+      expect(mockUsageService.getCurrentUsage).toHaveBeenCalledWith(
+        mockTenantId,
+      );
     });
 
     it('should throw ForbiddenException when trial user reaches 50 messages', async () => {
@@ -89,8 +100,9 @@ describe('MessageLimitGuard', () => {
 
       mockUsageService.getCurrentUsage.mockResolvedValue(mockUsage);
 
-      await expect(guard.canActivate(mockContext({ tenantId: mockTenantId })))
-        .rejects.toThrow(ForbiddenException);
+      await expect(
+        guard.canActivate(mockContext({ tenantId: mockTenantId })),
+      ).rejects.toThrow(ForbiddenException);
 
       // Verify error structure
       try {
@@ -100,7 +112,8 @@ describe('MessageLimitGuard', () => {
         expect(error.response).toMatchObject({
           error: {
             code: 'MESSAGE_LIMIT_EXCEEDED',
-            message: 'Message limit reached. Trial: 50/50 messages used. Contact us for Premium (1,000/month).',
+            message:
+              'Message limit reached. Trial: 50/50 messages used. Contact us for Premium (1,000/month).',
             details: {
               current_count: 50,
               max_messages: 50,
@@ -130,8 +143,9 @@ describe('MessageLimitGuard', () => {
 
       mockUsageService.getCurrentUsage.mockResolvedValue(mockUsage);
 
-      await expect(guard.canActivate(mockContext({ tenantId: mockTenantId })))
-        .rejects.toThrow(ForbiddenException);
+      await expect(
+        guard.canActivate(mockContext({ tenantId: mockTenantId })),
+      ).rejects.toThrow(ForbiddenException);
 
       // Verify error structure
       try {
@@ -139,11 +153,15 @@ describe('MessageLimitGuard', () => {
       } catch (error) {
         expect(error).toBeInstanceOf(ForbiddenException);
         expect(error.response.error.code).toBe('MESSAGE_LIMIT_EXCEEDED');
-        expect(error.response.error.message).toMatch(/Monthly limit reached: 1000\/1,000 messages\. Resets on (Nov 1|Oct 31), 2025\./);
+        expect(error.response.error.message).toMatch(
+          /Monthly limit reached: 1000\/1,000 messages\. Resets on (Nov 1|Oct 31), 2025\./,
+        );
         expect(error.response.error.details.current_count).toBe(1000);
         expect(error.response.error.details.max_messages).toBe(1000);
         expect(error.response.error.details.plan_type).toBe('premium');
-        expect(error.response.error.details.reset_date).toEqual(new Date('2025-11-01'));
+        expect(error.response.error.details.reset_date).toEqual(
+          new Date('2025-11-01'),
+        );
         expect(error.response.error.details.upgrade_url).toBe('/upgrade');
       }
     });
@@ -152,9 +170,9 @@ describe('MessageLimitGuard', () => {
       const mockUsage: UsageDashboard = {
         documents_count: 100,
         messages_this_month: 5000, // Over normal limits
-        messages_total: 10000,     // Over normal limits
+        messages_total: 10000, // Over normal limits
         limits: {
-          max_documents: -1,       // Unlimited
+          max_documents: -1, // Unlimited
           max_messages_per_month: -1, // Unlimited
         },
         plan_type: 'enterprise',
@@ -164,7 +182,9 @@ describe('MessageLimitGuard', () => {
 
       mockUsageService.getCurrentUsage.mockResolvedValue(mockUsage);
 
-      const result = await guard.canActivate(mockContext({ tenantId: mockTenantId }));
+      const result = await guard.canActivate(
+        mockContext({ tenantId: mockTenantId }),
+      );
 
       expect(result).toBe(true);
     });
@@ -214,16 +234,23 @@ describe('MessageLimitGuard', () => {
       } catch (error) {
         expect(error.response.error.message).toContain('1500/1,000 messages');
         expect(error.response.error.details.upgrade_url).toBe('/upgrade');
-        expect(error.response.error.details.reset_date).toEqual(new Date('2025-11-01'));
+        expect(error.response.error.details.reset_date).toEqual(
+          new Date('2025-11-01'),
+        );
       }
     });
 
     it('should throw ForbiddenException when tenantId is missing from user', async () => {
-      await expect(guard.canActivate(mockContext({ id: 'user-123', email: 'test@example.com' })))
-        .rejects.toThrow(ForbiddenException);
+      await expect(
+        guard.canActivate(
+          mockContext({ id: 'user-123', email: 'test@example.com' }),
+        ),
+      ).rejects.toThrow(ForbiddenException);
 
       try {
-        await guard.canActivate(mockContext({ id: 'user-123', email: 'test@example.com' }));
+        await guard.canActivate(
+          mockContext({ id: 'user-123', email: 'test@example.com' }),
+        );
       } catch (error) {
         expect(error.message).toBe('Tenant information required');
       }
@@ -232,8 +259,9 @@ describe('MessageLimitGuard', () => {
     });
 
     it('should throw ForbiddenException when user is null', async () => {
-      await expect(guard.canActivate(mockContext(null)))
-        .rejects.toThrow(ForbiddenException);
+      await expect(guard.canActivate(mockContext(null))).rejects.toThrow(
+        ForbiddenException,
+      );
 
       try {
         await guard.canActivate(mockContext(null));
@@ -245,10 +273,13 @@ describe('MessageLimitGuard', () => {
     });
 
     it('should throw ForbiddenException when UsageService fails', async () => {
-      mockUsageService.getCurrentUsage.mockRejectedValue(new Error('Database error'));
+      mockUsageService.getCurrentUsage.mockRejectedValue(
+        new Error('Database error'),
+      );
 
-      await expect(guard.canActivate(mockContext({ tenantId: mockTenantId })))
-        .rejects.toThrow(ForbiddenException);
+      await expect(
+        guard.canActivate(mockContext({ tenantId: mockTenantId })),
+      ).rejects.toThrow(ForbiddenException);
 
       try {
         await guard.canActivate(mockContext({ tenantId: mockTenantId }));
@@ -256,15 +287,18 @@ describe('MessageLimitGuard', () => {
         expect(error.message).toBe('Failed to verify message limit');
       }
 
-      expect(mockUsageService.getCurrentUsage).toHaveBeenCalledWith(mockTenantId);
+      expect(mockUsageService.getCurrentUsage).toHaveBeenCalledWith(
+        mockTenantId,
+      );
     });
 
     it('should propagate existing ForbiddenException from UsageService', async () => {
       const originalError = new ForbiddenException('Custom error');
       mockUsageService.getCurrentUsage.mockRejectedValue(originalError);
 
-      await expect(guard.canActivate(mockContext({ tenantId: mockTenantId })))
-        .rejects.toThrow(originalError);
+      await expect(
+        guard.canActivate(mockContext({ tenantId: mockTenantId })),
+      ).rejects.toThrow(originalError);
     });
 
     it('should handle edge case where messages_total equals exactly trial limit', async () => {
@@ -282,8 +316,9 @@ describe('MessageLimitGuard', () => {
 
       mockUsageService.getCurrentUsage.mockResolvedValue(mockUsage);
 
-      await expect(guard.canActivate(mockContext({ tenantId: mockTenantId })))
-        .rejects.toThrow(ForbiddenException);
+      await expect(
+        guard.canActivate(mockContext({ tenantId: mockTenantId })),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should handle edge case where messages_this_month equals exactly premium limit', async () => {
@@ -301,8 +336,9 @@ describe('MessageLimitGuard', () => {
 
       mockUsageService.getCurrentUsage.mockResolvedValue(mockUsage);
 
-      await expect(guard.canActivate(mockContext({ tenantId: mockTenantId })))
-        .rejects.toThrow(ForbiddenException);
+      await expect(
+        guard.canActivate(mockContext({ tenantId: mockTenantId })),
+      ).rejects.toThrow(ForbiddenException);
     });
 
     it('should include timestamp in error response', async () => {
@@ -348,7 +384,9 @@ describe('MessageLimitGuard', () => {
       try {
         await guard.canActivate(mockContext({ tenantId: mockTenantId }));
       } catch (error) {
-        expect(error.response.error.message).toMatch(/Resets on (Dec 15|Dec 14), 2025/);
+        expect(error.response.error.message).toMatch(
+          /Resets on (Dec 15|Dec 14), 2025/,
+        );
       }
     });
   });

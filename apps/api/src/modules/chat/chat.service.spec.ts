@@ -214,7 +214,12 @@ describe('ChatService', () => {
       mockPrisma.chatMessage.create.mockResolvedValue(mockMessage as any);
       mockPrisma.chatSession.update.mockResolvedValue({} as any);
 
-      const result = await service.createMessage(sessionId, tenantId, userId, dto);
+      const result = await service.createMessage(
+        sessionId,
+        tenantId,
+        userId,
+        dto,
+      );
 
       expect(mockPrisma.chatSession.findFirst).toHaveBeenCalledWith({
         where: {
@@ -253,8 +258,9 @@ describe('ChatService', () => {
 
       mockPrisma.chatSession.findFirst.mockResolvedValue(null);
 
-      await expect(service.createMessage(sessionId, tenantId, userId, dto))
-        .rejects.toThrow(ForbiddenException);
+      await expect(
+        service.createMessage(sessionId, tenantId, userId, dto),
+      ).rejects.toThrow(ForbiddenException);
 
       expect(mockPrisma.chatSession.findFirst).toHaveBeenCalledWith({
         where: {
@@ -307,10 +313,18 @@ describe('ChatService', () => {
         mockPrisma.chatMessage.create.mockResolvedValue(mockMessage as any);
         mockPrisma.chatSession.update.mockResolvedValue({} as any);
 
-        const result = await service.createMessage(sessionId, tenantId, userId, dto);
+        const result = await service.createMessage(
+          sessionId,
+          tenantId,
+          userId,
+          dto,
+        );
 
         // Verify counter increment was called with trial plan type
-        expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(tenantId, 'trial');
+        expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(
+          tenantId,
+          'trial',
+        );
 
         // Verify successful message creation
         expect(result).toEqual({
@@ -364,10 +378,18 @@ describe('ChatService', () => {
         mockPrisma.chatMessage.create.mockResolvedValue(mockMessage as any);
         mockPrisma.chatSession.update.mockResolvedValue({} as any);
 
-        const result = await service.createMessage(sessionId, tenantId, userId, dto);
+        const result = await service.createMessage(
+          sessionId,
+          tenantId,
+          userId,
+          dto,
+        );
 
         // Verify counter increment was called with active plan type
-        expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(tenantId, 'active');
+        expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(
+          tenantId,
+          'active',
+        );
 
         // Verify successful message creation
         expect(result).toEqual({
@@ -413,10 +435,17 @@ describe('ChatService', () => {
         mockPrisma.chatMessage.create.mockResolvedValue(mockMessage as any);
         mockPrisma.chatSession.update.mockResolvedValue({} as any);
 
-        const result = await service.createMessage(sessionId, tenantId, userId, dto);
+        const result = await service.createMessage(
+          sessionId,
+          tenantId,
+          userId,
+          dto,
+        );
 
         // Verify counter increment was NOT called for assistant messages
-        expect(mockUsageService.incrementMessageCounters).not.toHaveBeenCalled();
+        expect(
+          mockUsageService.incrementMessageCounters,
+        ).not.toHaveBeenCalled();
 
         // Verify successful message creation
         expect(result).toEqual({
@@ -471,10 +500,17 @@ describe('ChatService', () => {
         mockPrisma.chatSession.update.mockResolvedValue({} as any);
 
         // Mock UsageService to throw error
-        mockUsageService.incrementMessageCounters.mockRejectedValue(new Error('Database error'));
+        mockUsageService.incrementMessageCounters.mockRejectedValue(
+          new Error('Database error'),
+        );
 
         // Message creation should still succeed even though counter increment fails
-        const result = await service.createMessage(sessionId, tenantId, userId, dto);
+        const result = await service.createMessage(
+          sessionId,
+          tenantId,
+          userId,
+          dto,
+        );
 
         // Verify successful message creation despite counter increment failure
         expect(result).toEqual({
@@ -486,7 +522,10 @@ describe('ChatService', () => {
         });
 
         // Verify counter increment was attempted
-        expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(tenantId, 'trial');
+        expect(mockUsageService.incrementMessageCounters).toHaveBeenCalledWith(
+          tenantId,
+          'trial',
+        );
       });
 
       it('should NOT increment counters if message creation fails', async () => {
@@ -521,11 +560,13 @@ describe('ChatService', () => {
 
         // Should reject and not increment counter
         await expect(
-          service.createMessage(sessionId, tenantId, userId, dto)
+          service.createMessage(sessionId, tenantId, userId, dto),
         ).rejects.toThrow('Database error');
 
         // Ensure counter increment was NOT called
-        expect(mockUsageService.incrementMessageCounters).not.toHaveBeenCalled();
+        expect(
+          mockUsageService.incrementMessageCounters,
+        ).not.toHaveBeenCalled();
       });
     });
   });
@@ -591,8 +632,9 @@ describe('ChatService', () => {
 
       mockPrisma.chatSession.findFirst.mockResolvedValue(null);
 
-      await expect(service.getMessages(sessionId, tenantId))
-        .rejects.toThrow(ForbiddenException);
+      await expect(service.getMessages(sessionId, tenantId)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 
@@ -608,9 +650,7 @@ describe('ChatService', () => {
           createdAt: new Date('2023-01-01'),
           updatedAt: new Date('2023-01-02'),
           _count: { messages: 5 },
-          messages: [
-            { content: 'This is the last message in session 1' }
-          ],
+          messages: [{ content: 'This is the last message in session 1' }],
         },
         {
           id: 'session-2',
@@ -619,7 +659,10 @@ describe('ChatService', () => {
           updatedAt: new Date('2023-01-01'),
           _count: { messages: 2 },
           messages: [
-            { content: 'This is the last message in session 2 with a very long content that should be truncated' }
+            {
+              content:
+                'This is the last message in session 2 with a very long content that should be truncated',
+            },
           ],
         },
       ];
@@ -663,7 +706,9 @@ describe('ChatService', () => {
         created_at: mockSessions[0].createdAt,
         updated_at: mockSessions[0].updatedAt,
       });
-      expect(result.sessions[1].last_message_preview).toBe('This is the last message in session 2 with a very '); // 50 chars
+      expect(result.sessions[1].last_message_preview).toBe(
+        'This is the last message in session 2 with a very ',
+      ); // 50 chars
     });
 
     it('should return null last_message_preview for sessions with no messages', async () => {
@@ -724,8 +769,9 @@ describe('ChatService', () => {
 
       mockPrisma.chatSession.findFirst.mockResolvedValue(null);
 
-      await expect(service.deleteSession(sessionId, tenantId))
-        .rejects.toThrow(NotFoundException);
+      await expect(service.deleteSession(sessionId, tenantId)).rejects.toThrow(
+        NotFoundException,
+      );
 
       expect(mockPrisma.chatSession.delete).not.toHaveBeenCalled();
     });
@@ -736,8 +782,9 @@ describe('ChatService', () => {
 
       mockPrisma.chatSession.findFirst.mockResolvedValue(null);
 
-      await expect(service.deleteSession(sessionId, tenantId))
-        .rejects.toThrow(NotFoundException);
+      await expect(service.deleteSession(sessionId, tenantId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -762,7 +809,9 @@ describe('ChatService', () => {
       };
 
       mockPrisma.chatSession.findFirst.mockResolvedValue(mockSession as any);
-      mockPrisma.chatSession.update.mockResolvedValue(mockUpdatedSession as any);
+      mockPrisma.chatSession.update.mockResolvedValue(
+        mockUpdatedSession as any,
+      );
 
       const result = await service.updateSession(sessionId, tenantId, dto);
 
@@ -797,8 +846,9 @@ describe('ChatService', () => {
 
       mockPrisma.chatSession.findFirst.mockResolvedValue(null);
 
-      await expect(service.updateSession(sessionId, tenantId, dto))
-        .rejects.toThrow(NotFoundException);
+      await expect(
+        service.updateSession(sessionId, tenantId, dto),
+      ).rejects.toThrow(NotFoundException);
 
       expect(mockPrisma.chatSession.update).not.toHaveBeenCalled();
     });
@@ -810,8 +860,9 @@ describe('ChatService', () => {
 
       mockPrisma.chatSession.findFirst.mockResolvedValue(null);
 
-      await expect(service.updateSession(sessionId, tenantId, dto))
-        .rejects.toThrow(NotFoundException);
+      await expect(
+        service.updateSession(sessionId, tenantId, dto),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });

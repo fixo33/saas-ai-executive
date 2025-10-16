@@ -76,9 +76,7 @@ describe('Chat (e2e)', () => {
 
     // Decode JWT to get tenant_id
     const [, payloadBase64] = authToken.split('.');
-    const payload = JSON.parse(
-      Buffer.from(payloadBase64, 'base64').toString(),
-    );
+    const payload = JSON.parse(Buffer.from(payloadBase64, 'base64').toString());
     tenantId = payload.tenant_id;
 
     // Register and login another user for tenant isolation tests
@@ -227,7 +225,8 @@ describe('Chat (e2e)', () => {
         .send({
           session_id: testSessionWithMessages,
           role: 'user',
-          content: 'This is the last message in the session with a very long content that should be truncated to exactly 50 characters',
+          content:
+            'This is the last message in the session with a very long content that should be truncated to exactly 50 characters',
         });
     });
 
@@ -265,10 +264,14 @@ describe('Chat (e2e)', () => {
         .set('Authorization', `Bearer ${authToken}`)
         .expect(200)
         .expect((res) => {
-          const sessionWithMessages = res.body.sessions.find((s: any) => s.id === testSessionWithMessages);
+          const sessionWithMessages = res.body.sessions.find(
+            (s: any) => s.id === testSessionWithMessages,
+          );
           expect(sessionWithMessages).toBeDefined();
           expect(sessionWithMessages.message_count).toBe(1);
-          expect(sessionWithMessages.last_message_preview).toBe('This is the last message in the session with a ver'); // 50 chars
+          expect(sessionWithMessages.last_message_preview).toBe(
+            'This is the last message in the session with a ver',
+          ); // 50 chars
         });
     });
 
@@ -278,7 +281,9 @@ describe('Chat (e2e)', () => {
         .set('Authorization', `Bearer ${authToken}`)
         .expect(200)
         .expect((res) => {
-          const sessionWithoutMessages = res.body.sessions.find((s: any) => s.id === testSessionId);
+          const sessionWithoutMessages = res.body.sessions.find(
+            (s: any) => s.id === testSessionId,
+          );
           expect(sessionWithoutMessages).toBeDefined();
           expect(sessionWithoutMessages.message_count).toBe(0);
           expect(sessionWithoutMessages.last_message_preview).toBeNull();
@@ -286,9 +291,7 @@ describe('Chat (e2e)', () => {
     });
 
     it('should return 401 for unauthenticated request', () => {
-      return request(app.getHttpServer())
-        .get('/chat/sessions')
-        .expect(401);
+      return request(app.getHttpServer()).get('/chat/sessions').expect(401);
     });
   });
 
@@ -320,7 +323,10 @@ describe('Chat (e2e)', () => {
         .expect((res) => {
           expect(res.body).toHaveProperty('id');
           expect(res.body).toHaveProperty('role', 'user');
-          expect(res.body).toHaveProperty('content', 'Hello, this is a test message');
+          expect(res.body).toHaveProperty(
+            'content',
+            'Hello, this is a test message',
+          );
           expect(res.body).toHaveProperty('created_at');
         });
     });
@@ -347,7 +353,10 @@ describe('Chat (e2e)', () => {
         .expect(201)
         .expect((res) => {
           expect(res.body).toHaveProperty('role', 'assistant');
-          expect(res.body).toHaveProperty('content', 'Here is the information you requested');
+          expect(res.body).toHaveProperty(
+            'content',
+            'Here is the information you requested',
+          );
           expect(res.body).toHaveProperty('citations');
           expect(res.body.citations).toEqual(citations);
         });
@@ -414,7 +423,7 @@ describe('Chat (e2e)', () => {
           content: 'First message',
         });
 
-      await new Promise(resolve => setTimeout(resolve, 100)); // Small delay
+      await new Promise((resolve) => setTimeout(resolve, 100)); // Small delay
 
       const message2 = await request(app.getHttpServer())
         .post('/chat/messages')
@@ -504,14 +513,14 @@ describe('Chat (e2e)', () => {
         });
     });
 
-    it('should prevent user from accessing another tenant\'s session', () => {
+    it("should prevent user from accessing another tenant's session", () => {
       return request(app.getHttpServer())
         .get(`/chat/sessions/${tenant1SessionId}/messages`)
         .set('Authorization', `Bearer ${anotherUserToken}`)
         .expect(403);
     });
 
-    it('should prevent user from creating messages in another tenant\'s session', () => {
+    it("should prevent user from creating messages in another tenant's session", () => {
       return request(app.getHttpServer())
         .post('/chat/messages')
         .set('Authorization', `Bearer ${anotherUserToken}`)
@@ -523,7 +532,7 @@ describe('Chat (e2e)', () => {
         .expect(403);
     });
 
-    it('should only return sessions for the authenticated user\'s tenant', async () => {
+    it("should only return sessions for the authenticated user's tenant", async () => {
       const tenant1Sessions = await request(app.getHttpServer())
         .get('/chat/sessions')
         .set('Authorization', `Bearer ${authToken}`)
@@ -535,8 +544,12 @@ describe('Chat (e2e)', () => {
         .expect(200);
 
       // Verify sessions are isolated (response now has { sessions: [...] } structure)
-      const tenant1SessionIds = tenant1Sessions.body.sessions.map((s: any) => s.id);
-      const tenant2SessionIds = tenant2Sessions.body.sessions.map((s: any) => s.id);
+      const tenant1SessionIds = tenant1Sessions.body.sessions.map(
+        (s: any) => s.id,
+      );
+      const tenant2SessionIds = tenant2Sessions.body.sessions.map(
+        (s: any) => s.id,
+      );
 
       expect(tenant1SessionIds).toContain(tenant1SessionId);
       expect(tenant1SessionIds).not.toContain(tenant2SessionId);
@@ -619,7 +632,7 @@ describe('Chat (e2e)', () => {
         .expect(403); // Should return 403 because session no longer exists
     });
 
-    it('should return 403 when trying to delete another tenant\'s session', async () => {
+    it("should return 403 when trying to delete another tenant's session", async () => {
       // Create session for tenant 1
       const tenant1Response = await request(app.getHttpServer())
         .post('/chat/sessions')
@@ -682,7 +695,7 @@ describe('Chat (e2e)', () => {
         });
     });
 
-    it('should return 403 when trying to update another tenant\'s session', async () => {
+    it("should return 403 when trying to update another tenant's session", async () => {
       // Create session for tenant 1
       const tenant1Response = await request(app.getHttpServer())
         .post('/chat/sessions')
@@ -772,12 +785,14 @@ describe('Chat (e2e)', () => {
         .send({
           session_id: sessionId,
           role: 'assistant',
-          content: 'Based on the financial documents, Q3 revenue was $2.5M, representing a 15% increase year-over-year.',
+          content:
+            'Based on the financial documents, Q3 revenue was $2.5M, representing a 15% increase year-over-year.',
           citations: [
             {
               document_id: 'financial-report-q3.pdf',
               document_name: 'Q3 Financial Report.pdf',
-              chunk_content: 'Total revenue for Q3 2023: $2.5M (YoY growth: 15%)',
+              chunk_content:
+                'Total revenue for Q3 2023: $2.5M (YoY growth: 15%)',
               relevance_score: 0.98,
             },
           ],
@@ -804,7 +819,9 @@ describe('Chat (e2e)', () => {
       expect(assistantMessage.content).toContain('$2.5M');
       expect(assistantMessage.citations).toBeDefined();
       expect(assistantMessage.citations.length).toBe(1);
-      expect(assistantMessage.citations[0].document_id).toBe('financial-report-q3.pdf');
+      expect(assistantMessage.citations[0].document_id).toBe(
+        'financial-report-q3.pdf',
+      );
       expect(assistantMessage.id).toBe(assistantMessageResponse.body.id);
 
       // 5. Verify session was updated
@@ -813,10 +830,12 @@ describe('Chat (e2e)', () => {
         .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
-      const session = updatedSession.body.sessions.find((s: any) => s.id === sessionId);
+      const session = updatedSession.body.sessions.find(
+        (s: any) => s.id === sessionId,
+      );
       expect(session).toBeDefined();
       expect(new Date(session.updated_at).getTime()).toBeGreaterThan(
-        new Date(sessionResponse.body.updated_at).getTime()
+        new Date(sessionResponse.body.updated_at).getTime(),
       );
     });
   });
@@ -848,7 +867,11 @@ describe('Chat (e2e)', () => {
         })
         .expect(201);
 
-      const sessionIds = [session1Response.body.id, session2Response.body.id, session3Response.body.id];
+      const sessionIds = [
+        session1Response.body.id,
+        session2Response.body.id,
+        session3Response.body.id,
+      ];
 
       // 2. Add messages to sessions to test stats
       await request(app.getHttpServer())
@@ -886,15 +909,23 @@ describe('Chat (e2e)', () => {
 
       expect(sessionsList.body.sessions).toHaveLength(3);
 
-      const session1InList = sessionsList.body.sessions.find((s: any) => s.id === session1Response.body.id);
+      const session1InList = sessionsList.body.sessions.find(
+        (s: any) => s.id === session1Response.body.id,
+      );
       expect(session1InList).toBeDefined();
       expect(session1InList.message_count).toBe(2);
-      expect(session1InList.last_message_preview).toBe('Q3 revenue was $2.5M, representing 15% growth YoY.'); // 50 chars
+      expect(session1InList.last_message_preview).toBe(
+        'Q3 revenue was $2.5M, representing 15% growth YoY.',
+      ); // 50 chars
 
-      const session2InList = sessionsList.body.sessions.find((s: any) => s.id === session2Response.body.id);
+      const session2InList = sessionsList.body.sessions.find(
+        (s: any) => s.id === session2Response.body.id,
+      );
       expect(session2InList).toBeDefined();
       expect(session2InList.message_count).toBe(1);
-      expect(session2InList.last_message_preview).toBe('How should we approach our marketing strategy?');
+      expect(session2InList.last_message_preview).toBe(
+        'How should we approach our marketing strategy?',
+      );
 
       // 4. Rename one session
       await request(app.getHttpServer())
@@ -911,8 +942,12 @@ describe('Chat (e2e)', () => {
         .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
-      const updatedSession = renamedSession.body.sessions.find((s: any) => s.id === session2Response.body.id);
-      expect(updatedSession.title).toBe('Session 2 - Updated Marketing Strategy');
+      const updatedSession = renamedSession.body.sessions.find(
+        (s: any) => s.id === session2Response.body.id,
+      );
+      expect(updatedSession.title).toBe(
+        'Session 2 - Updated Marketing Strategy',
+      );
 
       // 6. Delete one session
       await request(app.getHttpServer())
@@ -928,7 +963,9 @@ describe('Chat (e2e)', () => {
 
       expect(finalSessionsList.body.sessions).toHaveLength(2);
 
-      const remainingSessionIds = finalSessionsList.body.sessions.map((s: any) => s.id);
+      const remainingSessionIds = finalSessionsList.body.sessions.map(
+        (s: any) => s.id,
+      );
       expect(remainingSessionIds).toContain(session1Response.body.id);
       expect(remainingSessionIds).toContain(session2Response.body.id);
       expect(remainingSessionIds).not.toContain(session3Response.body.id);
@@ -969,7 +1006,7 @@ describe('Chat (e2e)', () => {
 
     beforeEach(async () => {
       // Add delay before each streaming test to avoid rate limiting
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
     });
 
     it('should accept streaming request and return SSE stream', async () => {
@@ -984,7 +1021,9 @@ describe('Chat (e2e)', () => {
         .expect(200);
 
       // Verify SSE headers
-      expect(response.headers['content-type']).toBe('text/event-stream; charset=utf-8');
+      expect(response.headers['content-type']).toBe(
+        'text/event-stream; charset=utf-8',
+      );
       expect(response.headers['cache-control']).toBe('no-cache');
       expect(response.headers['connection']).toBe('keep-alive');
 
@@ -1060,7 +1099,7 @@ describe('Chat (e2e)', () => {
         .expect(403);
     });
 
-    it('should prevent streaming access to another tenant\'s session', async () => {
+    it("should prevent streaming access to another tenant's session", async () => {
       // Create session for another tenant
       const otherTenantResponse = await request(app.getHttpServer())
         .post('/chat/sessions')
@@ -1085,7 +1124,7 @@ describe('Chat (e2e)', () => {
 
     it('should handle content length validation', async () => {
       // Add delay to avoid rate limiting
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       return request(app.getHttpServer())
         .post('/chat/stream')
@@ -1102,7 +1141,7 @@ describe('Chat (e2e)', () => {
       const uniqueContent = `Test streaming message ${Date.now()}`;
 
       // Add delay to avoid rate limiting
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
 
       // Make streaming request
       await request(app.getHttpServer())
@@ -1121,8 +1160,8 @@ describe('Chat (e2e)', () => {
         .set('Authorization', `Bearer ${authToken}`)
         .expect(200);
 
-      const userMessages = messagesResponse.body.messages.filter((m: any) =>
-        m.role === 'user' && m.content === uniqueContent
+      const userMessages = messagesResponse.body.messages.filter(
+        (m: any) => m.role === 'user' && m.content === uniqueContent,
       );
 
       expect(userMessages).toHaveLength(1);
@@ -1132,7 +1171,7 @@ describe('Chat (e2e)', () => {
 
     it('should include proper error handling in stream format', async () => {
       // Add delay to avoid rate limiting
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise((resolve) => setTimeout(resolve, 200));
 
       // Mock a scenario that would cause an error (invalid AI worker URL would be handled internally)
       const response = await request(app.getHttpServer())
@@ -1153,7 +1192,9 @@ describe('Chat (e2e)', () => {
         expect(response.text).toContain('event: connection');
       } else {
         // If it's JSON, it's still a valid error response
-        expect(response.headers['content-type']?.includes('application/json')).toBe(true);
+        expect(
+          response.headers['content-type']?.includes('application/json'),
+        ).toBe(true);
       }
 
       // The important thing is that it returns a proper response format
@@ -1203,7 +1244,7 @@ describe('Chat (e2e)', () => {
 
     beforeEach(async () => {
       // Add delay before each test to avoid rate limiting
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
     });
 
     describe('Trial User Message Limits', () => {
@@ -1221,7 +1262,9 @@ describe('Chat (e2e)', () => {
           .expect(200);
 
         // Verify the streaming response is successful
-        expect(response.headers['content-type']).toBe('text/event-stream; charset=utf-8');
+        expect(response.headers['content-type']).toBe(
+          'text/event-stream; charset=utf-8',
+        );
         expect(response.text).toContain('event: connection');
       });
 
@@ -1263,13 +1306,26 @@ describe('Chat (e2e)', () => {
 
         // Verify the error response structure
         expect(response.body).toHaveProperty('error');
-        expect(response.body.error).toHaveProperty('code', 'MESSAGE_LIMIT_EXCEEDED');
-        expect(response.body.error.message).toContain('Message limit reached. Trial: 50/50 messages used');
-        expect(response.body.error.message).toContain('Contact us for Premium (1,000/month)');
+        expect(response.body.error).toHaveProperty(
+          'code',
+          'MESSAGE_LIMIT_EXCEEDED',
+        );
+        expect(response.body.error.message).toContain(
+          'Message limit reached. Trial: 50/50 messages used',
+        );
+        expect(response.body.error.message).toContain(
+          'Contact us for Premium (1,000/month)',
+        );
         expect(response.body.error.details).toHaveProperty('current_count', 50);
         expect(response.body.error.details).toHaveProperty('max_messages', 50);
-        expect(response.body.error.details).toHaveProperty('plan_type', 'trial');
-        expect(response.body.error.details).toHaveProperty('upgrade_url', '/contact');
+        expect(response.body.error.details).toHaveProperty(
+          'plan_type',
+          'trial',
+        );
+        expect(response.body.error.details).toHaveProperty(
+          'upgrade_url',
+          '/contact',
+        );
         expect(response.body.error.details).toHaveProperty('reset_date', null);
       });
     });
@@ -1343,7 +1399,11 @@ describe('Chat (e2e)', () => {
           where: { tenantId: premiumUserTenantId },
           data: {
             messagesThisMonth: 999, // Just under the limit
-            usageResetDate: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1), // Next month
+            usageResetDate: new Date(
+              new Date().getFullYear(),
+              new Date().getMonth() + 1,
+              1,
+            ), // Next month
           },
         });
       });
@@ -1359,7 +1419,9 @@ describe('Chat (e2e)', () => {
           })
           .expect(200);
 
-        expect(response.headers['content-type']).toBe('text/event-stream; charset=utf-8');
+        expect(response.headers['content-type']).toBe(
+          'text/event-stream; charset=utf-8',
+        );
         expect(response.text).toContain('event: connection');
       });
 
@@ -1384,13 +1446,30 @@ describe('Chat (e2e)', () => {
 
         // Verify the error response structure for premium users
         expect(response.body).toHaveProperty('error');
-        expect(response.body.error).toHaveProperty('code', 'MESSAGE_LIMIT_EXCEEDED');
-        expect(response.body.error.message).toContain('Monthly limit reached: 1000/1,000 messages');
+        expect(response.body.error).toHaveProperty(
+          'code',
+          'MESSAGE_LIMIT_EXCEEDED',
+        );
+        expect(response.body.error.message).toContain(
+          'Monthly limit reached: 1000/1,000 messages',
+        );
         expect(response.body.error.message).toContain('Resets on');
-        expect(response.body.error.details).toHaveProperty('current_count', 1000);
-        expect(response.body.error.details).toHaveProperty('max_messages', 1000);
-        expect(response.body.error.details).toHaveProperty('plan_type', 'premium');
-        expect(response.body.error.details).toHaveProperty('upgrade_url', '/upgrade');
+        expect(response.body.error.details).toHaveProperty(
+          'current_count',
+          1000,
+        );
+        expect(response.body.error.details).toHaveProperty(
+          'max_messages',
+          1000,
+        );
+        expect(response.body.error.details).toHaveProperty(
+          'plan_type',
+          'premium',
+        );
+        expect(response.body.error.details).toHaveProperty(
+          'upgrade_url',
+          '/upgrade',
+        );
         expect(response.body.error.details).toHaveProperty('reset_date');
       });
     });
@@ -1465,7 +1544,7 @@ describe('Chat (e2e)', () => {
           where: { tenantId: enterpriseUserTenantId },
           data: {
             messagesThisMonth: 5000, // Would exceed normal limits
-            messagesTotal: 10000,    // Would exceed trial limits
+            messagesTotal: 10000, // Would exceed trial limits
           },
         });
       });
@@ -1481,7 +1560,9 @@ describe('Chat (e2e)', () => {
           })
           .expect(200);
 
-        expect(response.headers['content-type']).toBe('text/event-stream; charset=utf-8');
+        expect(response.headers['content-type']).toBe(
+          'text/event-stream; charset=utf-8',
+        );
         expect(response.text).toContain('event: connection');
       });
     });
@@ -1583,7 +1664,11 @@ describe('Chat (e2e)', () => {
           .expect(200);
 
         // Set up limits with usage exceeded
-        const nextMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1);
+        const nextMonth = new Date(
+          new Date().getFullYear(),
+          new Date().getMonth() + 1,
+          1,
+        );
 
         await prisma.tenantLimits.updateMany({
           where: { tenantId: premiumTenantId },

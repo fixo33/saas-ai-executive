@@ -1,7 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { UsageResetService, ResetSummary, ResetDetail, ManualResetResult } from './usage-reset.service';
+import {
+  UsageResetService,
+  ResetSummary,
+  ResetDetail,
+  ManualResetResult,
+} from './usage-reset.service';
 import { PrismaService } from '../../prisma/prisma.service';
-import { NotFoundException, InternalServerErrorException } from '@nestjs/common';
+import {
+  NotFoundException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 
 describe('UsageResetService', () => {
   let service: UsageResetService;
@@ -105,10 +113,14 @@ describe('UsageResetService', () => {
       ];
 
       mockPrismaService.tenantUsage.findMany.mockResolvedValue(tenantsToReset);
-      mockPrismaService.$transaction.mockRejectedValue(new Error('Database error'));
+      mockPrismaService.$transaction.mockRejectedValue(
+        new Error('Database error'),
+      );
       jest.spyOn(Date, 'now').mockReturnValue(now.getTime());
 
-      await expect(service.performMonthlyReset()).rejects.toThrow(InternalServerErrorException);
+      await expect(service.performMonthlyReset()).rejects.toThrow(
+        InternalServerErrorException,
+      );
     });
   });
 
@@ -131,7 +143,10 @@ describe('UsageResetService', () => {
       mockPrismaService.tenantUsage.update.mockResolvedValue({});
       jest.spyOn(Date, 'now').mockReturnValue(now.getTime());
 
-      const result: ManualResetResult = await service.resetTenantUsage(tenantId, adminId);
+      const result: ManualResetResult = await service.resetTenantUsage(
+        tenantId,
+        adminId,
+      );
 
       expect(result.tenant_id).toBe(tenantId);
       expect(result.previous_count).toBe(300);
@@ -145,12 +160,18 @@ describe('UsageResetService', () => {
 
       mockPrismaService.tenantUsage.findUnique.mockResolvedValue(null);
 
-      await expect(service.resetTenantUsage(tenantId, adminId)).rejects.toThrow(NotFoundException);
+      await expect(service.resetTenantUsage(tenantId, adminId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
 
     it('should validate required parameters', async () => {
-      await expect(service.resetTenantUsage('', 'admin-1')).rejects.toThrow(InternalServerErrorException);
-      await expect(service.resetTenantUsage('tenant-1', '')).rejects.toThrow(InternalServerErrorException);
+      await expect(service.resetTenantUsage('', 'admin-1')).rejects.toThrow(
+        InternalServerErrorException,
+      );
+      await expect(service.resetTenantUsage('tenant-1', '')).rejects.toThrow(
+        InternalServerErrorException,
+      );
     });
   });
 

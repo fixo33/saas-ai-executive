@@ -3,7 +3,10 @@ import { AuthService } from './auth.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { JwtService } from '@nestjs/jwt';
 import { SubscriptionService } from '../subscription/subscription.service';
-import { ConflictException, InternalServerErrorException } from '@nestjs/common';
+import {
+  ConflictException,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 
 describe('AuthService', () => {
@@ -85,7 +88,9 @@ describe('AuthService', () => {
 
       mockPrismaService.user.findUnique.mockResolvedValue(null);
       jest.spyOn(bcrypt, 'hash').mockResolvedValue(hashedPassword);
-      mockSubscriptionService.setupTrialSubscription.mockReturnValue(trialSubscription);
+      mockSubscriptionService.setupTrialSubscription.mockReturnValue(
+        trialSubscription,
+      );
       mockJwtService.sign.mockReturnValue('jwt-token');
 
       const mockTenant = { id: 'tenant-123', companyName: 'Test Company' };
@@ -108,8 +113,12 @@ describe('AuthService', () => {
 
       mockPrismaService.tenant.create.mockResolvedValue(mockTenant);
       mockPrismaService.user.create.mockResolvedValue(mockUser);
-      mockPrismaService.tenantLimits.create.mockResolvedValue({ id: 'limits-123' });
-      mockPrismaService.tenantUsage.create.mockResolvedValue({ id: 'usage-123' });
+      mockPrismaService.tenantLimits.create.mockResolvedValue({
+        id: 'limits-123',
+      });
+      mockPrismaService.tenantUsage.create.mockResolvedValue({
+        id: 'usage-123',
+      });
 
       // Act
       const result = await service.register(registerDto);
@@ -139,7 +148,9 @@ describe('AuthService', () => {
 
       mockPrismaService.user.findUnique.mockResolvedValue(null);
       jest.spyOn(bcrypt, 'hash').mockResolvedValue(hashedPassword);
-      mockSubscriptionService.setupTrialSubscription.mockReturnValue(trialSubscription);
+      mockSubscriptionService.setupTrialSubscription.mockReturnValue(
+        trialSubscription,
+      );
       mockJwtService.sign.mockReturnValue('jwt-token');
 
       const mockTenant = { id: 'tenant-123', companyName: 'Test Company' };
@@ -162,8 +173,12 @@ describe('AuthService', () => {
 
       mockPrismaService.tenant.create.mockResolvedValue(mockTenant);
       mockPrismaService.user.create.mockResolvedValue(mockUser);
-      mockPrismaService.tenantLimits.create.mockResolvedValue({ id: 'limits-123' });
-      mockPrismaService.tenantUsage.create.mockResolvedValue({ id: 'usage-123' });
+      mockPrismaService.tenantLimits.create.mockResolvedValue({
+        id: 'limits-123',
+      });
+      mockPrismaService.tenantUsage.create.mockResolvedValue({
+        id: 'usage-123',
+      });
 
       // Act
       const result = await service.register(registerDto);
@@ -192,20 +207,30 @@ describe('AuthService', () => {
 
       mockPrismaService.user.findUnique.mockResolvedValue(null);
       jest.spyOn(bcrypt, 'hash').mockResolvedValue(hashedPassword);
-      mockSubscriptionService.setupTrialSubscription.mockReturnValue(trialSubscription);
+      mockSubscriptionService.setupTrialSubscription.mockReturnValue(
+        trialSubscription,
+      );
 
       const mockTenant = { id: 'tenant-123', companyName: 'Test Company' };
 
       // Simulate database error during tenant usage creation
-      mockPrismaService.$transaction.mockRejectedValue(new Error('Database error'));
+      mockPrismaService.$transaction.mockRejectedValue(
+        new Error('Database error'),
+      );
 
       mockPrismaService.tenant.create.mockResolvedValue(mockTenant);
       mockPrismaService.user.create.mockResolvedValue({ id: 'user-123' });
-      mockPrismaService.tenantLimits.create.mockResolvedValue({ id: 'limits-123' });
-      mockPrismaService.tenantUsage.create.mockRejectedValue(new Error('Database error'));
+      mockPrismaService.tenantLimits.create.mockResolvedValue({
+        id: 'limits-123',
+      });
+      mockPrismaService.tenantUsage.create.mockRejectedValue(
+        new Error('Database error'),
+      );
 
       // Act & Assert
-      await expect(service.register(registerDto)).rejects.toThrow(InternalServerErrorException);
+      await expect(service.register(registerDto)).rejects.toThrow(
+        InternalServerErrorException,
+      );
 
       // Verify that transaction was attempted
       expect(mockPrismaService.$transaction).toHaveBeenCalled();
@@ -220,7 +245,9 @@ describe('AuthService', () => {
       mockPrismaService.user.findUnique.mockResolvedValue(existingUser);
 
       // Act & Assert
-      await expect(service.register(registerDto)).rejects.toThrow(ConflictException);
+      await expect(service.register(registerDto)).rejects.toThrow(
+        ConflictException,
+      );
 
       // Verify no records were created
       expect(mockPrismaService.tenant.create).not.toHaveBeenCalled();
@@ -244,7 +271,9 @@ describe('AuthService', () => {
 
       mockPrismaService.user.findUnique.mockResolvedValue(null);
       jest.spyOn(bcrypt, 'hash').mockResolvedValue(hashedPassword);
-      mockSubscriptionService.setupTrialSubscription.mockReturnValue(trialSubscription);
+      mockSubscriptionService.setupTrialSubscription.mockReturnValue(
+        trialSubscription,
+      );
       mockJwtService.sign.mockReturnValue('jwt-token');
 
       const mockTenant = { id: 'tenant-123', companyName: 'Test Company' };
@@ -267,8 +296,12 @@ describe('AuthService', () => {
 
       mockPrismaService.tenant.create.mockResolvedValue(mockTenant);
       mockPrismaService.user.create.mockResolvedValue(mockUser);
-      mockPrismaService.tenantLimits.create.mockResolvedValue({ id: 'limits-123' });
-      mockPrismaService.tenantUsage.create.mockResolvedValue({ id: 'usage-123' });
+      mockPrismaService.tenantLimits.create.mockResolvedValue({
+        id: 'limits-123',
+      });
+      mockPrismaService.tenantUsage.create.mockResolvedValue({
+        id: 'usage-123',
+      });
 
       // Act
       const result = await service.register(registerDtoNoLang);

@@ -56,7 +56,7 @@ describe('Trial Expiration E2E', () => {
         .expect(201);
 
       const authToken = registrationResponse.body.access_token;
-      const decodedToken = jwtService.decode(authToken) as any;
+      const decodedToken = jwtService.decode(authToken);
       const userId = decodedToken.sub;
 
       // Make an API request
@@ -89,7 +89,7 @@ describe('Trial Expiration E2E', () => {
         .expect(201);
 
       const authToken = registrationResponse.body.access_token;
-      const decodedToken = jwtService.decode(authToken) as any;
+      const decodedToken = jwtService.decode(authToken);
       const userId = decodedToken.sub;
 
       // Manually set expiration to past
@@ -130,7 +130,7 @@ describe('Trial Expiration E2E', () => {
         .expect(201);
 
       const authToken = registrationResponse.body.access_token;
-      const decodedToken = jwtService.decode(authToken) as any;
+      const decodedToken = jwtService.decode(authToken);
       const userId = decodedToken.sub;
 
       // Manually set expiration to past
@@ -171,7 +171,7 @@ describe('Trial Expiration E2E', () => {
         .expect(201);
 
       const authToken = registrationResponse.body.access_token;
-      const decodedToken = jwtService.decode(authToken) as any;
+      const decodedToken = jwtService.decode(authToken);
       const userId = decodedToken.sub;
 
       // Manually set expiration to past
@@ -208,7 +208,7 @@ describe('Trial Expiration E2E', () => {
         .expect(201);
 
       const authToken = registrationResponse.body.access_token;
-      const decodedToken = jwtService.decode(authToken) as any;
+      const decodedToken = jwtService.decode(authToken);
       const userId = decodedToken.sub;
 
       // Update to active subscription
@@ -250,7 +250,7 @@ describe('Trial Expiration E2E', () => {
         .expect(201);
 
       const authToken = registrationResponse.body.access_token;
-      const decodedToken = jwtService.decode(authToken) as any;
+      const decodedToken = jwtService.decode(authToken);
       const userId = decodedToken.sub;
 
       // Update to inactive subscription
@@ -321,7 +321,7 @@ describe('Trial Expiration E2E', () => {
         .expect(201);
 
       const authToken = registrationResponse.body.access_token;
-      const decodedToken = jwtService.decode(authToken) as any;
+      const decodedToken = jwtService.decode(authToken);
       const userId = decodedToken.sub;
 
       // Manually set expiration to past
@@ -376,7 +376,7 @@ describe('Trial Expiration E2E', () => {
         .expect(201);
 
       expiredUserToken = registrationResponse.body.access_token;
-      const decodedToken = jwtService.decode(expiredUserToken) as any;
+      const decodedToken = jwtService.decode(expiredUserToken);
       expiredUserId = decodedToken.sub;
 
       // Set expiration to past
@@ -416,7 +416,9 @@ describe('Trial Expiration E2E', () => {
       });
       expect(userInDb?.subscriptionStatus).toBe('trial');
       expect(userInDb?.subscriptionExpiresAt).toBeInstanceOf(Date);
-      expect(userInDb?.subscriptionExpiresAt!.getTime()).toBeGreaterThan(Date.now());
+      expect(userInDb?.subscriptionExpiresAt!.getTime()).toBeGreaterThan(
+        Date.now(),
+      );
 
       // User can now access chat again
       await request(app.getHttpServer())

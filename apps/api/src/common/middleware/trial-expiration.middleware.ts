@@ -17,7 +17,11 @@ export class TrialExpirationMiddleware implements NestMiddleware {
 
   constructor(private readonly prisma: PrismaService) {}
 
-  async use(req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> {
+  async use(
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
     try {
       // Skip if user is not authenticated
       if (!req.user || !req.user.userId) {
@@ -46,8 +50,7 @@ export class TrialExpirationMiddleware implements NestMiddleware {
 
       // Check if trial has expired
       const isTrialExpired =
-        user.subscriptionExpiresAt &&
-        user.subscriptionExpiresAt < new Date();
+        user.subscriptionExpiresAt && user.subscriptionExpiresAt < new Date();
 
       if (isTrialExpired) {
         // Update subscription status to inactive

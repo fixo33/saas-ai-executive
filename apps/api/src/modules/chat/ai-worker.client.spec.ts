@@ -42,7 +42,9 @@ describe('AIWorkerClient', () => {
         {
           provide: ConfigService,
           useValue: {
-            get: jest.fn((key: string) => mockConfig[key as keyof typeof mockConfig]),
+            get: jest.fn(
+              (key: string) => mockConfig[key as keyof typeof mockConfig],
+            ),
           },
         },
       ],
@@ -54,19 +56,22 @@ describe('AIWorkerClient', () => {
 
   describe('retry logic', () => {
     it('should succeed on first attempt', async () => {
-      const mockResponse = createMockStreamResponse(['data: {"type": "test"}', 'data: [DONE]']);
+      const mockResponse = createMockStreamResponse([
+        'data: {"type": "test"}',
+        'data: [DONE]',
+      ]);
       mockFetch.mockResolvedValueOnce(mockResponse);
 
       const events = [];
-      for await (const event of client.streamGenerate(mockRequest, 'test-correlation-id')) {
+      for await (const event of client.streamGenerate(
+        mockRequest,
+        'test-correlation-id',
+      )) {
         events.push(event);
       }
 
       expect(mockFetch).toHaveBeenCalledTimes(1);
-      expect(events).toEqual([
-        { type: 'test' },
-        { type: 'done' }
-      ]);
+      expect(events).toEqual([{ type: 'test' }, { type: 'done' }]);
     });
 
     it('should retry on connection errors and succeed', async () => {
@@ -75,13 +80,19 @@ describe('AIWorkerClient', () => {
       mockFetch.mockRejectedValueOnce(connectionError);
 
       // Second attempt succeeds
-      const mockResponse = createMockStreamResponse(['data: {"type": "success"}', 'data: [DONE]']);
+      const mockResponse = createMockStreamResponse([
+        'data: {"type": "success"}',
+        'data: [DONE]',
+      ]);
       mockFetch.mockResolvedValueOnce(mockResponse);
 
       const events = [];
       const startTime = Date.now();
 
-      for await (const event of client.streamGenerate(mockRequest, 'test-correlation-id')) {
+      for await (const event of client.streamGenerate(
+        mockRequest,
+        'test-correlation-id',
+      )) {
         events.push(event);
       }
 
@@ -89,10 +100,7 @@ describe('AIWorkerClient', () => {
       const elapsedTime = endTime - startTime;
 
       expect(mockFetch).toHaveBeenCalledTimes(2);
-      expect(events).toEqual([
-        { type: 'success' },
-        { type: 'done' }
-      ]);
+      expect(events).toEqual([{ type: 'success' }, { type: 'done' }]);
 
       // Should have waited approximately 1 second (first retry delay)
       expect(elapsedTime).toBeGreaterThan(900);
@@ -110,19 +118,22 @@ describe('AIWorkerClient', () => {
       mockFetch.mockResolvedValueOnce(errorResponse);
 
       // Second attempt succeeds
-      const mockResponse = createMockStreamResponse(['data: {"type": "success"}', 'data: [DONE]']);
+      const mockResponse = createMockStreamResponse([
+        'data: {"type": "success"}',
+        'data: [DONE]',
+      ]);
       mockFetch.mockResolvedValueOnce(mockResponse);
 
       const events = [];
-      for await (const event of client.streamGenerate(mockRequest, 'test-correlation-id')) {
+      for await (const event of client.streamGenerate(
+        mockRequest,
+        'test-correlation-id',
+      )) {
         events.push(event);
       }
 
       expect(mockFetch).toHaveBeenCalledTimes(2);
-      expect(events).toEqual([
-        { type: 'success' },
-        { type: 'done' }
-      ]);
+      expect(events).toEqual([{ type: 'success' }, { type: 'done' }]);
     });
 
     it('should retry on timeout errors and succeed', async () => {
@@ -132,19 +143,22 @@ describe('AIWorkerClient', () => {
       mockFetch.mockRejectedValueOnce(timeoutError);
 
       // Second attempt succeeds
-      const mockResponse = createMockStreamResponse(['data: {"type": "success"}', 'data: [DONE]']);
+      const mockResponse = createMockStreamResponse([
+        'data: {"type": "success"}',
+        'data: [DONE]',
+      ]);
       mockFetch.mockResolvedValueOnce(mockResponse);
 
       const events = [];
-      for await (const event of client.streamGenerate(mockRequest, 'test-correlation-id')) {
+      for await (const event of client.streamGenerate(
+        mockRequest,
+        'test-correlation-id',
+      )) {
         events.push(event);
       }
 
       expect(mockFetch).toHaveBeenCalledTimes(2);
-      expect(events).toEqual([
-        { type: 'success' },
-        { type: 'done' }
-      ]);
+      expect(events).toEqual([{ type: 'success' }, { type: 'done' }]);
     });
 
     it('should retry with exponential backoff', async () => {
@@ -154,13 +168,19 @@ describe('AIWorkerClient', () => {
       mockFetch.mockRejectedValueOnce(connectionError);
 
       // Third attempt succeeds
-      const mockResponse = createMockStreamResponse(['data: {"type": "success"}', 'data: [DONE]']);
+      const mockResponse = createMockStreamResponse([
+        'data: {"type": "success"}',
+        'data: [DONE]',
+      ]);
       mockFetch.mockResolvedValueOnce(mockResponse);
 
       const events = [];
       const startTime = Date.now();
 
-      for await (const event of client.streamGenerate(mockRequest, 'test-correlation-id')) {
+      for await (const event of client.streamGenerate(
+        mockRequest,
+        'test-correlation-id',
+      )) {
         events.push(event);
       }
 
@@ -168,10 +188,7 @@ describe('AIWorkerClient', () => {
       const elapsedTime = endTime - startTime;
 
       expect(mockFetch).toHaveBeenCalledTimes(3);
-      expect(events).toEqual([
-        { type: 'success' },
-        { type: 'done' }
-      ]);
+      expect(events).toEqual([{ type: 'success' }, { type: 'done' }]);
 
       // Should have waited approximately 1s + 2s = 3s total
       expect(elapsedTime).toBeGreaterThan(2900);
@@ -184,7 +201,7 @@ describe('AIWorkerClient', () => {
       mockFetch.mockRejectedValue(connectionError);
 
       await expect(
-        client.streamGenerate(mockRequest, 'test-correlation-id')
+        client.streamGenerate(mockRequest, 'test-correlation-id'),
       ).rejects.toThrow(ServiceUnavailableException);
 
       // Should have attempted 4 times (1 initial + 3 retries)
@@ -202,7 +219,7 @@ describe('AIWorkerClient', () => {
       mockFetch.mockResolvedValueOnce(errorResponse);
 
       await expect(
-        client.streamGenerate(mockRequest, 'test-correlation-id')
+        client.streamGenerate(mockRequest, 'test-correlation-id'),
       ).rejects.toThrow('AI worker request failed: 400 Bad Request');
 
       // Should have attempted only once
@@ -219,7 +236,7 @@ describe('AIWorkerClient', () => {
       mockFetch.mockResolvedValueOnce(errorResponse);
 
       await expect(
-        client.streamGenerate(mockRequest, 'test-correlation-id')
+        client.streamGenerate(mockRequest, 'test-correlation-id'),
       ).rejects.toThrow('AI worker request failed: 401 Unauthorized');
 
       expect(mockFetch).toHaveBeenCalledTimes(1);
@@ -245,7 +262,7 @@ describe('AIWorkerClient', () => {
       mockFetch.mockResolvedValueOnce(badRequestResponse);
 
       await expect(
-        client.streamGenerate(mockRequest, 'test-correlation-id')
+        client.streamGenerate(mockRequest, 'test-correlation-id'),
       ).rejects.toThrow('AI worker request failed: 400 Bad Request');
 
       // Should have attempted twice (retry on 503, then fail on 400)
@@ -277,7 +294,7 @@ describe('AIWorkerClient', () => {
         'data: {"type": "delta", "delta": "Hello"}',
         'data: {"type": "delta", "delta": " world"}',
         'data: {"type": "citation", "document_id": "doc123"}',
-        'data: [DONE]'
+        'data: [DONE]',
       ]);
       mockFetch.mockResolvedValueOnce(mockResponse);
 
@@ -290,7 +307,7 @@ describe('AIWorkerClient', () => {
         { type: 'delta', delta: 'Hello' },
         { type: 'delta', delta: ' world' },
         { type: 'citation', document_id: 'doc123' },
-        { type: 'done' }
+        { type: 'done' },
       ]);
     });
 
@@ -299,7 +316,7 @@ describe('AIWorkerClient', () => {
         'data: {"type": "delta", "delta": "Hello"}',
         'data: invalid json',
         'data: {"type": "delta", "delta": " world"}',
-        'data: [DONE]'
+        'data: [DONE]',
       ]);
       mockFetch.mockResolvedValueOnce(mockResponse);
 
@@ -312,7 +329,7 @@ describe('AIWorkerClient', () => {
       expect(events).toEqual([
         { type: 'delta', delta: 'Hello' },
         { type: 'delta', delta: ' world' },
-        { type: 'done' }
+        { type: 'done' },
       ]);
     });
 
@@ -323,9 +340,9 @@ describe('AIWorkerClient', () => {
       };
       mockFetch.mockResolvedValueOnce(mockResponse);
 
-      await expect(
-        client.streamGenerate(mockRequest)
-      ).rejects.toThrow('No response body from AI worker');
+      await expect(client.streamGenerate(mockRequest)).rejects.toThrow(
+        'No response body from AI worker',
+      );
     });
   });
 
@@ -345,7 +362,7 @@ describe('AIWorkerClient', () => {
         expect.objectContaining({
           method: 'GET',
           signal: expect.any(Object),
-        })
+        }),
       );
     });
 
@@ -361,7 +378,7 @@ describe('AIWorkerClient', () => {
 
       expect(result).toEqual({
         status: 'unhealthy',
-        error: 'HTTP 503: Service Unavailable'
+        error: 'HTTP 503: Service Unavailable',
       });
     });
 
@@ -373,7 +390,7 @@ describe('AIWorkerClient', () => {
 
       expect(result).toEqual({
         status: 'unhealthy',
-        error: 'ECONNREFUSED'
+        error: 'ECONNREFUSED',
       });
     });
 
@@ -419,7 +436,7 @@ function createMockStreamResponse(dataLines: string[]) {
 
             return {
               done: false,
-              value: encoder.encode(chunk)
+              value: encoder.encode(chunk),
             };
           },
           releaseLock: jest.fn(),

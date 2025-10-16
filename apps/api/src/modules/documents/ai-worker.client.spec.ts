@@ -148,7 +148,9 @@ describe('AiWorkerClient', () => {
 
       await expect(
         client.processDocument(mockDocumentId, mockFilePath, mockFileType),
-      ).rejects.toThrow('AI Worker service error: Unknown error from AI Worker');
+      ).rejects.toThrow(
+        'AI Worker service error: Unknown error from AI Worker',
+      );
     });
 
     it('should handle network error without response', async () => {
@@ -203,9 +205,15 @@ describe('AiWorkerClient', () => {
 
       const customClient = customModule.get<AiWorkerClient>(AiWorkerClient);
 
-      customMockHttpService.post.mockReturnValue(of({ data: mockSuccessResponse }));
+      customMockHttpService.post.mockReturnValue(
+        of({ data: mockSuccessResponse }),
+      );
 
-      await customClient.processDocument(mockDocumentId, mockFilePath, mockFileType);
+      await customClient.processDocument(
+        mockDocumentId,
+        mockFilePath,
+        mockFileType,
+      );
 
       expect(customMockHttpService.post).toHaveBeenCalledWith(
         `${customUrl}/ai/process-document`,

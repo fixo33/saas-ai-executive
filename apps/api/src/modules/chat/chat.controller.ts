@@ -26,7 +26,12 @@ import { CreateSessionDto } from './dto/create-session.dto';
 import { CreateMessageDto } from './dto/create-message.dto';
 import { UpdateSessionDto } from './dto/update-session.dto';
 import { StreamChatDto } from './dto/stream-chat.dto';
-import { ChatSessionResponseDto, ChatMessageResponseDto, GetMessagesResponseDto, GetSessionsResponseDto } from './dto/chat-response.dto';
+import {
+  ChatSessionResponseDto,
+  ChatMessageResponseDto,
+  GetMessagesResponseDto,
+  GetSessionsResponseDto,
+} from './dto/chat-response.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('chat')
@@ -35,7 +40,7 @@ export class ChatController {
 
   constructor(
     private readonly chatService: ChatService,
-    private readonly sseService: SSEService
+    private readonly sseService: SSEService,
   ) {}
 
   @Post('sessions')
@@ -65,7 +70,12 @@ export class ChatController {
     @CurrentUser() user: UserFromJwt,
     @Body() dto: CreateMessageDto,
   ): Promise<ChatMessageResponseDto> {
-    return this.chatService.createMessage(dto.session_id, tenantId, user.userId, dto);
+    return this.chatService.createMessage(
+      dto.session_id,
+      tenantId,
+      user.userId,
+      dto,
+    );
   }
 
   @Get('sessions/:id/messages')
@@ -106,17 +116,14 @@ export class ChatController {
   ): Promise<void> {
     const correlationId = `chat_stream_${Date.now()}_${user.userId}`;
 
-    this.logger.log(
-      `POST /api/chat/stream request received`,
-      {
-        correlationId,
-        tenantId,
-        userId: user.userId,
-        sessionId: dto.session_id,
-        language: dto.language,
-        contentLength: dto.content.length
-      }
-    );
+    this.logger.log(`POST /api/chat/stream request received`, {
+      correlationId,
+      tenantId,
+      userId: user.userId,
+      sessionId: dto.session_id,
+      language: dto.language,
+      contentLength: dto.content.length,
+    });
 
     try {
       // Set SSE headers
@@ -133,7 +140,7 @@ export class ChatController {
       const streamGenerator = this.chatService.streamChatResponse(
         dto,
         tenantId,
-        correlationId
+        correlationId,
       );
 
       // Pipe stream events to response
@@ -145,29 +152,28 @@ export class ChatController {
       // Send completion event
       response.write(this.sseService.createCompletionEvent());
 
-      this.logger.log(
-        `Streaming chat completed successfully`,
-        { correlationId, tenantId, sessionId: dto.session_id }
-      );
+      this.logger.log(`Streaming chat completed successfully`, {
+        correlationId,
+        tenantId,
+        sessionId: dto.session_id,
+      });
 
       response.end();
     } catch (error) {
-      this.logger.error(
-        `Streaming chat failed`,
-        {
-          correlationId,
-          tenantId,
-          sessionId: dto.session_id,
-          error: error instanceof Error ? error.message : 'Unknown error',
-          stack: error instanceof Error ? error.stack : undefined
-        }
-      );
+      this.logger.error(`Streaming chat failed`, {
+        correlationId,
+        tenantId,
+        sessionId: dto.session_id,
+        error: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined,
+      });
 
       // Send error event before closing
       const errorEvent = this.sseService.formatEvent({
         type: 'error',
         code: 'STREAMING_ERROR',
-        message: error instanceof Error ? error.message : 'Unknown streaming error'
+        message:
+          error instanceof Error ? error.message : 'Unknown streaming error',
       });
 
       response.write(errorEvent);

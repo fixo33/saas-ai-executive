@@ -91,7 +91,9 @@ describe('Documents Integration Tests', () => {
   describe('Document Upload Flow Integration', () => {
     it('should complete full document upload workflow with counter increment', async () => {
       // Create a mock PDF file for testing
-      const mockPdfContent = Buffer.from('%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n');
+      const mockPdfContent = Buffer.from(
+        '%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n',
+      );
       const tempFilePath = join(process.cwd(), 'test-document.pdf');
 
       try {
@@ -134,7 +136,10 @@ describe('Documents Integration Tests', () => {
         });
 
         // Step 1: Upload document via service
-        const uploadResult = await documentsService.uploadDocument(mockFile, mockTenantId);
+        const uploadResult = await documentsService.uploadDocument(
+          mockFile,
+          mockTenantId,
+        );
 
         // Verify document was created
         expect(uploadResult).toBeDefined();
@@ -155,12 +160,13 @@ describe('Documents Integration Tests', () => {
         });
 
         // Step 2: Verify usage counter was incremented
-        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(mockTenantId);
+        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(
+          mockTenantId,
+        );
 
         // Step 3: Verify getCurrentUsage returns correct data
         const currentUsage = await usageService.getCurrentUsage(mockTenantId);
         expect(currentUsage.documents_count).toBe(0); // Initial value from mock
-
       } finally {
         // Clean up test file
         try {
@@ -182,7 +188,7 @@ describe('Documents Integration Tests', () => {
 
       // Attempt to upload invalid file (should fail)
       await expect(
-        documentsService.uploadDocument(mockInvalidFile, mockTenantId)
+        documentsService.uploadDocument(mockInvalidFile, mockTenantId),
       ).rejects.toThrow(BadRequestException);
 
       // Verify usage counter was NOT called
@@ -194,7 +200,9 @@ describe('Documents Integration Tests', () => {
 
     it('should handle counter increment failure gracefully', async () => {
       // Create a mock PDF file for testing
-      const mockPdfContent = Buffer.from('%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n');
+      const mockPdfContent = Buffer.from(
+        '%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n',
+      );
       const tempFilePath = join(process.cwd(), 'test-document.pdf');
 
       try {
@@ -224,11 +232,14 @@ describe('Documents Integration Tests', () => {
 
         // Mock UsageService to throw an error
         mockUsageService.incrementDocumentCount.mockRejectedValueOnce(
-          new Error('Database connection failed')
+          new Error('Database connection failed'),
         );
 
         // Upload should still succeed even though counter increment fails
-        const uploadResult = await documentsService.uploadDocument(mockFile, mockTenantId);
+        const uploadResult = await documentsService.uploadDocument(
+          mockFile,
+          mockTenantId,
+        );
 
         // Verify document was created successfully
         expect(uploadResult).toBeDefined();
@@ -236,8 +247,9 @@ describe('Documents Integration Tests', () => {
         expect(uploadResult.filename).toBe('test-document.pdf');
 
         // Verify counter increment was attempted
-        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(mockTenantId);
-
+        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(
+          mockTenantId,
+        );
       } finally {
         // Clean up test file
         try {
@@ -250,7 +262,9 @@ describe('Documents Integration Tests', () => {
 
     it('should integrate file system operations correctly', async () => {
       // Create a mock PDF file for testing
-      const mockPdfContent = Buffer.from('%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n');
+      const mockPdfContent = Buffer.from(
+        '%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n',
+      );
       const tempFilePath = join(process.cwd(), 'test-document.pdf');
 
       try {
@@ -279,7 +293,10 @@ describe('Documents Integration Tests', () => {
         mockPrismaService.document.create.mockResolvedValue(mockDocument);
 
         // Upload document
-        const uploadResult = await documentsService.uploadDocument(mockFile, mockTenantId);
+        const uploadResult = await documentsService.uploadDocument(
+          mockFile,
+          mockTenantId,
+        );
 
         // Verify the file path was generated correctly
         expect(uploadResult).toBeDefined();
@@ -288,15 +305,20 @@ describe('Documents Integration Tests', () => {
             tenantId: mockTenantId,
             filename: 'test-document.pdf',
             fileType: 'pdf',
-            filePath: expect.stringMatching(new RegExp(`^/uploads/${mockTenantId}/[a-f0-9-]+-test-document\\.pdf$`)),
+            filePath: expect.stringMatching(
+              new RegExp(
+                `^/uploads/${mockTenantId}/[a-f0-9-]+-test-document\\.pdf$`,
+              ),
+            ),
             fileSizeBytes: mockPdfContent.length,
             processingStatus: 'pending',
           },
         });
 
         // Verify counter increment was called
-        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(mockTenantId);
-
+        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(
+          mockTenantId,
+        );
       } finally {
         // Clean up test file
         try {
@@ -311,7 +333,9 @@ describe('Documents Integration Tests', () => {
   describe('Document Upload Limit Integration', () => {
     it('should allow uploads under document limit', async () => {
       // Create a mock PDF file for testing
-      const mockPdfContent = Buffer.from('%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n');
+      const mockPdfContent = Buffer.from(
+        '%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n',
+      );
       const tempFilePath = join(process.cwd(), 'test-document.pdf');
 
       try {
@@ -354,12 +378,16 @@ describe('Documents Integration Tests', () => {
         mockPrismaService.document.create.mockResolvedValue(mockDocument);
 
         // Upload should succeed
-        const uploadResult = await documentsService.uploadDocument(mockFile, mockTenantId);
+        const uploadResult = await documentsService.uploadDocument(
+          mockFile,
+          mockTenantId,
+        );
 
         expect(uploadResult).toBeDefined();
         expect(uploadResult.id).toBe('doc-123');
-        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(mockTenantId);
-
+        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(
+          mockTenantId,
+        );
       } finally {
         // Clean up test file
         try {
@@ -372,7 +400,9 @@ describe('Documents Integration Tests', () => {
 
     it('should block upload at document limit for trial user', async () => {
       // Create a mock PDF file for testing
-      const mockPdfContent = Buffer.from('%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n');
+      const mockPdfContent = Buffer.from(
+        '%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n',
+      );
       const tempFilePath = join(process.cwd(), 'test-document.pdf');
 
       try {
@@ -404,7 +434,7 @@ describe('Documents Integration Tests', () => {
 
         // Create mock execution context
         const mockRequest = {
-          user: { tenantId: mockTenantId, email: 'test@example.com' }
+          user: { tenantId: mockTenantId, email: 'test@example.com' },
         };
         const mockContext = {
           switchToHttp: () => ({
@@ -420,7 +450,8 @@ describe('Documents Integration Tests', () => {
           expect(error.response).toMatchObject({
             error: {
               code: 'DOCUMENT_LIMIT_EXCEEDED',
-              message: 'Trial limit: 15 documents. Contact us for Premium (100 documents)',
+              message:
+                'Trial limit: 15 documents. Contact us for Premium (100 documents)',
               details: {
                 current_count: 15,
                 max_documents: 15,
@@ -434,7 +465,6 @@ describe('Documents Integration Tests', () => {
         // Verify no database operations were attempted
         expect(mockPrismaService.document.create).not.toHaveBeenCalled();
         expect(mockUsageService.incrementDocumentCount).not.toHaveBeenCalled();
-
       } finally {
         // Clean up test file
         try {
@@ -447,7 +477,9 @@ describe('Documents Integration Tests', () => {
 
     it('should block upload at document limit for premium user', async () => {
       // Create a mock PDF file for testing
-      const mockPdfContent = Buffer.from('%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n');
+      const mockPdfContent = Buffer.from(
+        '%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n',
+      );
       const tempFilePath = join(process.cwd(), 'test-document.pdf');
 
       try {
@@ -479,7 +511,7 @@ describe('Documents Integration Tests', () => {
 
         // Create mock execution context
         const mockRequest = {
-          user: { tenantId: mockTenantId, email: 'test@example.com' }
+          user: { tenantId: mockTenantId, email: 'test@example.com' },
         };
         const mockContext = {
           switchToHttp: () => ({
@@ -495,7 +527,8 @@ describe('Documents Integration Tests', () => {
           expect(error.response).toMatchObject({
             error: {
               code: 'DOCUMENT_LIMIT_EXCEEDED',
-              message: 'Premium limit: 100 documents. Contact us for Enterprise (unlimited)',
+              message:
+                'Premium limit: 100 documents. Contact us for Enterprise (unlimited)',
               details: {
                 current_count: 100,
                 max_documents: 100,
@@ -509,7 +542,6 @@ describe('Documents Integration Tests', () => {
         // Verify no database operations were attempted
         expect(mockPrismaService.document.create).not.toHaveBeenCalled();
         expect(mockUsageService.incrementDocumentCount).not.toHaveBeenCalled();
-
       } finally {
         // Clean up test file
         try {
@@ -522,7 +554,9 @@ describe('Documents Integration Tests', () => {
 
     it('should allow unlimited uploads for enterprise users', async () => {
       // Create a mock PDF file for testing
-      const mockPdfContent = Buffer.from('%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n');
+      const mockPdfContent = Buffer.from(
+        '%PDF-1.4\n1 0 obj\n<<\n/Type /Catalog\n/Pages 2 0 R\n>>\nendobj\n',
+      );
       const tempFilePath = join(process.cwd(), 'test-document.pdf');
 
       try {
@@ -566,7 +600,7 @@ describe('Documents Integration Tests', () => {
 
         // Create mock execution context
         const mockRequest = {
-          user: { tenantId: mockTenantId, email: 'test@example.com' }
+          user: { tenantId: mockTenantId, email: 'test@example.com' },
         };
         const mockContext = {
           switchToHttp: () => ({
@@ -582,12 +616,16 @@ describe('Documents Integration Tests', () => {
         mockPrismaService.document.create.mockResolvedValue(mockDocument);
 
         // Upload should succeed
-        const uploadResult = await documentsService.uploadDocument(mockFile, mockTenantId);
+        const uploadResult = await documentsService.uploadDocument(
+          mockFile,
+          mockTenantId,
+        );
 
         expect(uploadResult).toBeDefined();
         expect(uploadResult.id).toBe('doc-123');
-        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(mockTenantId);
-
+        expect(mockUsageService.incrementDocumentCount).toHaveBeenCalledWith(
+          mockTenantId,
+        );
       } finally {
         // Clean up test file
         try {
@@ -618,7 +656,7 @@ describe('Documents Integration Tests', () => {
 
       // Create mock execution context
       const mockRequest = {
-        user: { tenantId: mockTenantId, email: 'test@example.com' }
+        user: { tenantId: mockTenantId, email: 'test@example.com' },
       };
       const mockContext = {
         switchToHttp: () => ({
@@ -634,7 +672,8 @@ describe('Documents Integration Tests', () => {
         expect(error.response).toMatchObject({
           error: {
             code: 'DOCUMENT_LIMIT_EXCEEDED',
-            message: 'Trial limit: 15 documents. Contact us for Premium (100 documents)',
+            message:
+              'Trial limit: 15 documents. Contact us for Premium (100 documents)',
             details: {
               current_count: 15,
               max_documents: 15,

@@ -31,7 +31,10 @@ export class DocumentsService {
     private usageService: UsageService,
   ) {}
 
-  async findAll(tenantId: string, options?: { status?: string; limit?: number; offset?: number }) {
+  async findAll(
+    tenantId: string,
+    options?: { status?: string; limit?: number; offset?: number },
+  ) {
     try {
       const { status, limit = 50, offset = 0 } = options || {};
 
@@ -108,7 +111,7 @@ export class DocumentsService {
       } catch (counterError) {
         this.logger.error(
           `Failed to increment document count for tenant ${tenantId} after successful upload`,
-          counterError
+          counterError,
         );
         // Don't fail the upload, just log the error
       }
@@ -165,9 +168,7 @@ export class DocumentsService {
         },
       });
 
-      this.logger.log(
-        `Document ${documentId} status updated to 'processing'`,
-      );
+      this.logger.log(`Document ${documentId} status updated to 'processing'`);
 
       // 3. Get absolute file path for AI Worker
       const absoluteFilePath = join(process.cwd(), document.filePath);
@@ -185,7 +186,7 @@ export class DocumentsService {
 
       this.logger.log(
         `AI processing initiated successfully for documentId: ${documentId}`,
-        { correlationId }
+        { correlationId },
       );
     } catch (error) {
       // If the error is not a NotFoundException, update status to 'failed'
@@ -200,7 +201,7 @@ export class DocumentsService {
 
           // Check if it's an AI worker error with details
           if (error && typeof error === 'object' && 'response' in error) {
-            const errorResponse = (error as any).response?.data;
+            const errorResponse = error.response?.data;
             if (errorResponse?.error?.message) {
               errorMessage = errorResponse.error.message;
             } else if (errorResponse?.error?.details?.reason) {
@@ -223,7 +224,7 @@ export class DocumentsService {
               documentId,
               errorMessage,
               tenantId: documentTenantId,
-            }
+            },
           );
         } catch (updateError) {
           this.logger.error(
@@ -238,7 +239,7 @@ export class DocumentsService {
         {
           documentId,
           error: error instanceof Error ? error.message : 'Unknown error',
-        }
+        },
       );
 
       // Re-throw the original error
@@ -314,7 +315,10 @@ export class DocumentsService {
     return lastDotIndex >= 0 ? filename.substring(lastDotIndex) : '';
   }
 
-  async deleteDocument(documentId: string, tenantId: string): Promise<{ message: string }> {
+  async deleteDocument(
+    documentId: string,
+    tenantId: string,
+  ): Promise<{ message: string }> {
     this.logger.log(`Deleting document ${documentId} for tenant ${tenantId}`);
 
     try {
@@ -335,9 +339,11 @@ export class DocumentsService {
       // CRITICAL SECURITY: Verify document belongs to the requesting tenant
       if (document.tenantId !== tenantId) {
         this.logger.warn(
-          `Tenant ${tenantId} attempted to delete document ${documentId} belonging to tenant ${document.tenantId}`
+          `Tenant ${tenantId} attempted to delete document ${documentId} belonging to tenant ${document.tenantId}`,
         );
-        throw new ForbiddenException('You do not have permission to delete this document');
+        throw new ForbiddenException(
+          'You do not have permission to delete this document',
+        );
       }
 
       // 2. Perform atomic transaction: delete document and decrement usage counter
@@ -358,16 +364,18 @@ export class DocumentsService {
         });
 
         this.logger.log(
-          `Document ${documentId} deleted and usage counter decremented for tenant ${tenantId}`
+          `Document ${documentId} deleted and usage counter decremented for tenant ${tenantId}`,
         );
       });
 
       // 3. Delete physical file from filesystem (async, don't wait for success/failure)
       // Note: In tests, we'll expose this for testing purposes
-      const fileDeletionPromise = this.deletePhysicalFile(document.filePath).catch((error) => {
+      const fileDeletionPromise = this.deletePhysicalFile(
+        document.filePath,
+      ).catch((error) => {
         this.logger.error(
           `Failed to delete physical file ${document.filePath} for document ${documentId}`,
-          error
+          error,
         );
         // Don't fail the operation if file deletion fails
       });
@@ -390,7 +398,7 @@ export class DocumentsService {
 
       this.logger.error(
         `Failed to delete document ${documentId} for tenant ${tenantId}`,
-        error
+        error,
       );
       throw new InternalServerErrorException('Failed to delete document');
     }

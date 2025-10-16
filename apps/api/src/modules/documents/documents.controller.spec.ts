@@ -80,7 +80,10 @@ describe('DocumentsController', () => {
       const query = { page: 1, limit: 10 };
       const result = await controller.getDocuments(mockUser, query);
 
-      expect(mockDocumentsService.findAll).toHaveBeenCalledWith(mockUser.tenantId, query);
+      expect(mockDocumentsService.findAll).toHaveBeenCalledWith(
+        mockUser.tenantId,
+        query,
+      );
       expect(result).toEqual(mockDocuments);
     });
   });
@@ -94,22 +97,31 @@ describe('DocumentsController', () => {
         processingStatus: 'pending',
       };
 
-      mockDocumentsService.uploadDocument.mockResolvedValue(mockUploadResult as any);
+      mockDocumentsService.uploadDocument.mockResolvedValue(
+        mockUploadResult as any,
+      );
       mockDocumentsService.triggerProcessing.mockResolvedValue(undefined);
 
       const result = await controller.uploadDocument(mockFile, mockUser);
 
-      expect(mockDocumentsService.uploadDocument).toHaveBeenCalledWith(mockFile, mockUser.tenantId);
-      expect(mockDocumentsService.triggerProcessing).toHaveBeenCalledWith('doc-123');
+      expect(mockDocumentsService.uploadDocument).toHaveBeenCalledWith(
+        mockFile,
+        mockUser.tenantId,
+      );
+      expect(mockDocumentsService.triggerProcessing).toHaveBeenCalledWith(
+        'doc-123',
+      );
       expect(result).toEqual(mockUploadResult);
     });
 
     it('should throw BadRequestException when no file is provided', async () => {
-      await expect(controller.uploadDocument(null, mockUser))
-        .rejects.toThrow(BadRequestException);
+      await expect(controller.uploadDocument(null, mockUser)).rejects.toThrow(
+        BadRequestException,
+      );
 
-      await expect(controller.uploadDocument(null, mockUser))
-        .rejects.toThrow('No file uploaded');
+      await expect(controller.uploadDocument(null, mockUser)).rejects.toThrow(
+        'No file uploaded',
+      );
 
       expect(mockDocumentsService.uploadDocument).not.toHaveBeenCalled();
     });
@@ -122,9 +134,11 @@ describe('DocumentsController', () => {
         processingStatus: 'pending',
       };
 
-      mockDocumentsService.uploadDocument.mockResolvedValue(mockUploadResult as any);
+      mockDocumentsService.uploadDocument.mockResolvedValue(
+        mockUploadResult as any,
+      );
       mockDocumentsService.triggerProcessing.mockRejectedValue(
-        new Error('AI worker unavailable')
+        new Error('AI worker unavailable'),
       );
 
       const result = await controller.uploadDocument(mockFile, mockUser);
@@ -136,11 +150,12 @@ describe('DocumentsController', () => {
 
     it('should propagate uploadDocument service errors', async () => {
       mockDocumentsService.uploadDocument.mockRejectedValue(
-        new Error('Storage error')
+        new Error('Storage error'),
       );
 
-      await expect(controller.uploadDocument(mockFile, mockUser))
-        .rejects.toThrow('Storage error');
+      await expect(
+        controller.uploadDocument(mockFile, mockUser),
+      ).rejects.toThrow('Storage error');
 
       expect(mockDocumentsService.triggerProcessing).not.toHaveBeenCalled();
     });
@@ -154,11 +169,16 @@ describe('DocumentsController', () => {
         deleted: true,
       };
 
-      mockDocumentsService.deleteDocument.mockResolvedValue(mockDeleteResult as any);
+      mockDocumentsService.deleteDocument.mockResolvedValue(
+        mockDeleteResult as any,
+      );
 
       const result = await controller.deleteDocument('doc-123', mockUser);
 
-      expect(mockDocumentsService.deleteDocument).toHaveBeenCalledWith('doc-123', mockUser.tenantId);
+      expect(mockDocumentsService.deleteDocument).toHaveBeenCalledWith(
+        'doc-123',
+        mockUser.tenantId,
+      );
       expect(result).toEqual(mockDeleteResult);
     });
 
@@ -166,31 +186,37 @@ describe('DocumentsController', () => {
       const notFoundError = new Error('Document not found');
       mockDocumentsService.deleteDocument.mockRejectedValue(notFoundError);
 
-      await expect(controller.deleteDocument('nonexistent', mockUser))
-        .rejects.toThrow(notFoundError);
+      await expect(
+        controller.deleteDocument('nonexistent', mockUser),
+      ).rejects.toThrow(notFoundError);
     });
 
     it('should handle ForbiddenException from service', async () => {
       const forbiddenError = new Error('Access denied');
       mockDocumentsService.deleteDocument.mockRejectedValue(forbiddenError);
 
-      await expect(controller.deleteDocument('doc-123', mockUser))
-        .rejects.toThrow(forbiddenError);
+      await expect(
+        controller.deleteDocument('doc-123', mockUser),
+      ).rejects.toThrow(forbiddenError);
     });
 
     it('should propagate other errors from service', async () => {
       const error = new Error('Database error');
       mockDocumentsService.deleteDocument.mockRejectedValue(error);
 
-      await expect(controller.deleteDocument('doc-123', mockUser))
-        .rejects.toThrow(error);
+      await expect(
+        controller.deleteDocument('doc-123', mockUser),
+      ).rejects.toThrow(error);
     });
   });
 
   describe('guard integration', () => {
     it('should have DocumentLimitGuard applied to upload endpoint', () => {
       // This test verifies that the guard is properly applied via metadata reflection
-      const uploadMetadata = Reflect.getMetadata('__guards__', controller.uploadDocument);
+      const uploadMetadata = Reflect.getMetadata(
+        '__guards__',
+        controller.uploadDocument,
+      );
 
       // The guard should be applied through the @UseGuards decorator
       // Note: This is a basic check - in a real scenario, you might want to use
@@ -200,7 +226,10 @@ describe('DocumentsController', () => {
 
     it('should apply JwtAuthGuard at controller level', () => {
       // Verify that the controller has guards applied
-      const controllerGuards = Reflect.getMetadata('__guards__', DocumentsController);
+      const controllerGuards = Reflect.getMetadata(
+        '__guards__',
+        DocumentsController,
+      );
       expect(controllerGuards).toBeDefined();
     });
   });

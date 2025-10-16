@@ -32,7 +32,7 @@ export class SSEService {
 
   private async executeStream(
     source: AsyncIterable<any>,
-    observer: any
+    observer: any,
   ): Promise<void> {
     try {
       this.logger.log('Starting SSE stream transmission');
@@ -53,7 +53,8 @@ export class SSEService {
       const errorEvent = this.formatEvent({
         type: 'error',
         code: 'STREAM_ERROR',
-        message: error instanceof Error ? error.message : 'Unknown streaming error'
+        message:
+          error instanceof Error ? error.message : 'Unknown streaming error',
       });
       observer.next({ data: errorEvent } as SSEMessageEvent);
       observer.error(error);
@@ -81,7 +82,7 @@ export class SSEService {
   createHeartbeat(): string {
     return this.formatEvent({
       type: 'heartbeat',
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 
@@ -96,7 +97,7 @@ export class SSEService {
       type: 'connection',
       status: 'established',
       correlationId,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 
@@ -111,7 +112,7 @@ export class SSEService {
       type: 'completion',
       status: 'completed',
       timestamp: new Date().toISOString(),
-      ...finalStats
+      ...finalStats,
     });
   }
 }

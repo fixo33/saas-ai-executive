@@ -50,5 +50,7 @@ export const envValidationSchema = Joi.object({
   ADMIN_API_KEY: Joi.string()
     .min(32)
     .optional()
-    .description('Admin API key for subscription management endpoints - minimum 32 characters'),
+    .description(
+      'Admin API key for subscription management endpoints - minimum 32 characters',
+    ),
 });

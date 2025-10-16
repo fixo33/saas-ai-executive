@@ -10,7 +10,9 @@ export class ContactController {
   @Post()
   @Throttle({ default: { limit: 3, ttl: 3600000 } }) // 3 submissions per hour
   @HttpCode(HttpStatus.OK)
-  async submitContactForm(@Body() contactDto: ContactDto): Promise<{ success: boolean; message: string }> {
+  async submitContactForm(
+    @Body() contactDto: ContactDto,
+  ): Promise<{ success: boolean; message: string }> {
     return this.contactService.sendContactEmail(contactDto);
   }
 }

@@ -1,4 +1,9 @@
-import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
+import {
+  Injectable,
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 
@@ -30,7 +35,7 @@ export class AdminAuthGuard implements CanActivate {
     if (user?.role === 'admin') {
       request.adminAuth = {
         type: 'jwt',
-        adminId: user.userId || user.id
+        adminId: user.userId || user.id,
       } as AdminAuthInfo;
       return true;
     }

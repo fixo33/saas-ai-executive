@@ -1,4 +1,12 @@
-import { IsEmail, IsNotEmpty, IsString, IsIn, IsOptional, MinLength, MaxLength } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsString,
+  IsIn,
+  IsOptional,
+  MinLength,
+  MaxLength,
+} from 'class-validator';
 
 export class ContactDto {
   @IsString()
@@ -13,12 +21,15 @@ export class ContactDto {
 
   @IsString()
   @IsNotEmpty()
-  @IsIn([
-    'Upgrade to Premium',
-    'Technical Support',
-    'General Inquiry',
-    'Trial Extension Request',
-  ], { message: 'Please select a valid subject' })
+  @IsIn(
+    [
+      'Upgrade to Premium',
+      'Technical Support',
+      'General Inquiry',
+      'Trial Extension Request',
+    ],
+    { message: 'Please select a valid subject' },
+  )
   subject: string;
 
   @IsString()

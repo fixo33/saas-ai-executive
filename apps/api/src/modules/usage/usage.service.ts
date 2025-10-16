@@ -1,4 +1,8 @@
-import { Injectable, Logger, InternalServerErrorException } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  InternalServerErrorException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 
 export interface UsageDashboard {
@@ -33,7 +37,7 @@ export class UsageService {
     } catch (error) {
       this.logger.error(
         `Failed to increment document count for tenant ${tenantId}`,
-        error
+        error,
       );
       throw new InternalServerErrorException('Failed to update usage counter');
     }
@@ -41,7 +45,7 @@ export class UsageService {
 
   async incrementMessageCounters(
     tenantId: string,
-    planType: 'trial' | 'active'
+    planType: 'trial' | 'active',
   ): Promise<void> {
     try {
       const updateData: any = {
@@ -59,17 +63,18 @@ export class UsageService {
         data: updateData,
       });
 
-      const countersUpdated = planType === 'active'
-        ? 'messagesTotal and messagesThisMonth'
-        : 'messagesTotal';
+      const countersUpdated =
+        planType === 'active'
+          ? 'messagesTotal and messagesThisMonth'
+          : 'messagesTotal';
 
       this.logger.log(
-        `${countersUpdated} incremented for ${planType} tenant ${tenantId}`
+        `${countersUpdated} incremented for ${planType} tenant ${tenantId}`,
       );
     } catch (error) {
       this.logger.error(
         `Failed to increment message counters for tenant ${tenantId}`,
-        error
+        error,
       );
       throw new InternalServerErrorException('Failed to update usage counters');
     }
@@ -106,7 +111,7 @@ export class UsageService {
     } catch (error) {
       this.logger.error(
         `Failed to get current usage for tenant ${tenantId}`,
-        error
+        error,
       );
       throw new InternalServerErrorException('Failed to retrieve usage data');
     }

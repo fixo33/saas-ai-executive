@@ -63,7 +63,9 @@ describe('Subscription E2E', () => {
       // Verify trial expiration is approximately 7 days from now
       const expiresAt = new Date(response.body.user.subscription_expires_at);
       const now = new Date();
-      const daysDifference = Math.ceil((expiresAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+      const daysDifference = Math.ceil(
+        (expiresAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24),
+      );
       expect(daysDifference).toBeGreaterThanOrEqual(6);
       expect(daysDifference).toBeLessThanOrEqual(7);
 
@@ -127,7 +129,7 @@ describe('Subscription E2E', () => {
       authToken = response.body.access_token;
 
       // Extract user info from token
-      const decodedToken = jwtService.decode(authToken) as any;
+      const decodedToken = jwtService.decode(authToken);
       userId = decodedToken.sub;
       tenantId = decodedToken.tenant_id;
     });
@@ -153,9 +155,7 @@ describe('Subscription E2E', () => {
     });
 
     it('should return 401 for unauthenticated request', async () => {
-      await request(app.getHttpServer())
-        .get('/user/profile')
-        .expect(401);
+      await request(app.getHttpServer()).get('/user/profile').expect(401);
     });
 
     it('should return 401 for invalid token', async () => {
@@ -182,7 +182,7 @@ describe('Subscription E2E', () => {
         .send(userData);
 
       const authToken = registrationResponse.body.access_token;
-      const decodedToken = jwtService.decode(authToken) as any;
+      const decodedToken = jwtService.decode(authToken);
       const userId = decodedToken.sub;
       const tenantId = decodedToken.tenant_id;
 
@@ -201,7 +201,9 @@ describe('Subscription E2E', () => {
         .expect(200);
 
       expect(profileResponse.body.subscription_status).toBe('trial');
-      expect(new Date(profileResponse.body.subscription_expires_at)).toBeInstanceOf(Date);
+      expect(
+        new Date(profileResponse.body.subscription_expires_at),
+      ).toBeInstanceOf(Date);
     });
 
     it('should handle active subscription', async () => {
@@ -219,7 +221,7 @@ describe('Subscription E2E', () => {
         .send(userData);
 
       const authToken = registrationResponse.body.access_token;
-      const decodedToken = jwtService.decode(authToken) as any;
+      const decodedToken = jwtService.decode(authToken);
       const userId = decodedToken.sub;
 
       // Update to active subscription
@@ -256,7 +258,7 @@ describe('Subscription E2E', () => {
         .send(userData);
 
       const authToken = registrationResponse.body.access_token;
-      const decodedToken = jwtService.decode(authToken) as any;
+      const decodedToken = jwtService.decode(authToken);
       const userId = decodedToken.sub;
 
       // Update to inactive subscription

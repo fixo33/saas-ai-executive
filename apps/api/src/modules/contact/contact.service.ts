@@ -1,4 +1,10 @@
-import { Injectable, InternalServerErrorException, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  HttpException,
+  HttpStatus,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SES } from '@aws-sdk/client-ses';
 import { ContactDto } from './dto/contact.dto';
@@ -12,11 +18,20 @@ export class ContactService {
   private submissionCache = new Map<string, number[]>(); // email -> timestamps[]
 
   constructor(private configService: ConfigService) {
-    const region = this.configService.get<string>('AWS_SES_REGION', 'us-east-1');
+    const region = this.configService.get<string>(
+      'AWS_SES_REGION',
+      'us-east-1',
+    );
     this.sesClient = new SES({ region });
 
-    this.supportEmail = this.configService.get<string>('SUPPORT_EMAIL', 'support@asistente-ejecutivo.com');
-    this.senderEmail = this.configService.get<string>('SENDER_EMAIL', 'noreply@asistente-ejecutivo.com');
+    this.supportEmail = this.configService.get<string>(
+      'SUPPORT_EMAIL',
+      'support@asistente-ejecutivo.com',
+    );
+    this.senderEmail = this.configService.get<string>(
+      'SENDER_EMAIL',
+      'noreply@asistente-ejecutivo.com',
+    );
 
     // Validate required configuration
     if (!this.supportEmail) {
@@ -25,7 +40,10 @@ export class ContactService {
     }
   }
 
-  checkRateLimit(email: string): { allowed: boolean; retryAfterMinutes?: number } {
+  checkRateLimit(email: string): {
+    allowed: boolean;
+    retryAfterMinutes?: number;
+  } {
     const now = Date.now();
     const oneHourAgo = now - 60 * 60 * 1000;
 
@@ -35,8 +53,12 @@ export class ContactService {
 
     if (recentSubmissions.length >= 3) {
       const oldestSubmission = Math.min(...recentSubmissions);
-      const retryAfter = Math.ceil((oldestSubmission + 60 * 60 * 1000 - now) / 60000);
-      this.logger.warn(`Rate limit exceeded for email: ${email}, retry after: ${retryAfter} minutes`);
+      const retryAfter = Math.ceil(
+        (oldestSubmission + 60 * 60 * 1000 - now) / 60000,
+      );
+      this.logger.warn(
+        `Rate limit exceeded for email: ${email}, retry after: ${retryAfter} minutes`,
+      );
       return { allowed: false, retryAfterMinutes: retryAfter };
     }
 
@@ -64,7 +86,9 @@ export class ContactService {
     }
   }
 
-  async sendContactEmail(contactDto: ContactDto): Promise<{ success: boolean; message: string }> {
+  async sendContactEmail(
+    contactDto: ContactDto,
+  ): Promise<{ success: boolean; message: string }> {
     const { name, email, subject, message, tenant_id } = contactDto;
 
     // Check rate limiting
@@ -129,31 +153,43 @@ export class ContactService {
       for (let attempt = 1; attempt <= 3; attempt++) {
         try {
           const result = await this.sesClient.sendEmail(sendEmailCommand);
-          this.logger.log(`Email sent successfully for ${email}: ${result.MessageId}`);
+          this.logger.log(
+            `Email sent successfully for ${email}: ${result.MessageId}`,
+          );
           return {
             success: true,
             message: 'Message sent successfully',
           };
         } catch (error: any) {
-          this.logger.error(`Email send attempt ${attempt} failed for ${email}:`, error);
+          this.logger.error(
+            `Email send attempt ${attempt} failed for ${email}:`,
+            error,
+          );
 
           if (attempt === 3) {
             // Final attempt failed
-            this.logger.error(`All email send attempts failed for ${email}:`, error);
+            this.logger.error(
+              `All email send attempts failed for ${email}:`,
+              error,
+            );
             throw new InternalServerErrorException({
               code: 'EMAIL_SEND_FAILED',
-              message: 'Failed to send message. Please email us directly at: ' + this.supportEmail,
+              message:
+                'Failed to send message. Please email us directly at: ' +
+                this.supportEmail,
             });
           }
 
           // Exponential backoff: wait 1s, 2s, 4s between retries
           const delay = Math.pow(2, attempt - 1) * 1000;
-          await new Promise(resolve => setTimeout(resolve, delay));
+          await new Promise((resolve) => setTimeout(resolve, delay));
         }
       }
 
       // This should never be reached, but TypeScript needs it
-      throw new InternalServerErrorException('Unexpected error in email sending');
+      throw new InternalServerErrorException(
+        'Unexpected error in email sending',
+      );
     } catch (error: any) {
       this.logger.error('Contact form submission error:', error);
 
@@ -165,7 +201,9 @@ export class ContactService {
       // Wrap other errors in InternalServerErrorException
       throw new InternalServerErrorException({
         code: 'EMAIL_SEND_FAILED',
-        message: 'Failed to send message. Please email us directly at: ' + this.supportEmail,
+        message:
+          'Failed to send message. Please email us directly at: ' +
+          this.supportEmail,
       });
     }
   }
