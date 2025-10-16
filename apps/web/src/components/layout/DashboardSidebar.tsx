@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, memo, useMemo } from 'react';
+import { useEffect, memo, useMemo } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -20,10 +20,7 @@ import { useChatSessions } from '@/lib/hooks/useChatSessions';
 import { formatDistanceToNow } from 'date-fns';
 import type { ChatSession } from '@/lib/stores/chatStore';
 
-interface DashboardSidebarProps {
-  isOpen?: boolean;
-  onToggle?: () => void;
-}
+import { useNavigation } from '@/lib/hooks/useNavigation';
 
 // Memoize chat session item to prevent unnecessary re-renders
 const ChatSessionItem = memo(({
@@ -91,32 +88,25 @@ const NavigationLinkItem = memo(({
 
 NavigationLinkItem.displayName = 'NavigationLinkItem';
 
-export function DashboardSidebar({ isOpen = true, onToggle }: DashboardSidebarProps) {
+export function DashboardSidebar() {
   const pathname = usePathname();
   const { sessions, isLoading } = useChatSessions();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(isOpen);
+  const { isSidebarOpen, closeSidebar } = useNavigation();
 
   // Close sidebar on escape key
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && isSidebarOpen) {
-        setIsSidebarOpen(false);
-        onToggle?.();
+        closeSidebar();
       }
     };
 
     document.addEventListener('keydown', handleEscape);
     return () => document.removeEventListener('keydown', handleEscape);
-  }, [isSidebarOpen, onToggle]);
-
-  // Sync with parent prop
-  useEffect(() => {
-    setIsSidebarOpen(isOpen);
-  }, [isOpen]);
+  }, [isSidebarOpen, closeSidebar]);
 
   const handleBackdropClick = () => {
-    setIsSidebarOpen(false);
-    onToggle?.();
+    closeSidebar();
   };
 
   // Memoize navigation links to prevent recreation on every render
