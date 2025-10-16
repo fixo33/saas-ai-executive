@@ -9,17 +9,36 @@ datasource db {
 }
 
 model Tenant {
-  id           String        @id @default(uuid())
-  companyName  String        @map("company_name") @db.VarChar(255)
-  createdAt    DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
-  chatSessions ChatSession[]
-  documents    Document[]
-  tenantLimits TenantLimits?
-  tenantUsage  TenantUsage?
-  users        User[]
+  id              String           @id @default(uuid())
+  companyName     String           @map("company_name") @db.VarChar(255)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  chatSessions    ChatSession[]
+  documentGroups  DocumentGroup[]
+  documents       Document[]
+  tenantLimits    TenantLimits?
+  tenantUsage     TenantUsage?
+  users           User[]
 
   @@map("tenants")
+}
+
+model DocumentGroup {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  name        String   @db.VarChar(100)
+  description String?  @db.Text
+  color       String?  @db.VarChar(7)
+  icon        String?  @db.VarChar(50)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  tenant      Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  memberships DocumentGroupMembership[]
+
+  @@index([tenantId])
+  @@map("document_groups")
 }
 
 model User {
@@ -86,22 +105,39 @@ model Session {
 }
 
 model Document {
-  id               String          @id @default(uuid())
-  tenantId         String          @map("tenant_id")
-  filename         String          @db.VarChar(255)
-  fileType         String          @map("file_type") @db.VarChar(10)
-  filePath         String          @map("file_path") @db.VarChar(500)
-  fileSizeBytes    Int             @map("file_size_bytes")
-  processingStatus String          @default("pending") @map("processing_status") @db.VarChar(20)
-  errorMessage     String?         @map("error_message")
-  metadata         Json            @default("{}")
-  uploadDate       DateTime        @default(now()) @map("upload_date") @db.Timestamptz(6)
-  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
-  tenant           Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  chunks           DocumentChunk[]
+  id                String                   @id @default(uuid())
+  tenantId          String                   @map("tenant_id")
+  filename          String                   @db.VarChar(255)
+  fileType          String                   @map("file_type") @db.VarChar(10)
+  filePath          String                   @map("file_path") @db.VarChar(500)
+  fileSizeBytes     Int                      @map("file_size_bytes")
+  processingStatus  String                   @default("pending") @map("processing_status") @db.VarChar(20)
+  errorMessage      String?                  @map("error_message")
+  metadata          Json                     @default("{}")
+  uploadDate        DateTime                 @default(now()) @map("upload_date") @db.Timestamptz(6)
+  updatedAt         DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+  tenant            Tenant                   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  chunks            DocumentChunk[]
+  groupMemberships  DocumentGroupMembership[]
 
   @@index([tenantId])
   @@map("documents")
+}
+
+model DocumentGroupMembership {
+  id         String   @id @default(uuid())
+  documentId String   @map("document_id")
+  groupId    String   @map("group_id")
+  addedAt    DateTime @default(now()) @map("added_at") @db.Timestamptz(6)
+
+  // Relations
+  document Document      @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  group    DocumentGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, groupId])
+  @@index([documentId])
+  @@index([groupId])
+  @@map("document_group_memberships")
 }
 
 model ChatSession {

@@ -4,7 +4,7 @@ Manages Document and DocumentChunk tables with pgvector embeddings
 """
 
 import uuid
-from sqlalchemy import Column, String, Integer, Text, TIMESTAMP, ForeignKey, text
+from sqlalchemy import Column, String, Integer, Text, TIMESTAMP, ForeignKey, text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID, JSONB, BYTEA
 from sqlalchemy.orm import declarative_base, relationship
 from pgvector.sqlalchemy import Vector
@@ -23,6 +23,9 @@ class Tenant(Base):
     company_name = Column(String(255), nullable=False)
     created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("NOW()"))
     updated_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("NOW()"))
+
+    # Relationships
+    document_groups = relationship("DocumentGroup", back_populates="tenant", cascade="all, delete-orphan")
 
     def __repr__(self):
         return f"<Tenant(id={self.id}, company_name={self.company_name})>"
@@ -54,9 +57,73 @@ class Document(Base):
 
     # Relationships
     chunks = relationship("DocumentChunk", back_populates="document", cascade="all, delete-orphan")
+    group_memberships = relationship("DocumentGroupMembership", back_populates="document", cascade="all, delete-orphan")
 
     def __repr__(self):
         return f"<Document(id={self.id}, tenant_id={self.tenant_id}, filename={self.filename})>"
+
+
+class DocumentGroup(Base):
+    """
+    Document group table for organizing documents by categories
+    Supports tenant isolation and custom styling
+    """
+    __tablename__ = "document_groups"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))  # TEXT type to match Prisma's UUID string mapping
+    tenant_id = Column(
+        String,  # TEXT type to match Prisma's UUID mapping
+        ForeignKey("tenants.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+    name = Column(String(100), nullable=False)
+    description = Column(Text, nullable=True)
+    color = Column(String(7), nullable=True)  # Hex color code
+    icon = Column(String(50), nullable=True)  # Icon identifier
+    created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("NOW()"))
+    updated_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("NOW()"), onupdate=text("NOW()"))
+
+    # Relationships
+    tenant = relationship("Tenant", back_populates="document_groups")
+    memberships = relationship("DocumentGroupMembership", back_populates="group", cascade="all, delete-orphan")
+
+    def __repr__(self):
+        return f"<DocumentGroup(id={self.id}, tenant_id={self.tenant_id}, name={self.name})>"
+
+
+class DocumentGroupMembership(Base):
+    """
+    Document group membership table for many-to-many relationship
+    Links documents to groups with unique constraint preventing duplicates
+    """
+    __tablename__ = "document_group_memberships"
+    __table_args__ = (
+        UniqueConstraint('document_id', 'group_id', name='uq_document_group'),
+        {"comment": "Many-to-many relationship between documents and groups"}
+    )
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))  # TEXT type to match Prisma's UUID string mapping
+    document_id = Column(
+        String,  # TEXT type to match Prisma's UUID string mapping
+        ForeignKey("documents.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+    group_id = Column(
+        String,  # TEXT type to match Prisma's UUID string mapping
+        ForeignKey("document_groups.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True
+    )
+    added_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("NOW()"))
+
+    # Relationships
+    document = relationship("Document", back_populates="group_memberships")
+    group = relationship("DocumentGroup", back_populates="memberships")
+
+    def __repr__(self):
+        return f"<DocumentGroupMembership(id={self.id}, document_id={self.document_id}, group_id={self.group_id})>"
 
 
 class DocumentChunk(Base):
