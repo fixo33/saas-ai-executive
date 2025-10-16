@@ -22,10 +22,10 @@ function TrialCountdown({ daysRemaining }: { daysRemaining: number }) {
 
   if (daysRemaining <= 0) {
     return (
-      <Card className="border-red-200 bg-red-50">
+      <Card className="border-red-200 bg-red-500/10">
         <CardContent className="pt-6">
           <div className="text-center">
-            <p className="text-red-800 font-medium">
+            <p className="text-red-500 font-medium">
               {t('usage.trial.expired')}
             </p>
           </div>
@@ -36,16 +36,16 @@ function TrialCountdown({ daysRemaining }: { daysRemaining: number }) {
 
   if (daysRemaining <= 3) {
     return (
-      <Card className="border-orange-200 bg-orange-50">
+      <Card className="border-orange-200 bg-orange-500/10">
         <CardContent className="pt-6">
           <div className="text-center">
-            <p className="text-orange-800 font-medium">
+            <p className="text-orange-500 font-medium">
               {t('usage.trial.expiringSoon', { days: daysRemaining })}
             </p>
             <Button
-              variant="outline"
+              variant="primary-glow"
               size="sm"
-              className="mt-2 border-orange-300 text-orange-800 hover:bg-orange-100"
+              className="mt-2"
               onClick={() => {/* Handle upgrade */}}
             >
               {t('usage.trial.upgradeNow')}
@@ -57,7 +57,7 @@ function TrialCountdown({ daysRemaining }: { daysRemaining: number }) {
   }
 
   return (
-    <Card>
+    <Card variant="glass">
       <CardContent className="pt-6">
         <div className="text-center">
           <p className="text-muted-foreground">
@@ -137,7 +137,7 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
   const getPlanBadgeVariant = (planType: string) => {
     switch (planType) {
       case 'trial':
-        return 'secondary';
+        return 'orange';
       case 'premium':
         return 'default';
       case 'enterprise':
@@ -153,10 +153,10 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
       <LimitWarningBanner usage={usage} />
 
       {/* Header with plan information */}
-      <Card>
+      <Card variant="glass">
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle className="text-2xl font-bold">
+            <CardTitle className="text-2xl font-bold text-foreground">
               {t('usage.dashboard.title')}
             </CardTitle>
             <div className="flex items-center gap-2">
@@ -168,7 +168,10 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
                 )}
               </Badge>
               <Badge
-                variant={usage.subscription_status === 'active' ? 'default' : 'secondary'}
+                variant={
+                  usage.subscription_status === 'active' ? 'green' :
+                  usage.subscription_status === 'trial' ? 'orange' : 'destructive'
+                }
               >
                 {translateOrFallback(
                   'usage.dashboard.statusBadge',
@@ -206,9 +209,9 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
       )}
 
       {/* Plan Information Card */}
-      <Card>
+      <Card variant="glass">
         <CardHeader>
-          <CardTitle className="text-lg">
+          <CardTitle className="text-lg text-foreground">
             {t('usage.planDetails.title')}
           </CardTitle>
         </CardHeader>
@@ -218,13 +221,13 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
               <span className="text-muted-foreground">
                 {translateOrFallback('usage.planDetails.planType', 'Plan Type')}:{' '}
               </span>
-              <span className="font-medium">{planLabel}</span>
+              <span className="font-medium text-foreground">{planLabel}</span>
             </div>
             <div key="subscription-status">
               <span className="text-muted-foreground">
                 {translateOrFallback('usage.planDetails.status', 'Status')}:{' '}
               </span>
-              <span className="font-medium">{subscriptionLabel}</span>
+              <span className="font-medium text-foreground">{subscriptionLabel}</span>
             </div>
           </div>
 
@@ -233,7 +236,7 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
               <span className="text-muted-foreground">
                 {translateOrFallback('usage.planDetails.nextReset', 'Next reset')}:{' '}
               </span>
-              <span className="font-medium">
+              <span className="font-medium text-foreground">
                 {usage.usage_reset_date!.toLocaleDateString()}
               </span>
             </div>
@@ -241,10 +244,10 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
 
           <div className="pt-4 border-t">
             <div className="flex flex-col sm:flex-row gap-3">
-              <Button onClick={handleUpgrade} variant="default" className="flex-1">
+              <Button onClick={handleUpgrade} variant="primary-glow" className="flex-1">
                 {translateOrFallback('usage.planDetails.upgrade', 'Upgrade')}
               </Button>
-              <Button onClick={handleContact} variant="outline" className="flex-1">
+              <Button onClick={handleContact} variant="ghost-hover" className="flex-1">
                 {translateOrFallback('usage.planDetails.contactSupport', 'Contact support')}
               </Button>
             </div>

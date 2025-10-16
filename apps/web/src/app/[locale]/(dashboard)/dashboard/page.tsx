@@ -75,11 +75,11 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 py-8 bg-background">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold">{t('dashboard.title')}</h1>
+          <h1 className="text-3xl font-bold text-foreground">{t('dashboard.title')}</h1>
           <div className="flex items-center gap-4">
             <LanguageSelector key="language-selector" />
             <Button key="logout-button" onClick={handleLogout} variant="outline">
@@ -89,16 +89,16 @@ export default function DashboardPage() {
         </div>
 
         {/* Welcome Card */}
-        <Card className="mb-8">
+        <Card variant="glass" className="mb-8">
           <CardContent className="pt-6">
             <div className="space-y-4">
-              <p className="text-xl">
+              <p className="text-xl text-foreground">
                 {t.rich('dashboard.welcome', {
-                  name: () => <span className="font-semibold">{displayName}</span>
+                  name: () => <span className="font-semibold text-foreground">{displayName}</span>
                 })}
               </p>
-              <div className="bg-blue-50 border border-blue-200 rounded p-4">
-                <p className="text-sm text-blue-800">
+              <div className="bg-primary/10 border border-primary/20 rounded p-4">
+                <p className="text-sm text-primary">
                   {t('dashboard.successMessage')}
                 </p>
               </div>
@@ -117,10 +117,10 @@ export default function DashboardPage() {
             <Skeleton key="chart-skeleton" className="h-64 w-full" />
           </div>
         ) : error ? (
-          <Card key="error-card">
+          <Card key="error-card" variant="glass">
             <CardContent className="pt-6">
               <div className="text-center space-y-4">
-                <p className="text-red-600">
+                <p className="text-red-500">
                   Failed to load usage data. Showing demo data.
                 </p>
                 <Button onClick={refreshUsage} variant="outline">
@@ -139,27 +139,27 @@ export default function DashboardPage() {
         )}
 
         {/* User Info Card */}
-        <Card className="mt-8">
+        <Card variant="glass" className="mt-8">
           <CardHeader>
-            <h2 className="text-xl font-semibold">Account Information</h2>
+            <h2 className="text-xl font-semibold text-foreground">Account Information</h2>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
               <div key="user-email">
                 <span className="text-muted-foreground">Email: </span>
-                <span className="font-medium">{user?.email}</span>
+                <span className="font-medium text-foreground">{user?.email}</span>
               </div>
               <div key="user-tenant-id">
                 <span className="text-muted-foreground">Tenant ID: </span>
-                <span className="font-medium">{user?.tenant_id}</span>
+                <span className="font-medium text-foreground">{user?.tenant_id}</span>
               </div>
               <div key="user-subscription">
                 <span className="text-muted-foreground">Subscription: </span>
-                <span className="font-medium capitalize">{user?.subscription_status}</span>
+                <span className="font-medium capitalize text-foreground">{user?.subscription_status}</span>
               </div>
               <div key="user-language">
                 <span className="text-muted-foreground">Language: </span>
-                <span className="font-medium">{user?.language_preference}</span>
+                <span className="font-medium text-foreground">{user?.language_preference}</span>
               </div>
             </div>
           </CardContent>

@@ -17,15 +17,17 @@ interface UsageProgressCardProps {
 
 // Progress color coding function
 function getProgressColor(percentage: number): string {
-  if (percentage < 0.8) return 'bg-green-500';      // Green (<80%)
-  if (percentage < 1.0) return 'bg-yellow-500';    // Yellow (80-99%)
+  if (percentage <= 0.5) return 'bg-emerald-500';    // Green (0-50%)
+  if (percentage <= 0.8) return 'bg-primary';       // Blue (50-80%)
+  if (percentage < 1.0) return 'bg-orange-500';      // Orange (80-100%)
   return 'bg-red-500';                              // Red (100%)
 }
 
 // Progress indicator styling
-function getProgressVariant(percentage: number): 'default' | 'secondary' | 'destructive' {
-  if (percentage < 0.8) return 'default';
-  if (percentage < 1.0) return 'secondary';
+function getProgressVariant(percentage: number): 'default' | 'secondary' | 'destructive' | 'orange' | 'green' {
+  if (percentage <= 0.5) return 'green';
+  if (percentage <= 0.8) return 'default';
+  if (percentage < 1.0) return 'orange';
   return 'destructive';
 }
 
@@ -88,10 +90,10 @@ export function UsageProgressCard({
   const resetDisplayDate = formatResetDate(resetDate ?? null);
 
   return (
-    <Card>
+    <Card variant="glass">
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="text-lg font-semibold">
+          <CardTitle className="text-lg font-semibold text-foreground">
             {typeLabels[type]}
           </CardTitle>
           <Badge variant={progressVariant}>
@@ -142,7 +144,7 @@ export function UsageProgressCard({
 
         {/* Warning when near limit */}
         {percentage >= 0.8 && percentage < 1.0 && (
-          <div className="text-sm text-yellow-600 bg-yellow-50 p-2 rounded">
+          <div className="text-sm text-orange-500 bg-orange-500/10 border border-orange-200 p-2 rounded">
             {translateOrFallback(
               'usage.progress.nearLimit',
               `Only ${limit - current} ${typeLabels[type]} remaining`,
@@ -156,7 +158,7 @@ export function UsageProgressCard({
 
         {/* Limit reached message */}
         {percentage >= 1.0 && (
-          <div className="text-sm text-red-600 bg-red-50 p-2 rounded">
+          <div className="text-sm text-red-500 bg-red-500/10 border border-red-200 p-2 rounded">
             {translateOrFallback(
               'usage.progress.limitReached',
               `${typeLabels[type]} limit reached`,

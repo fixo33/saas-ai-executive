@@ -2,12 +2,14 @@
 
 import React from 'react';
 import { useTranslations } from 'next-intl';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import type { UsageDashboard } from '@/types/usage';
 
 interface LimitWarningBannerProps {
   usage: UsageDashboard;
+  onDismiss?: () => void;
 }
 
 // Check if any usage category is at warning level (80-99%)
@@ -33,7 +35,7 @@ function getWarningTypes(usage: UsageDashboard): ('documents' | 'messages')[] {
   return warningTypes;
 }
 
-export function LimitWarningBanner({ usage }: LimitWarningBannerProps) {
+export function LimitWarningBanner({ usage, onDismiss }: LimitWarningBannerProps) {
   const t = useTranslations();
 
   const translateOrFallback = (
@@ -80,45 +82,59 @@ export function LimitWarningBanner({ usage }: LimitWarningBannerProps) {
   }
 
   return (
-    <Alert className="border-yellow-200 bg-yellow-50 text-yellow-800">
-      <div className="col-span-full flex items-center gap-2 justify-between w-full">
-        <span className="text-lg">⚠️</span>
-        <div className="flex-1">
-          <AlertDescription className="text-sm font-medium">
-            {warningTypes.length === 1 ? (
-              // Single warning
-              translateOrFallback(
-                'usage.warning.single',
-                `usage.warning.single: ${formatTypeList(warningTypes)}`,
-                {
-                  type: formatTypeList(warningTypes),
-                  remaining: warningTypes[0] === 'documents'
-                    ? usage.documents.limit - usage.documents.current
-                    : usage.messages.limit - usage.messages.current
-                }
-              )
-            ) : (
-              // Multiple warnings
-              translateOrFallback(
-                'usage.warning.multiple',
-                `usage.warning.multiple: ${typeLabels.documents}, ${typeLabels.messages}`,
-                {
-                  documentsLabel: typeLabels.documents,
-                  messagesLabel: typeLabels.messages,
-                  documentsRemaining: usage.documents.limit - usage.documents.current,
-                  messagesRemaining: usage.messages.limit - usage.messages.current
-                }
-              )
+    <Card className="border-orange-200 bg-orange-500/10">
+      <CardContent className="pt-6">
+        <div className="flex items-center gap-3 justify-between w-full">
+          <span className="text-lg text-orange-500">⚠️</span>
+          <div className="flex-1">
+            <p className="text-sm font-medium text-orange-500">
+              {warningTypes.length === 1 ? (
+                // Single warning
+                translateOrFallback(
+                  'usage.warning.single',
+                  `usage.warning.single: ${formatTypeList(warningTypes)}`,
+                  {
+                    type: formatTypeList(warningTypes),
+                    remaining: warningTypes[0] === 'documents'
+                      ? usage.documents.limit - usage.documents.current
+                      : usage.messages.limit - usage.messages.current
+                  }
+                )
+              ) : (
+                // Multiple warnings
+                translateOrFallback(
+                  'usage.warning.multiple',
+                  `usage.warning.multiple: ${typeLabels.documents}, ${typeLabels.messages}`,
+                  {
+                    documentsLabel: typeLabels.documents,
+                    messagesLabel: typeLabels.messages,
+                    documentsRemaining: usage.documents.limit - usage.documents.current,
+                    messagesRemaining: usage.messages.limit - usage.messages.current
+                  }
+                )
+              )}
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="orange" className="bg-orange-100 text-orange-800 border-orange-200">
+              {Math.round(Math.max(
+                usage.documents.percentage,
+                usage.messages.percentage
+              ) * 100)}%
+            </Badge>
+            {onDismiss && (
+              <Button
+                variant="ghost-hover"
+                size="sm"
+                onClick={onDismiss}
+                className="text-orange-500 hover:text-orange-600"
+              >
+                ✕
+              </Button>
             )}
-          </AlertDescription>
+          </div>
         </div>
-        <Badge variant="secondary" className="bg-yellow-100 text-yellow-800">
-          {Math.round(Math.max(
-            usage.documents.percentage,
-            usage.messages.percentage
-          ) * 100)}%
-        </Badge>
-      </div>
-    </Alert>
+      </CardContent>
+    </Card>
   );
 }

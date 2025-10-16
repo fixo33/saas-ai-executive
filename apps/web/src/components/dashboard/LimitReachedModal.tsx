@@ -111,13 +111,13 @@ export function LimitReachedModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md bg-background">
         <DialogHeader>
-          <DialogTitle className="text-red-600 flex items-center gap-2">
+          <DialogTitle className="text-red-500 flex items-center gap-2">
             <span className="text-2xl">🚫</span>
             {translateOrFallback('usage.limitReached.title', 'usage.limitReached.title')}
           </DialogTitle>
-          <DialogDescription className="text-left">
+          <DialogDescription className="text-left text-muted-foreground">
             {limitTypes.length === 1 ? (
               translateOrFallback(
                 'usage.limitReached.description.single',
@@ -150,8 +150,8 @@ export function LimitReachedModal({
         </DialogHeader>
 
         <div className="space-y-4">
-          <Alert className="border-red-200 bg-red-50 text-red-800">
-            <AlertDescription>
+          <div className="border border-red-200 bg-red-500/10 p-4 rounded-lg">
+            <p className="text-sm text-red-500">
               {translateOrFallback(
                 'usage.limitReached.blocked',
                 `usage.limitReached.blocked: ${formatTypeList(limitTypes)}`,
@@ -159,20 +159,20 @@ export function LimitReachedModal({
                   types: formatTypeList(limitTypes)
                 }
               )}
-            </AlertDescription>
-          </Alert>
+            </p>
+          </div>
 
           <div className="flex flex-col sm:flex-row gap-3 pt-4">
             <Button
               onClick={handleUpgrade}
               className="flex-1"
-              variant="default"
+              variant="primary-glow"
             >
               {translateOrFallback('usage.limitReached.upgrade', 'usage.limitReached.upgrade')}
             </Button>
             <Button
               onClick={handleContact}
-              variant="outline"
+              variant="ghost-hover"
               className="flex-1"
             >
               {translateOrFallback('usage.limitReached.contact', 'usage.limitReached.contact')}
@@ -184,7 +184,7 @@ export function LimitReachedModal({
               onClick={onClose}
               variant="ghost"
               size="sm"
-              className="text-muted-foreground"
+              className="text-muted-foreground hover:text-foreground"
             >
               {translateOrFallback('usage.limitReached.later', 'usage.limitReached.later')}
             </Button>

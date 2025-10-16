@@ -9,11 +9,11 @@ export default function DocumentsPage() {
   const t = useTranslations('documents');
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="container mx-auto px-4 py-8 bg-background">
       <div className="mb-6 flex justify-between items-start">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">{t('title')}</h1>
-          <p className="mt-2 text-gray-600">
+          <h1 className="text-3xl font-bold text-foreground">{t('title')}</h1>
+          <p className="mt-2 text-muted-foreground">
             {t('description')}
           </p>
         </div>
@@ -24,7 +24,7 @@ export default function DocumentsPage() {
         <DocumentUpload />
 
         <div>
-          <h2 className="text-2xl font-semibold text-gray-900 mb-4">
+          <h2 className="text-2xl font-semibold text-foreground mb-4">
             {t('list.title')}
           </h2>
           <DocumentList />

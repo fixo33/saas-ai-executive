@@ -49,7 +49,7 @@ export default function ProfilePage() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto py-8">
+      <div className="container mx-auto py-8 bg-background">
         <SubscriptionLoadingState />
       </div>
     );
@@ -57,12 +57,12 @@ export default function ProfilePage() {
 
   if (error && !profile) {
     return (
-      <div className="container mx-auto py-8">
-        <Card className="max-w-2xl mx-auto">
+      <div className="container mx-auto py-8 bg-background">
+        <Card variant="glass" className="max-w-2xl mx-auto">
           <CardContent className="py-8">
             <p className="text-red-500">{error}</p>
             <Button
-              variant="outline"
+              variant="ghost-hover"
               onClick={refetch}
               className="mt-4"
             >
@@ -76,34 +76,34 @@ export default function ProfilePage() {
 
   if (!profile) {
     return (
-      <div className="container mx-auto py-8">
-        <div>{tCommon('loading')}</div>
+      <div className="container mx-auto py-8 bg-background">
+        <div className="text-foreground">{tCommon('loading')}</div>
       </div>
     );
   }
 
   return (
     <SubscriptionErrorBoundary>
-      <div className="container mx-auto py-8">
-        <Card className="max-w-2xl mx-auto">
+      <div className="container mx-auto py-8 bg-background">
+        <Card variant="glass" className="max-w-2xl mx-auto">
         <CardHeader>
-          <CardTitle>{t('title')}</CardTitle>
+          <CardTitle className="text-foreground">{t('title')}</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Read-only fields */}
             <div>
-              <Label>{t('form.email')}</Label>
+              <Label className="text-foreground">{t('form.email')}</Label>
               <Input value={profile.email} disabled />
             </div>
 
             <div>
-              <Label>{t('form.company')}</Label>
+              <Label className="text-foreground">{t('form.company')}</Label>
               <Input value={profile.company_name} disabled />
             </div>
 
             <div>
-              <Label htmlFor="accountCreated">{t('form.accountCreated')}</Label>
+              <Label htmlFor="accountCreated" className="text-foreground">{t('form.accountCreated')}</Label>
               <Input
                 id="accountCreated"
                 value={format.dateTime(new Date(profile.created_at), {
@@ -117,7 +117,7 @@ export default function ProfilePage() {
 
             {/* Subscription Status Section */}
             <div className="space-y-3">
-              <Label>{t('subscription.title')}</Label>
+              <Label className="text-foreground">{t('subscription.title')}</Label>
               <div className="flex items-center gap-2">
                 <SubscriptionStatusBadge status={profile.subscription_status} />
               </div>
@@ -132,7 +132,7 @@ export default function ProfilePage() {
                     {t('subscription.inactiveMessage')}
                   </p>
                   <Button
-                    variant="outline"
+                    variant="ghost-hover"
                     size="sm"
                     onClick={() => router.push('/contact')}
                   >
@@ -144,7 +144,7 @@ export default function ProfilePage() {
 
             {/* Editable field */}
             <div>
-              <Label htmlFor="name">{t('form.name')}</Label>
+              <Label htmlFor="name" className="text-foreground">{t('form.name')}</Label>
               <Input
                 id="name"
                 type="text"
@@ -161,7 +161,7 @@ export default function ProfilePage() {
             )}
 
             {/* Submit button */}
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" disabled={loading} variant="primary-glow">
               {loading ? t('actions.saving') : t('actions.save')}
             </Button>
           </form>

@@ -231,11 +231,11 @@ export function DocumentUpload() {
 
       {/* Upload Progress */}
       {isUploading && (
-        <Card className="p-4">
+        <Card variant="glass" className="p-4">
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="font-medium">{t('uploading')}</span>
-              <span className="text-gray-500">{Math.round(uploadProgress)}%</span>
+              <span className="font-medium text-foreground">{t('uploading')}</span>
+              <span className="text-muted-foreground">{Math.round(uploadProgress)}%</span>
             </div>
             <Progress value={uploadProgress} />
           </div>
@@ -244,10 +244,11 @@ export function DocumentUpload() {
 
       {/* Drag and Drop Zone */}
       <Card
+        variant="glass"
         className={`p-8 border-2 border-dashed transition-colors cursor-pointer ${
           isDragActive
-            ? 'border-primary bg-primary/5'
-            : 'border-gray-300 hover:border-gray-400'
+            ? 'border-primary bg-primary/10'
+            : 'border-border-glassmorphism hover:border-primary bg-primary/5'
         }`}
         onDrop={handleDrop}
         onDragOver={handleDragOver}
@@ -259,13 +260,13 @@ export function DocumentUpload() {
         <div className="flex flex-col items-center justify-center text-center">
           <Upload
             className={`h-12 w-12 mb-4 ${
-              isDragActive ? 'text-primary' : 'text-gray-400'
+              isDragActive ? 'text-primary' : 'text-muted-foreground'
             }`}
           />
-          <p className="text-lg font-medium text-gray-700 mb-1">
+          <p className="text-lg font-medium text-foreground mb-1">
             {t('dragDrop')}
           </p>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted-foreground">
             {t('fileTypes')}
           </p>
         </div>
@@ -284,26 +285,26 @@ export function DocumentUpload() {
       {/* File Preview List */}
       {selectedFiles.length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-lg font-semibold text-gray-900">
+          <h3 className="text-lg font-semibold text-foreground">
             Selected Files ({selectedFiles.length})
           </h3>
           <div className="space-y-2">
             {selectedFiles.map((file, index) => (
-              <Card key={index} className="p-4">
+              <Card key={index} variant="glass" className="p-4">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3 flex-1 min-w-0">
                     <div className="flex-shrink-0">{getFileIcon(file.name)}</div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">
+                      <p className="text-sm font-medium text-foreground truncate">
                         {file.name}
                       </p>
-                      <p className="text-xs text-gray-500">
+                      <p className="text-xs text-muted-foreground">
                         {formatFileSize(file.size)} • {getFileExtension(file.name).substring(1).toUpperCase()}
                       </p>
                     </div>
                   </div>
                   <Button
-                    variant="ghost"
+                    variant="ghost-hover"
                     size="sm"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -327,6 +328,7 @@ export function DocumentUpload() {
           onClick={handleUpload}
           disabled={selectedFiles.length === 0 || isUploading}
           size="lg"
+          variant="primary-glow"
           className="min-w-[200px]"
         >
           {isUploading ? t('uploading') : (selectedFiles.length > 0 ? `${t('button')} ${selectedFiles.length} file${selectedFiles.length > 1 ? 's' : ''}` : t('button'))}

@@ -27,13 +27,13 @@ const getStatusIcon = (status: SharedProcessingStatus) => {
 const getStatusVariant = (status: SharedProcessingStatus) => {
   switch (status) {
     case 'pending':
-      return 'secondary'; // Gray
+      return 'orange'; // Orange for pending
     case 'processing':
-      return 'default'; // Blue
+      return 'default'; // Blue for processing
     case 'completed':
-      return 'outline'; // Will be styled green with custom className
+      return 'green'; // Green for completed
     case 'failed':
-      return 'destructive'; // Red
+      return 'destructive'; // Red for failed
   }
 };
 
@@ -47,8 +47,7 @@ export function ProcessingStatus({ status, errorMessage }: ProcessingStatusProps
     <Badge
       variant={variant}
       className={cn(
-        'flex items-center gap-1',
-        status === 'completed' && 'bg-green-100 text-green-800 border-green-200 hover:bg-green-100/80'
+        'flex items-center gap-1'
       )}
     >
       {icon}

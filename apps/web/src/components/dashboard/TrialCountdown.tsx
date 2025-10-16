@@ -45,11 +45,15 @@ export function TrialCountdown({ expiresAt }: TrialCountdownProps) {
   if (daysRemaining === null) return null;
 
   if (daysRemaining <= 0) {
-    return <p className="text-sm text-muted-foreground">{t('trialExpired')}</p>;
+    return <p className="text-sm text-red-500">{t('trialExpired')}</p>;
   }
 
-  if (daysRemaining === 1) {
-    return <p className="text-sm text-muted-foreground">{t('trialExpiresInOneDay')}</p>;
+  if (daysRemaining <= 3) {
+    return (
+      <p className="text-sm text-orange-500">
+        {daysRemaining === 1 ? t('trialExpiresInOneDay') : t('trialExpiresIn', { days: daysRemaining })}
+      </p>
+    );
   }
 
   return (

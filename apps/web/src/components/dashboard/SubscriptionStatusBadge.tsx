@@ -10,8 +10,8 @@ interface SubscriptionStatusBadgeProps {
 export function SubscriptionStatusBadge({ status }: SubscriptionStatusBadgeProps) {
   const t = useTranslations('profile.subscription');
 
-  const variant = status === 'active' ? 'default' :
-                  status === 'trial' ? 'secondary' :
+  const variant = status === 'active' ? 'green' :
+                  status === 'trial' ? 'orange' :
                   'destructive';
 
   const label = t(status);
