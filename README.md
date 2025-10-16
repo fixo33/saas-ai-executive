@@ -257,6 +257,55 @@ docker-compose logs -f   # View PostgreSQL logs
 - **Database**: PostgreSQL 15+ with pgvector extension
 - **Monorepo**: npm workspaces
 
+## Design System
+
+Our project uses **Design System v2.0** with glassmorphism aesthetics and accessibility-first principles.
+
+### 🎨 Key Features
+- **Blue/Purple Gradient Theme**: Modern, expressive color palette
+- **Glassmorphism Effects**: Semi-transparent cards with backdrop blur
+- **OKLCH Color Space**: Perceptually uniform colors
+- **WCAG 2.1 AA Compliance**: Full accessibility support
+- **Component Library**: Comprehensive shadcn/ui-based components
+
+### 📚 Documentation
+- **[Complete Design System Guide](./docs/design-system.md)** - Full documentation
+- **[Component Showcase](./apps/web/src/app/\[locale\]/\(marketing\)/design-system)** - Interactive examples
+- **[Contributing Guidelines](./docs/CONTRIBUTING.md)** - How to use and contribute to the design system
+- **[Component Guidelines](./docs/design-system/component-guidelines.md)** - Detailed component usage
+
+### 🚀 Quick Start
+```typescript
+// Using design tokens
+<div className="bg-background text-primary">
+  <h1 className="text-4xl font-bold">Hero Title</h1>
+  <p className="text-secondary">Body text</p>
+  <Button variant="default">Primary Action</Button>
+</div>
+
+// Component examples
+<Card variant="glass">
+  <CardHeader>
+    <CardTitle>Feature Title</CardTitle>
+  </CardHeader>
+</Card>
+
+<Badge variant="green">Success</Badge>
+<Alert variant="destructive">Error message</Alert>
+```
+
+### 🎯 Design Tokens
+All styling uses design tokens from `docs/design-tokens.json`:
+- Colors: OKLCH-based color system
+- Typography: Consistent font scale and weights
+- Spacing: 4px grid system
+- Components: Pre-defined variants and states
+
+### 🔗 Resources
+- **[Live Design System](http://localhost:3000/design-system)** - Interactive component showcase (when running locally)
+- **[Design Tokens JSON](./docs/design-tokens.json)** - Machine-readable token definitions
+- **[Component Documentation](./docs/design-system/component-guidelines.md)** - Usage guidelines and best practices
+
 ## Architecture
 
 This project uses a **hybrid microservices architecture**:
