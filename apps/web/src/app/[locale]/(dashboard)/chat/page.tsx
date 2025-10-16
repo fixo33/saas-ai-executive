@@ -21,6 +21,7 @@ export default function ChatLandingPage() {
   // Prevent SSR issues with subscription hook
   const [mounted, setMounted] = useState(false);
   const { profile, isTrialSubscription, trialDaysRemaining } = useSubscription();
+  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
 
   React.useEffect(() => {
     setMounted(true);
@@ -29,7 +30,6 @@ export default function ChatLandingPage() {
   if (!mounted) {
     return null;
   }
-  const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
 
   const handleCreateSession = async () => {
     try {
