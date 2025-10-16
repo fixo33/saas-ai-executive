@@ -290,7 +290,10 @@
       "visualSubtext": "Demo del producto próximamente"
     },
     "navbar": {
-      "brand": "Asistente Ejecutivo IA"
+      "brand": "Asistente Ejecutivo IA",
+      "contact": "Contacto",
+      "login": "Iniciar Sesión",
+      "register": "Registrarse"
     },
     "footer": {
       "copyright": "© {year} Asistente Ejecutivo IA. Todos los derechos reservados."

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardHeader, CardContent, CardFooter } from '@/components/ui/card';
+import { Alert } from '@/components/ui/alert';
 import { LanguageSelector } from '@/components/layout/LanguageSelector';
 
 export default function LoginPage() {
@@ -63,7 +64,7 @@ export default function LoginPage() {
 
     try {
       await login(email, password);
-      router.push(`/${locale}/dashboard`);
+      router.push(`/${locale}/chat`);
     } catch (err) {
       const message = err instanceof Error ? err.message : t('errors.loginFailed');
       setError(message);
@@ -73,18 +74,18 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-background px-4">
       <div className="absolute top-4 right-4">
         <LanguageSelector />
       </div>
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <h1 className="text-2xl font-bold text-center">{t('title')}</h1>
-          <p className="text-sm text-gray-600 text-center mt-2">
+      <Card variant="glass" className="w-full max-w-md p-8 shadow-2xl shadow-black/30">
+        <CardHeader className="px-0">
+          <h1 className="text-3xl font-bold text-foreground text-center mb-2">{t('title')}</h1>
+          <p className="text-muted-foreground text-center">
             {t('subtitle')}
           </p>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-0">
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">{t('email')}</Label>
@@ -125,20 +126,20 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">
+              <Alert variant="destructive">
                 <p className="text-sm">{error}</p>
-              </div>
+              </Alert>
             )}
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button variant="primary-glow" type="submit" className="w-full" disabled={loading}>
               {loading ? t('submitting') : t('submit')}
             </Button>
           </form>
         </CardContent>
-        <CardFooter className="flex justify-center">
-          <p className="text-sm text-gray-600">
+        <CardFooter className="flex justify-center px-0">
+          <p className="text-sm text-muted-foreground">
             {t('noAccount')}{' '}
-            <Link href={`/${locale}/register`} className="text-blue-600 hover:underline">
+            <Link href={`/${locale}/register`} className="text-primary hover:underline">
               {t('register')}
             </Link>
           </p>

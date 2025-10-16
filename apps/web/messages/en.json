@@ -290,7 +290,10 @@
       "visualSubtext": "Product demo coming soon"
     },
     "navbar": {
-      "brand": "AI Executive Assistant"
+      "brand": "AI Executive Assistant",
+      "contact": "Contact",
+      "login": "Sign In",
+      "register": "Sign Up"
     },
     "footer": {
       "copyright": "© {year} AI Executive Assistant. All rights reserved."

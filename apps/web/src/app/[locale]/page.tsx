@@ -45,7 +45,7 @@ export default function Home() {
   return (
     <div className="flex min-h-screen flex-col">
       <MarketingNavbar />
-      <main className="flex-1">
+      <main className="flex-1 pt-16">
         <Hero />
         <Demo />
         <Features />
