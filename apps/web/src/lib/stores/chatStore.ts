@@ -1,0 +1,74 @@
+import { create } from 'zustand';
+import { devtools } from 'zustand/middleware';
+
+export interface ChatSession {
+  id: string;
+  tenant_id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface ChatState {
+  sessions: ChatSession[];
+  currentSessionId: string | null;
+
+  setSessions: (sessions: ChatSession[]) => void;
+  setCurrentSession: (sessionId: string) => void;
+  addSession: (session: ChatSession) => void;
+  removeSession: (sessionId: string) => void;
+  updateSessionTitle: (sessionId: string, title: string) => void;
+}
+
+export const useChatStore = create<ChatState>()(
+  devtools(
+    (set, get) => ({
+      sessions: [],
+      currentSessionId: null,
+
+      setSessions: (sessions) => {
+        set({ sessions });
+      },
+
+      setCurrentSession: (sessionId) => {
+        set({ currentSessionId: sessionId });
+      },
+
+      addSession: (session) => {
+        const { sessions } = get();
+        const existingIndex = sessions.findIndex(s => s.id === session.id);
+
+        if (existingIndex >= 0) {
+          // Update existing session
+          const updatedSessions = [...sessions];
+          updatedSessions[existingIndex] = session;
+          set({ sessions: updatedSessions });
+        } else {
+          // Add new session at the beginning
+          set({ sessions: [session, ...sessions] });
+        }
+      },
+
+      removeSession: (sessionId) => {
+        const { sessions } = get();
+        set({
+          sessions: sessions.filter(s => s.id !== sessionId),
+          currentSessionId: get().currentSessionId === sessionId ? null : get().currentSessionId
+        });
+      },
+
+      updateSessionTitle: (sessionId, title) => {
+        const { sessions } = get();
+        const updatedSessions = sessions.map(session =>
+          session.id === sessionId
+            ? { ...session, title, updated_at: new Date().toISOString() }
+            : session
+        );
+        set({ sessions: updatedSessions });
+      },
+    }),
+    {
+      name: 'chat-store',
+    }
+  )
+);
