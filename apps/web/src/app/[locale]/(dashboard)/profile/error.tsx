@@ -40,8 +40,8 @@ export default function Error({
           <Button onClick={reset} variant="outline">
             {locale === 'es' ? 'Intentar de Nuevo' : 'Try Again'}
           </Button>
-          <Button onClick={() => router.push('/dashboard')}>
-            {locale === 'es' ? 'Panel' : 'Dashboard'}
+          <Button onClick={() => router.push('/usage')}>
+            {locale === 'es' ? 'Uso' : 'Usage'}
           </Button>
         </div>
       </Card>

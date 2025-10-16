@@ -7,12 +7,22 @@ import { MessageCircle, Plus } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { SessionSidebar } from '@/components/chat/SessionSidebar';
 import { ChatInterface } from '@/components/chat/ChatInterface';
+import { OnboardingBanner } from '@/components/chat/OnboardingBanner';
 import { SubscriptionErrorBoundary } from '@/components/error';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useCreateSession } from '@/lib/api/chat';
 
+/**
+ * Chat Landing Page - Main chat interface with onboarding banner
+ *
+ * Features:
+ * - Shows onboarding banner when user has no documents
+ * - Displays empty state for new users
+ * - Creates new chat sessions
+ * - Shows trial banner for trial users
+ * - Responsive design integrated with dashboard layout
+ */
 export default function ChatLandingPage() {
   const t = useTranslations('chat');
   const router = useRouter();
@@ -47,34 +57,26 @@ export default function ChatLandingPage() {
 
   return (
     <SubscriptionErrorBoundary>
-      <div className="flex h-screen">
-        {/* Sidebar */}
-        <SessionSidebar
-          currentSessionId={currentSessionId}
-          onSessionSelect={handleSessionSelect}
-          className="hidden md:block"
-        />
+      <div className="flex h-full flex-col p-4">
+        {/* Smart onboarding banner (Story 7.3) */}
+        <OnboardingBanner />
 
-        {/* Main Content */}
-        <div className="flex-1 flex flex-col">
-          {/* Trial Banner - using optimized subscription hook */}
-          {isTrialSubscription && trialDaysRemaining !== null && (
-            <div className="p-4 pb-0">
-              <Alert>
-                <AlertDescription>
-                  {t('trialBanner', { days: trialDaysRemaining })}
-                </AlertDescription>
-              </Alert>
-            </div>
-          )}
+        {/* Trial Banner - using optimized subscription hook */}
+        {isTrialSubscription && trialDaysRemaining !== null && (
+          <Alert className="mb-4">
+            <AlertDescription>
+              {t('trialBanner', { days: trialDaysRemaining })}
+            </AlertDescription>
+          </Alert>
+        )}
 
         {currentSessionId ? (
-          <div className="flex-1 p-4">
+          <div className="flex-1">
             <ChatInterface sessionId={currentSessionId} />
           </div>
         ) : (
-          <div className="flex-1 container mx-auto p-6">
-            <div className="max-w-4xl mx-auto">
+          <div className="flex-1 container mx-auto">
+            <div className="max-w-4xl mx-auto py-8">
               {/* Header */}
               <div className="mb-8">
                 <h1 className="text-3xl font-bold mb-2 flex items-center gap-2">
@@ -148,7 +150,6 @@ export default function ChatLandingPage() {
             </div>
           </div>
         )}
-        </div>
       </div>
     </SubscriptionErrorBoundary>
   );

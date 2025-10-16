@@ -124,11 +124,11 @@ export default function TestI18nPage() {
             <Link href="/en/login" className="text-blue-600 hover:underline">
               → English Login (/en/login)
             </Link>
-            <Link href="/es/dashboard" className="text-blue-600 hover:underline">
-              → Spanish Dashboard (/es/dashboard)
+            <Link href="/es/usage" className="text-blue-600 hover:underline">
+              → Spanish Usage (/es/usage)
             </Link>
-            <Link href="/en/dashboard" className="text-blue-600 hover:underline">
-              → English Dashboard (/en/dashboard)
+            <Link href="/en/usage" className="text-blue-600 hover:underline">
+              → English Usage (/en/usage)
             </Link>
           </div>
         </CardContent>
