@@ -31,6 +31,7 @@ export function MarketingNavbar() {
 
   return (
     <>
+      {/* Main navigation with semantic <nav> element for screen readers */}
       <nav
         className={`fixed top-0 left-0 right-0 z-50 h-16 transition-all duration-300 border-b ${
           scrolled
@@ -76,6 +77,7 @@ export function MarketingNavbar() {
             aria-label="Toggle menu"
             aria-expanded={menuOpen}
           >
+            {/* Icon changes based on menu state for visual feedback */}
             {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
         </div>

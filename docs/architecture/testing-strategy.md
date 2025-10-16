@@ -230,6 +230,121 @@ describe('DocumentsController (e2e)', () => {
 
 ---
 
+## Accessibility Testing
+
+Accessibility is a critical aspect of our testing strategy. We ensure the platform is usable by people with disabilities through automated and manual testing.
+
+### Automated Accessibility Testing
+
+#### jest-axe Integration
+We use jest-axe for automated accessibility testing in our unit tests:
+
+```bash
+npm install --save-dev jest-axe
+```
+
+**Setup (jest.setup.js):**
+```javascript
+import '@testing-library/jest-dom'
+import { toHaveNoViolations } from 'jest-axe'
+expect.extend(toHaveNoViolations)
+```
+
+**Example Test:**
+```typescript
+import { render } from '@testing-library/react'
+import { axe } from 'jest-axe'
+import { Button } from '@/components/ui/button'
+
+describe('Button Accessibility', () => {
+  it('should have no accessibility violations', async () => {
+    const { container } = render(<Button>Click me</Button>)
+    const results = await axe(container)
+    expect(results).toHaveNoViolations()
+  })
+})
+```
+
+### Manual Testing Tools
+
+1. **Lighthouse** - Overall accessibility scoring (target ≥95)
+2. **WAVE** - Web accessibility evaluation tool
+3. **axe DevTools** - Comprehensive accessibility testing
+4. **WebAIM Contrast Checker** - Color contrast validation
+5. **Screen Readers** - NVDA (Windows) and VoiceOver (macOS)
+
+### Manual Testing Checklist
+
+#### Color Contrast
+- [ ] Normal text (≥4.5:1 contrast)
+- [ ] Large text (≥3:1 contrast)
+- [ ] UI components (≥3:1 contrast)
+- [ ] Focus indicators (≥3:1 contrast)
+
+#### Keyboard Navigation
+- [ ] Logical tab order
+- [ ] Visible focus indicators
+- [ ] All interactive elements reachable
+- [ ] Escape key functionality
+- [ ] No keyboard traps
+
+#### Screen Reader Support
+- [ ] Page titles announced
+- [ ] Heading hierarchy (h1-h6)
+- [ ] Navigation landmarks
+- [ ] Form labels and errors announced
+- [ ] ARIA labels on icon-only elements
+
+#### Motion and Animation
+- [ ] Prefers-reduced-motion respected
+- [ ] No auto-playing animations >5s
+- [ ] Pause/play controls for long animations
+- [ ] No flashing content
+
+### Continuous Integration
+
+Accessibility tests run automatically in CI:
+
+```yaml
+# .github/workflows/ci.yml
+- name: Run tests
+  run: npm test
+- name: Lighthouse CI
+  run: lhci autorun
+```
+
+### Accessibility Test Coverage
+
+**Components with Automated Tests:**
+- Button (14 test cases)
+- Input (19 test cases)
+- Card (12 test cases)
+- MarketingNavbar (16 test cases)
+- Footer (17 test cases)
+
+**Pages Requiring Manual Testing:**
+- Landing page
+- Login/Register
+- Dashboard
+- Chat interface
+- Documents
+- Profile
+
+### Reporting
+
+Accessibility results are documented in:
+- `docs/accessibility-report-6.8.md` - Comprehensive audit report
+- CI/CD pipeline logs - Automated test results
+- Pull request reviews - Accessibility validation
+
+### Reference Standards
+
+- [WCAG 2.1 Level AA](https://www.w3.org/TR/WCAG21/)
+- [Section 508](https://www.section508.gov/)
+- [EN 301 549](https://www.etsi.org/standards/get-standards)
+
+---
+
 ### Python AI Worker Test
 
 ```python
