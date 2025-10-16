@@ -62,7 +62,7 @@ export default function ProfilePage() {
           <CardContent className="py-8">
             <p className="text-red-500">{error}</p>
             <Button
-              variant="ghost-hover"
+              variant="ghost"
               onClick={refetch}
               className="mt-4"
             >
@@ -132,7 +132,7 @@ export default function ProfilePage() {
                     {t('subscription.inactiveMessage')}
                   </p>
                   <Button
-                    variant="ghost-hover"
+                    variant="ghost"
                     size="sm"
                     onClick={() => router.push('/contact')}
                   >

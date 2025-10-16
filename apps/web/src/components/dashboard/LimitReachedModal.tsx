@@ -172,7 +172,7 @@ export function LimitReachedModal({
             </Button>
             <Button
               onClick={handleContact}
-              variant="ghost-hover"
+              variant="ghost"
               className="flex-1"
             >
               {translateOrFallback('usage.limitReached.contact', 'usage.limitReached.contact')}

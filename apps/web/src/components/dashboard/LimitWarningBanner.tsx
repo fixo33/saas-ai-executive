@@ -124,7 +124,7 @@ export function LimitWarningBanner({ usage, onDismiss }: LimitWarningBannerProps
             </Badge>
             {onDismiss && (
               <Button
-                variant="ghost-hover"
+                variant="ghost"
                 size="sm"
                 onClick={onDismiss}
                 className="text-orange-500 hover:text-orange-600"

@@ -247,7 +247,7 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
               <Button onClick={handleUpgrade} variant="primary-glow" className="flex-1">
                 {translateOrFallback('usage.planDetails.upgrade', 'Upgrade')}
               </Button>
-              <Button onClick={handleContact} variant="ghost-hover" className="flex-1">
+              <Button onClick={handleContact} variant="ghost" className="flex-1">
                 {translateOrFallback('usage.planDetails.contactSupport', 'Contact support')}
               </Button>
             </div>

@@ -84,7 +84,7 @@ export function DocumentList() {
               <AlertDialog>
                 <AlertDialogTrigger asChild>
                   <Button
-                    variant="ghost-hover"
+                    variant="ghost"
                     size="icon"
                     className="h-8 w-8 text-muted-foreground hover:text-red-500 hover:bg-red-500/10"
                     title="Delete document"

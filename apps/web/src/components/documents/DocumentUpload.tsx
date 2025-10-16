@@ -304,7 +304,7 @@ export function DocumentUpload() {
                     </div>
                   </div>
                   <Button
-                    variant="ghost-hover"
+                    variant="ghost"
                     size="sm"
                     onClick={(e) => {
                       e.stopPropagation();
