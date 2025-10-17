@@ -1,5 +1,4 @@
-import { toast } from '@/lib/hooks/use-toast';
-import Link from 'next/link';
+import { toast } from '@/components/ui/use-toast';
 import React from 'react';
 
 /**
@@ -29,13 +28,6 @@ export function showUsageLimitWarning(
     variant: 'warning',
     title: '⚠️ Usage Limit Warning',
     description: `You've used ${percentage}% of your ${limitTypeText} limit. Upgrade to Premium for unlimited access.`,
-    action: (
-      <Link href="/profile" className="inline-flex">
-        <button className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border bg-primary text-primary-foreground px-3 text-sm font-medium shadow-sm transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
-          Upgrade Plan
-        </button>
-      </Link>
-    ),
     duration: 10000, // 10 seconds
   });
 
@@ -70,13 +62,6 @@ export function showTrialExpirationWarning(daysRemaining: number) {
     variant: 'warning',
     title: '🔔 Trial Expiration Notice',
     description: message,
-    action: (
-      <Link href="/profile" className="inline-flex">
-        <button className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border bg-primary text-primary-foreground px-3 text-sm font-medium shadow-sm transition-colors hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2">
-          Upgrade Now
-        </button>
-      </Link>
-    ),
     duration: 15000, // 15 seconds
   });
 
@@ -97,13 +82,6 @@ export function showUsageLimitReached(limitType: 'documents' | 'messages') {
     variant: 'destructive',
     title: '🚫 Usage Limit Reached',
     description: `You've reached your ${limitTypeText} limit. Upgrade to Premium to continue.`,
-    action: (
-      <Link href="/profile" className="inline-flex">
-        <button className="inline-flex h-8 shrink-0 items-center justify-center rounded-md border bg-destructive text-destructive-foreground px-3 text-sm font-medium shadow-sm transition-colors hover:bg-destructive/90 focus:outline-none focus:ring-2 focus:ring-destructive focus:ring-offset-2">
-          Upgrade Now
-        </button>
-      </Link>
-    ),
     duration: 20000, // 20 seconds
   });
 }

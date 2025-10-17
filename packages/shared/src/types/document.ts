@@ -2,6 +2,18 @@ export type DocumentFileType = 'pdf' | 'docx' | 'xlsx';
 
 export type ProcessingStatus = 'pending' | 'processing' | 'completed' | 'failed';
 
+export interface DocumentGroup {
+  id: string;
+  tenant_id: string;
+  name: string;
+  description?: string;
+  color?: string;
+  icon?: string;
+  document_count?: number;
+  created_at: Date;
+  updated_at: Date;
+}
+
 export interface Document {
   id: string;
   filename: string;
@@ -12,6 +24,7 @@ export interface Document {
   error_message?: string;
   upload_date: Date;
   updated_at: Date;
+  groups?: DocumentGroup[];
 }
 
 export interface DocumentListResponse {
