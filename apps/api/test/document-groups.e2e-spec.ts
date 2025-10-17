@@ -36,7 +36,8 @@ describe('DocumentGroupsController (e2e)', () => {
 
     app = moduleFixture.createNestApplication();
 
-    // Apply same global pipes as main.ts
+    // Apply same global configuration as main.ts
+    app.setGlobalPrefix('v1');
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -51,11 +52,11 @@ describe('DocumentGroupsController (e2e)', () => {
 
     // Register test user and get auth token (following documents.e2e-spec.ts pattern)
     const registerResponse = await request(app.getHttpServer())
-      .post('/auth/register')
+      .post('/v1/auth/register')
       .send(testUser);
 
     authToken = registerResponse.body.access_token;
-    tenantId = registerResponse.body.user.tenant_id;
+    tenantId = registerResponse.body.user.tenantId;
     userId = registerResponse.body.user.id;
 
     // Create test document
@@ -460,7 +461,7 @@ describe('DocumentGroupsController (e2e)', () => {
 
     it('should return 404 if document not found', () => {
       return request(app.getHttpServer())
-        .delete('/documents/non-existent-doc-id/groups/' + groupId)
+        .delete(`/v1/document-groups/documents/non-existent-doc-id/groups/${groupId}`)
         .set('Authorization', `Bearer ${authToken}`)
         .expect(404);
     });
