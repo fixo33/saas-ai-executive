@@ -1,7 +1,10 @@
-import { Controller, Post, UseGuards, Req, Headers, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Post, UseGuards, Req, Headers, HttpCode, HttpStatus, Body } from '@nestjs/common';
 import type { Request } from 'express';
 import { StripeService } from './stripe.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { CreatePortalSessionDto } from './dto';
+import { UserFromJwt } from '../../modules/auth/strategies/jwt.strategy';
 
 // Extend the Request interface to include rawBody
 declare global {
@@ -21,6 +24,18 @@ export class StripeController {
   async createCheckoutSession(@Req() req: any) {
     const { email, userId, tenantId } = req.user;
     return this.stripeService.createCheckoutSession(email, userId, tenantId);
+  }
+
+  @Post('create-portal-session')
+  @UseGuards(JwtAuthGuard)
+  async createPortalSession(
+    @Body() dto: CreatePortalSessionDto,
+    @CurrentUser() user: UserFromJwt,
+  ) {
+    return this.stripeService.createCustomerPortalSession(
+      user.userId,
+      dto.return_url,
+    );
   }
 
   @Post('webhooks')

@@ -22,7 +22,7 @@ export class StripeService {
     }
 
     this.stripe = new Stripe(secretKey, {
-      apiVersion: '2022-11-15',
+      apiVersion: '2024-04-10',
     });
 
     this.logger.log('Stripe client initialized successfully');
@@ -299,6 +299,62 @@ export class StripeService {
 
     // TODO: Send email notification via EmailService
     // await this.emailService.sendSubscriptionCancelled(user.email);
+  }
+
+  /**
+   * Create a Stripe Customer Portal session for subscription management
+   * @param userId User ID for lookup
+   * @param returnUrl URL to redirect to after portal session
+   * @returns Portal session URL
+   */
+  async createCustomerPortalSession(
+    userId: string,
+    returnUrl: string,
+  ): Promise<{ portal_url: string }> {
+    try {
+      // Fetch user with stripe_customer_id
+      const user = await this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { stripeCustomerId: true, email: true },
+      });
+
+      if (!user || !user.stripeCustomerId) {
+        this.logger.warn(`User ${userId} has no Stripe customer ID`);
+        throw new HttpException(
+          'No Stripe customer found. Please subscribe first.',
+          400,
+        );
+      }
+
+      // Create Customer Portal session
+      const session = await this.stripe.billingPortal.sessions.create({
+        customer: user.stripeCustomerId,
+        return_url: returnUrl,
+      });
+
+      this.logger.log({
+        message: 'Customer portal session created',
+        user_id: userId,
+        customer_id: user.stripeCustomerId,
+        portal_session_id: session.id,
+      });
+
+      return { portal_url: session.url };
+    } catch (error) {
+      this.logger.error('Stripe portal session creation failed', {
+        error: error.message,
+        user_id: userId,
+      });
+
+      if (error instanceof HttpException) {
+        throw error;
+      }
+
+      throw new HttpException(
+        'Failed to create portal session. Please try again.',
+        500,
+      );
+    }
   }
 
   /**

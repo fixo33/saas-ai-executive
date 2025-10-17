@@ -16,6 +16,14 @@ jest.mock('stripe', () => {
         return JSON.parse(rawBody.toString());
       }),
     },
+    billingPortal: {
+      sessions: {
+        create: jest.fn(() => ({
+          id: 'ps_test_123',
+          url: 'https://billing.stripe.com/session/test',
+        })),
+      },
+    },
   }));
 });
 
@@ -130,6 +138,89 @@ describe('Stripe E2E Tests', () => {
         .post('/stripe/create-checkout-session')
         .set('Authorization', 'Bearer invalid-token')
         .expect(401);
+    });
+  });
+
+  describe('POST /stripe/create-portal-session', () => {
+    let testUserWithStripeId: any;
+    let authTokenWithStripeId: string;
+
+    beforeAll(async () => {
+      // Create a test user with stripe_customer_id
+      testUserWithStripeId = await prismaService.user.create({
+        data: {
+          email: 'test-stripe-portal@example.com',
+          name: 'Test Portal User',
+          tenantId: testTenant.id,
+          passwordHash: 'hashedpassword',
+          subscriptionStatus: 'active',
+          stripeCustomerId: 'cus_test_portal_123',
+        },
+      });
+
+      // Generate JWT token for the test user
+      authTokenWithStripeId = jwtService.sign({
+        sub: testUserWithStripeId.id,
+        email: testUserWithStripeId.email,
+        userId: testUserWithStripeId.id,
+        tenantId: testTenant.id,
+      });
+    });
+
+    afterAll(async () => {
+      // Clean up portal test user
+      if (testUserWithStripeId) {
+        await prismaService.user.delete({ where: { id: testUserWithStripeId.id } });
+      }
+    });
+
+    it('should create portal session for user with stripe_customer_id', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/stripe/create-portal-session')
+        .set('Authorization', `Bearer ${authTokenWithStripeId}`)
+        .send({ return_url: 'https://app.test.com/profile' })
+        .expect(200);
+
+      expect(response.body).toHaveProperty('portal_url');
+      expect(typeof response.body.portal_url).toBe('string');
+      expect(response.body.portal_url).toContain('https://billing.stripe.com/session/test');
+    });
+
+    it('should return 401 for unauthenticated request', async () => {
+      await request(app.getHttpServer())
+        .post('/stripe/create-portal-session')
+        .send({ return_url: 'https://app.test.com/profile' })
+        .expect(401);
+    });
+
+    it('should return 400 for user without stripe_customer_id', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/stripe/create-portal-session')
+        .set('Authorization', `Bearer ${authToken}`)
+        .send({ return_url: 'https://app.test.com/profile' })
+        .expect(400);
+
+      expect(response.body.message).toContain('No Stripe customer found');
+    });
+
+    it('should validate return_url field', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/stripe/create-portal-session')
+        .set('Authorization', `Bearer ${authTokenWithStripeId}`)
+        .send({ return_url: 'invalid-url' })
+        .expect(400);
+
+      expect(response.body.message).toContain('return_url');
+    });
+
+    it('should require return_url field', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/stripe/create-portal-session')
+        .set('Authorization', `Bearer ${authTokenWithStripeId}`)
+        .send({})
+        .expect(400);
+
+      expect(response.body.message).toContain('return_url');
     });
   });
 

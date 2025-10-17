@@ -11,8 +11,10 @@ import { SubscriptionStatusBadge, TrialCountdown } from '@/components/dashboard'
 import { SubscriptionLoadingState } from '@/components/loading';
 import { SubscriptionErrorBoundary } from '@/components/error';
 import { StripeCheckoutButton } from '@/components/payment/StripeCheckoutButton';
+import { SubscriptionCard } from '@/components/payment/SubscriptionCard';
 import { useSubscription } from '@/hooks/useSubscription';
 import { updateProfile, type ProfileResponse } from '@/lib/api/user';
+import { getUsageDashboard, type UsageDashboard } from '@/lib/api/usage';
 
 export default function ProfilePage() {
   const t = useTranslations('profile');
@@ -23,12 +25,27 @@ export default function ProfilePage() {
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
+  const [usageData, setUsageData] = useState<UsageDashboard | null>(null);
+  const [usageLoading, setUsageLoading] = useState(true);
 
   useEffect(() => {
     if (profile) {
       setName(profile.name);
+      fetchUsageData();
     }
   }, [profile]);
+
+  const fetchUsageData = async () => {
+    try {
+      setUsageLoading(true);
+      const data = await getUsageDashboard();
+      setUsageData(data);
+    } catch (error) {
+      console.error('Failed to fetch usage data:', error);
+    } finally {
+      setUsageLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,7 +65,7 @@ export default function ProfilePage() {
     }
   };
 
-  if (isLoading) {
+  if (isLoading || usageLoading) {
     return (
       <div className="container mx-auto py-8 bg-background">
         <SubscriptionLoadingState />
@@ -85,12 +102,13 @@ export default function ProfilePage() {
 
   return (
     <SubscriptionErrorBoundary>
-      <div className="container mx-auto py-8 bg-background">
+      <div className="container mx-auto py-8 bg-background space-y-6">
+        {/* User Info Section */}
         <Card variant="glass" className="max-w-2xl mx-auto">
-        <CardHeader>
-          <CardTitle className="text-foreground">{t('title')}</CardTitle>
-        </CardHeader>
-        <CardContent>
+          <CardHeader>
+            <CardTitle className="text-foreground">{t('title')}</CardTitle>
+          </CardHeader>
+          <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Read-only fields */}
             <div>
@@ -178,9 +196,25 @@ export default function ProfilePage() {
               {loading ? t('actions.saving') : t('actions.save')}
             </Button>
           </form>
-        </CardContent>
-      </Card>
-    </div>
+          </CardContent>
+        </Card>
+
+        {/* Subscription Section */}
+        {usageData && profile && (
+          <SubscriptionCard
+            user={{
+              subscription_status: profile.subscription_status,
+              subscription_expires_at: profile.subscription_expires_at,
+              stripe_customer_id: profile.stripe_customer_id,
+            }}
+            tenantLimits={{
+              plan_type: usageData.plan_type,
+              max_documents: usageData.documents.limit,
+              max_messages_per_month: usageData.messages.limit,
+            }}
+          />
+        )}
+      </div>
     </SubscriptionErrorBoundary>
   );
 }

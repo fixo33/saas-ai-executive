@@ -8,6 +8,7 @@ export interface ProfileResponse {
   company_name: string;
   subscription_status: 'trial' | 'active' | 'inactive';
   subscription_expires_at: Date | null;
+  stripe_customer_id: string | null;
   language_preference: 'es' | 'en';
   created_at: Date;
 }

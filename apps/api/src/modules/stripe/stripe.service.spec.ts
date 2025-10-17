@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
+import { HttpException } from '@nestjs/common';
 import { StripeService } from './stripe.service';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -12,6 +13,11 @@ const mockStripe = {
   },
   webhooks: {
     constructEvent: jest.fn(),
+  },
+  billingPortal: {
+    sessions: {
+      create: jest.fn(),
+    },
   },
 };
 
@@ -316,6 +322,99 @@ describe('StripeService', () => {
 
       expect(result).toEqual({ received: true });
       expect(loggerSpy).toHaveBeenCalledWith('User not found for customer cus_test_123');
+    });
+  });
+
+  describe('createCustomerPortalSession', () => {
+    it('should create portal session successfully', async () => {
+      const mockUser = {
+        stripeCustomerId: 'cus_test123',
+        email: 'user@test.com',
+      };
+
+      const mockSession = {
+        id: 'ps_test123',
+        url: 'https://billing.stripe.com/session/test',
+      };
+
+      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(mockUser as any);
+      mockStripe.billingPortal.sessions.create.mockResolvedValue(mockSession);
+
+      const result = await service.createCustomerPortalSession(
+        'user-uuid',
+        'https://app.test.com/profile',
+      );
+
+      expect(result).toEqual({ portal_url: mockSession.url });
+      expect(mockPrismaService.user.findUnique).toHaveBeenCalledWith({
+        where: { id: 'user-uuid' },
+        select: { stripeCustomerId: true, email: true },
+      });
+      expect(mockStripe.billingPortal.sessions.create).toHaveBeenCalledWith({
+        customer: 'cus_test123',
+        return_url: 'https://app.test.com/profile',
+      });
+    });
+
+    it('should throw error if user has no stripe_customer_id', async () => {
+      const mockUser = {
+        stripeCustomerId: null,
+        email: 'user@test.com',
+      };
+
+      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(mockUser as any);
+
+      await expect(
+        service.createCustomerPortalSession('user-uuid', 'https://app.test.com/profile'),
+      ).rejects.toThrow('No Stripe customer found. Please subscribe first.');
+    });
+
+    it('should throw error if user not found', async () => {
+      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(null);
+
+      await expect(
+        service.createCustomerPortalSession('user-uuid', 'https://app.test.com/profile'),
+      ).rejects.toThrow('No Stripe customer found. Please subscribe first.');
+    });
+
+    it('should handle Stripe API error', async () => {
+      const mockUser = {
+        stripeCustomerId: 'cus_test123',
+        email: 'user@test.com',
+      };
+
+      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(mockUser as any);
+      mockStripe.billingPortal.sessions.create.mockRejectedValue(new Error('Stripe API error'));
+
+      await expect(
+        service.createCustomerPortalSession('user-uuid', 'https://app.test.com/profile'),
+      ).rejects.toThrow('Failed to create portal session. Please try again.');
+    });
+
+    it('should log portal session creation', async () => {
+      const mockUser = {
+        stripeCustomerId: 'cus_test123',
+        email: 'user@test.com',
+      };
+
+      const mockSession = {
+        id: 'ps_test123',
+        url: 'https://billing.stripe.com/session/test',
+      };
+
+      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(mockUser as any);
+      mockStripe.billingPortal.sessions.create.mockResolvedValue(mockSession);
+
+      const loggerSpy = jest.spyOn((service as any).logger, 'log');
+
+      await service.createCustomerPortalSession('user-uuid', 'https://app.test.com/profile');
+
+      expect(loggerSpy).toHaveBeenCalledWith({
+        message: 'Customer portal session created',
+        user_id: 'user-uuid',
+        customer_id: 'cus_test123',
+        portal_session_id: 'ps_test123',
+      });
     });
   });
 
