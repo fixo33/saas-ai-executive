@@ -1,4 +1,5 @@
 import {
+  IsArray,
   IsUUID,
   IsString,
   IsNotEmpty,
@@ -18,6 +19,11 @@ export class StreamChatDto {
   @MinLength(1)
   @MaxLength(2000)
   content: string;
+
+  @IsArray()
+  @IsUUID('4', { each: true })
+  @IsOptional()
+  group_ids?: string[]; // 🆕 Epic 7: Selected document groups for RAG
 
   @IsString()
   @IsOptional()

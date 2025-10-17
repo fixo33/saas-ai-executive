@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Citation } from '@/types/models';
+import { Citation } from '@saas-ai-executive/shared/types';
 
 interface CitationCardProps {
   citation: Citation;
@@ -47,10 +47,27 @@ export function CitationCard({ citation, index, onClick }: CitationCardProps) {
       </Badge>
 
       <div className="pl-8 pt-4 space-y-2">
-        {/* Document name */}
-        <h4 className="font-semibold text-sm text-foreground leading-tight">
-          {citation.document_name}
-        </h4>
+        {/* Document name and group info */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <h4 className="font-semibold text-sm text-foreground leading-tight">
+            {citation.document_name}
+          </h4>
+
+          {/* Group badge if available */}
+          {citation.group_name && (
+            <Badge
+              variant="secondary"
+              className="text-xs"
+              style={{
+                backgroundColor: citation.group_color ? `${citation.group_color}20` : undefined,
+                borderColor: citation.group_color || undefined,
+                borderWidth: '1px'
+              }}
+            >
+              {citation.group_name}
+            </Badge>
+          )}
+        </div>
 
         {/* Truncated chunk content */}
         <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">

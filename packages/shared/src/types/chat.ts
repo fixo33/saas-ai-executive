@@ -3,6 +3,9 @@ export type MessageRole = 'user' | 'assistant' | 'system';
 export interface Citation {
   document_id: string;
   document_name: string;
+  group_id?: string;
+  group_name?: string;
+  group_color?: string;
   chunk_content: string;
   relevance_score: number;
 }

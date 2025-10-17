@@ -304,6 +304,7 @@ export class ChatService {
       sessionId: dto.session_id,
       language: dto.language,
       contentLength: dto.content.length,
+      groupIdsCount: dto.group_ids?.length || 0,
     });
 
     // Step 1: Validate session belongs to tenant
@@ -344,6 +345,7 @@ export class ChatService {
           tenant_id: tenantId,
           language,
           session_id: dto.session_id,
+          group_ids: dto.group_ids, // 🆕 Epic 7: Pass selected groups to AI worker
           stream: true,
         },
         effectiveCorrelationId,
@@ -358,6 +360,9 @@ export class ChatService {
           citations.push({
             document_id: event.document_id,
             document_name: event.document_name,
+            group_id: event.group_id, // 🆕 Epic 7: Include group information
+            group_name: event.group_name, // 🆕 Epic 7: Include group name
+            group_color: event.group_color, // 🆕 Epic 7: Include group color
             chunk_content: event.chunk_content,
             relevance_score: event.relevance_score,
           });

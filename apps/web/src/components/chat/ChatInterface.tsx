@@ -11,9 +11,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
+import { GroupSelector } from './GroupSelector';
 import { useChatHistory, useRenameSession } from '@/lib/api/chat';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useUsageRefresh } from '@/lib/hooks/useUsageRefresh';
+import { useChatStore } from '@/lib/stores/chatStore';
 import { cn } from '@/lib/utils';
 import { toast } from '@/lib/hooks/use-toast';
 import { EnhancedApiError } from '@/lib/api/api-client';
@@ -37,6 +39,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
 
   const { token } = useAuth();
   const { refreshUsage } = useUsageRefresh();
+  const { selectedGroupIds } = useChatStore();
   const { data: historyData, isLoading: historyLoading, error: historyError } = useChatHistory(sessionId);
   const renameSessionMutation = useRenameSession();
 
@@ -52,6 +55,10 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
   // TODO: Update to new AI SDK v2 API - temporarily using minimal implementation for baseline
   const chat = useChat({
     messages: [],
+    // TODO: Implement group_ids in new AI SDK API
+    // body: {
+    //   group_ids: selectedGroupIds,
+    // },
   });
 
   const { messages, setMessages, sendMessage, status, error } = chat;
@@ -279,6 +286,9 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
   return (
     <>
       <Card className={cn("h-full flex flex-col", className)}>
+        {/* Group selector */}
+        <GroupSelector />
+
         {/* History loading error */}
         {historyError && (
           <Alert variant="destructive" className="m-4">

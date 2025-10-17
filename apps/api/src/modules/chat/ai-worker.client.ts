@@ -15,6 +15,7 @@ export interface StreamGenerateRequest {
   tenant_id: string;
   language?: 'es' | 'en'; // User's preferred language (defaults to 'es')
   session_id: string;
+  group_ids?: string[]; // 🆕 Epic 7: Selected document groups for RAG
   stream: boolean;
 }
 
@@ -23,6 +24,9 @@ export interface StreamEvent {
   delta?: string;
   document_id?: string;
   document_name?: string;
+  group_id?: string; // 🆕 Epic 7: Group information
+  group_name?: string; // 🆕 Epic 7: Group name
+  group_color?: string; // 🆕 Epic 7: Group color
   chunk_content?: string;
   relevance_score?: number;
   code?: string;
@@ -61,6 +65,7 @@ export class AIWorkerClient {
       tenant_id: request.tenant_id,
       session_id: request.session_id,
       query_length: request.query_text.length,
+      group_ids_count: request.group_ids?.length || 0,
     });
 
     // Retry logic with exponential backoff
