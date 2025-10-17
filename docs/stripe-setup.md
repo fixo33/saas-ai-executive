@@ -138,11 +138,105 @@ Use these test card numbers for testing in Stripe test mode:
 
 ## Step 8: Test the Setup
 
-The current implementation (Story 7.8) provides setup only. Future stories will add:
+The current implementation (Story 7.8 + 7.9) provides checkout functionality. Additional features will be added in:
 
-- **Story 7.9**: Checkout session creation and payment flow
 - **Story 7.10**: Webhook event handling
 - **Story 7.11**: Customer portal for subscription management
+
+## Testing Checkout Flow (Story 7.9)
+
+### Prerequisites
+
+Ensure you have completed Steps 1-5 and have your environment variables configured.
+
+### Testing the Checkout Flow
+
+1. **Start your application**:
+   ```bash
+   # Terminal 1: Backend API
+   cd apps/api && npm run start:dev
+
+   # Terminal 2: Frontend
+   cd apps/web && npm run dev
+   ```
+
+2. **Login as a trial user**:
+   - Navigate to `http://localhost:3000`
+   - Login or register with your account
+   - Ensure your subscription status is "trial"
+
+3. **Test checkout from Profile page**:
+   - Navigate to `/profile`
+   - Look for the "Upgrade to Premium" button (visible for trial/inactive users)
+   - Click the button
+   - Verify you're redirected to Stripe Checkout (test mode)
+
+4. **Complete test payment**:
+   - Use test card: `4242 4242 4242 4242`
+   - Enter any future expiry date (e.g., 12/25)
+   - Enter any 3-digit CVC (e.g., 123)
+   - Complete the payment form
+   - Click "Pay"
+
+5. **Verify success flow**:
+   - You should be redirected to `/payment-success?session_id=xxx`
+   - The page should show "Processing your payment..."
+   - The page will poll for activation (Note: Will continue polling until Story 7.10 webhooks are implemented)
+
+6. **Test cancel flow**:
+   - Start checkout again
+   - Click "Cancel" or close the Stripe window
+   - Verify you're redirected back to `/profile`
+
+### Expected Behaviors
+
+#### ✅ Working Features
+- "Upgrade to Premium" button appears on Profile page for trial users
+- Button appears in Limit Warning Banner when usage is high
+- Successful redirect to Stripe Checkout
+- Payment form loads with correct product details
+- Success/cancel redirects work correctly
+
+#### ⚠️ Known Limitations (until Story 7.10)
+- Payment success page will poll indefinitely for activation
+- User subscription status won't automatically change to "active"
+- This is expected behavior - webhooks will handle activation in Story 7.10
+
+### Troubleshooting Checkout Issues
+
+**"Failed to start checkout" error**:
+- Check that `STRIPE_SECRET_KEY` and `STRIPE_PREMIUM_PRICE_ID` are set correctly
+- Verify your Stripe account is in Test mode
+- Check API server logs for detailed error messages
+
+**"401 Unauthorized" from API**:
+- Ensure you're logged in and have a valid JWT token
+- Check that cookies/localStorage contain auth token
+- Try logging out and logging back in
+
+**"Invalid price ID" error**:
+- Verify `STRIPE_PREMIUM_PRICE_ID` matches your Stripe product price ID
+- Check that the price ID format is correct: `price_xxxxx`
+- Ensure the price exists in your Stripe Dashboard (Test mode)
+
+**Stripe Checkout page doesn't load**:
+- Check that `FRONTEND_URL` is set correctly in backend `.env`
+- Verify the checkout URL starts with `https://checkout.stripe.com/`
+- Check browser console for JavaScript errors
+
+### Verifying in Stripe Dashboard
+
+1. Navigate to your Stripe Dashboard (Test mode)
+2. Go to **Payments** to see successful/failed payment attempts
+3. Go to **Checkout** to see checkout sessions created
+4. Go to **Customers** to see customers created by email
+
+### Debug Tips
+
+- Check browser Network tab for API requests/responses
+- Review backend console logs for Stripe API calls
+- Verify all environment variables are loaded (no undefined values)
+- Test with different browsers to rule out caching issues
 
 ## Troubleshooting
 

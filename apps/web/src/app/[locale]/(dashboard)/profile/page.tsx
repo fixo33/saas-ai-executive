@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { SubscriptionStatusBadge, TrialCountdown } from '@/components/dashboard';
 import { SubscriptionLoadingState } from '@/components/loading';
 import { SubscriptionErrorBoundary } from '@/components/error';
+import { StripeCheckoutButton } from '@/components/payment/StripeCheckoutButton';
 import { useSubscription } from '@/hooks/useSubscription';
 import { updateProfile, type ProfileResponse } from '@/lib/api/user';
 
@@ -126,18 +127,30 @@ export default function ProfilePage() {
                 <TrialCountdown expiresAt={profile.subscription_expires_at} />
               )}
 
+              {profile.subscription_status === 'trial' && (
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    {t('subscription.trialMessage')}
+                  </p>
+                  <StripeCheckoutButton variant="outline" size="sm" />
+                </div>
+              )}
+
               {profile.subscription_status === 'inactive' && (
                 <div className="space-y-2">
                   <p className="text-sm text-muted-foreground">
                     {t('subscription.inactiveMessage')}
                   </p>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => router.push('/contact')}
-                  >
-                    {t('subscription.contactSupport')}
-                  </Button>
+                  <div className="flex gap-2">
+                    <StripeCheckoutButton variant="outline" size="sm" />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => router.push('/contact')}
+                    >
+                      {t('subscription.contactSupport')}
+                    </Button>
+                  </div>
                 </div>
               )}
             </div>

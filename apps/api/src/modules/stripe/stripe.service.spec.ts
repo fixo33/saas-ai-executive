@@ -2,17 +2,35 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { StripeService } from './stripe.service';
 
+// Mock Stripe at the top level
+const mockStripe = {
+  checkout: {
+    sessions: {
+      create: jest.fn(),
+    },
+  },
+};
+
+jest.mock('stripe', () => {
+  return jest.fn(() => mockStripe);
+});
+
 describe('StripeService', () => {
   let service: StripeService;
   let mockConfigService: Partial<ConfigService>;
 
   beforeEach(async () => {
+    // Reset mock function calls
+    jest.clearAllMocks();
+
     mockConfigService = {
       get: jest.fn((key: string) => {
         const config = {
           STRIPE_SECRET_KEY: 'sk_test_mock_secret_key',
           STRIPE_PUBLISHABLE_KEY: 'pk_test_mock_publishable_key',
           STRIPE_WEBHOOK_SECRET: 'whsec_test_mock_secret',
+          STRIPE_PREMIUM_PRICE_ID: 'price_test_premium',
+          FRONTEND_URL: 'http://localhost:3000',
         };
         return config[key];
       }),
@@ -48,9 +66,115 @@ describe('StripeService', () => {
   });
 
   describe('createCheckoutSession', () => {
-    it('should return placeholder response', async () => {
-      const result = await service.createCheckoutSession();
-      expect(result).toEqual({ url: 'placeholder' });
+
+    it('should create checkout session with correct parameters', async () => {
+      const mockSession = {
+        id: 'cs_test_123',
+        url: 'https://checkout.stripe.com/pay/cs_test_123',
+      };
+
+      mockStripe.checkout.sessions.create.mockResolvedValue(mockSession);
+
+      const result = await service.createCheckoutSession(
+        'test@example.com',
+        'user-uuid-123',
+        'tenant-uuid-456'
+      );
+
+      expect(mockStripe.checkout.sessions.create).toHaveBeenCalledWith({
+        mode: 'subscription',
+        payment_method_types: ['card'],
+        line_items: [
+          {
+            price: 'price_test_premium',
+            quantity: 1,
+          },
+        ],
+        customer_email: 'test@example.com',
+        metadata: {
+          user_id: 'user-uuid-123',
+          tenant_id: 'tenant-uuid-456',
+        },
+        success_url: 'http://localhost:3000/payment-success?session_id={CHECKOUT_SESSION_ID}',
+        cancel_url: 'http://localhost:3000/profile',
+      });
+
+      expect(result).toEqual({
+        checkout_url: 'https://checkout.stripe.com/pay/cs_test_123',
+      });
+    });
+
+    it('should throw error if STRIPE_PREMIUM_PRICE_ID is missing', async () => {
+      mockConfigService.get = jest.fn((key: string) => {
+        const config = {
+          STRIPE_SECRET_KEY: 'sk_test_mock_secret_key',
+          STRIPE_PUBLISHABLE_KEY: 'pk_test_mock_publishable_key',
+          STRIPE_WEBHOOK_SECRET: 'whsec_test_mock_secret',
+          FRONTEND_URL: 'http://localhost:3000',
+        };
+        return config[key];
+      });
+
+      await expect(
+        service.createCheckoutSession('test@example.com', 'user-123', 'tenant-456')
+      ).rejects.toThrow('STRIPE_PREMIUM_PRICE_ID is required but not defined');
+    });
+
+    it('should throw error if Stripe API fails', async () => {
+      const stripeError = new Error('Stripe API error');
+      mockStripe.checkout.sessions.create.mockRejectedValue(stripeError);
+
+      await expect(
+        service.createCheckoutSession('test@example.com', 'user-123', 'tenant-456')
+      ).rejects.toThrow('Stripe API error');
+    });
+
+    it('should log checkout session creation', async () => {
+      const mockSession = {
+        id: 'cs_test_123',
+        url: 'https://checkout.stripe.com/pay/cs_test_123',
+      };
+
+      mockStripe.checkout.sessions.create.mockResolvedValue(mockSession);
+
+      const loggerSpy = jest.spyOn((service as any).logger, 'log');
+
+      await service.createCheckoutSession('test@example.com', 'user-123', 'tenant-456');
+
+      expect(loggerSpy).toHaveBeenCalledWith({
+        message: 'Creating Stripe checkout session',
+        user_id: 'user-123',
+        tenant_id: 'tenant-456',
+        timestamp: expect.any(String),
+      });
+
+      expect(loggerSpy).toHaveBeenCalledWith({
+        message: 'Stripe checkout session created',
+        session_id: 'cs_test_123',
+        user_id: 'user-123',
+        checkout_url: 'https://checkout.stripe.com/pay/cs_test_123',
+      });
+    });
+
+    it('should log errors when checkout session creation fails', async () => {
+      const stripeError = new Error('Stripe API error');
+      mockStripe.checkout.sessions.create.mockRejectedValue(stripeError);
+
+      const loggerSpy = jest.spyOn((service as any).logger, 'error');
+
+      try {
+        await service.createCheckoutSession('test@example.com', 'user-123', 'tenant-456');
+      } catch (error) {
+        // Expected to throw
+      }
+
+      expect(loggerSpy).toHaveBeenCalledWith({
+        message: 'Failed to create Stripe checkout session',
+        user_id: 'user-123',
+        tenant_id: 'tenant-456',
+        error: 'Stripe API error',
+        timestamp: expect.any(String),
+      });
     });
   });
 

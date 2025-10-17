@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { StripeCheckoutButton } from '@/components/payment/StripeCheckoutButton';
 import type { UsageDashboard } from '@/types/usage';
 
 interface LimitWarningBannerProps {
@@ -116,6 +117,7 @@ export function LimitWarningBanner({ usage, onDismiss }: LimitWarningBannerProps
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <StripeCheckoutButton variant="outline" size="sm" />
             <Badge variant="orange" className="bg-orange-100 text-orange-800 border-orange-200">
               {Math.round(Math.max(
                 usage.documents.percentage,

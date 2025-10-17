@@ -18,6 +18,7 @@ import { DocumentGroupsModule } from './modules/document-groups/document-groups.
 import { StripeModule } from './modules/stripe/stripe.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { TrialExpirationMiddleware } from './common/middleware/trial-expiration.middleware';
+import { StripeWebhookMiddleware } from './common/middleware/stripe-webhook.middleware';
 import { SchedulesModule } from './schedules/schedules.module';
 import { envValidationSchema } from './config/env.validation';
 
@@ -61,6 +62,7 @@ import { envValidationSchema } from './config/env.validation';
   providers: [
     AppService,
     TrialExpirationMiddleware,
+    StripeWebhookMiddleware,
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
@@ -78,6 +80,12 @@ import { envValidationSchema } from './config/env.validation';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(TrialExpirationMiddleware).forRoutes('*'); // Apply to all routes
+    consumer
+      .apply(TrialExpirationMiddleware)
+      .forRoutes('*'); // Apply to all routes
+
+    consumer
+      .apply(StripeWebhookMiddleware)
+      .forRoutes('stripe'); // Apply to Stripe routes for webhook processing
   }
 }

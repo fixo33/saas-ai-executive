@@ -1,3 +1,15 @@
+import { IsEmail, IsUUID, IsOptional } from 'class-validator';
+
 export class CreateCheckoutDto {
-  // Placeholder DTO - will be implemented in Story 7.9
+  @IsEmail()
+  @IsOptional()
+  email?: string;
+
+  @IsUUID()
+  @IsOptional()
+  userId?: string;
+
+  @IsUUID()
+  @IsOptional()
+  tenantId?: string;
 }
