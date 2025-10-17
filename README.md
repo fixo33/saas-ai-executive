@@ -125,6 +125,12 @@ AI_WORKER_URL=http://localhost:8000
 
 # Server Port
 PORT=3001
+
+# Stripe Configuration (see: [Stripe Setup Guide](./docs/stripe-setup.md))
+STRIPE_SECRET_KEY=sk_test_your-secret-key-here
+STRIPE_PUBLISHABLE_KEY=pk_test_your-publishable-key-here
+STRIPE_WEBHOOK_SECRET=whsec_your-webhook-secret-here
+STRIPE_PREMIUM_PRICE_ID=price_your-price-id-here
 ```
 
 **AI Worker (`apps/ai-worker/.env`):**

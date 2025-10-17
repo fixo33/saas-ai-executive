@@ -225,7 +225,9 @@ describe('DocumentGroupsController (e2e)', () => {
     });
 
     it('should reject without auth token', () => {
-      return request(app.getHttpServer()).get('/v1/document-groups').expect(401);
+      return request(app.getHttpServer())
+        .get('/v1/document-groups')
+        .expect(401);
     });
   });
 
@@ -461,14 +463,18 @@ describe('DocumentGroupsController (e2e)', () => {
 
     it('should return 404 if document not found', () => {
       return request(app.getHttpServer())
-        .delete(`/v1/document-groups/documents/non-existent-doc-id/groups/${groupId}`)
+        .delete(
+          `/v1/document-groups/documents/non-existent-doc-id/groups/${groupId}`,
+        )
         .set('Authorization', `Bearer ${authToken}`)
         .expect(404);
     });
 
     it('should return 404 if group not found', () => {
       return request(app.getHttpServer())
-        .delete(`/v1/document-groups/documents/${documentId}/groups/non-existent-group-id`)
+        .delete(
+          `/v1/document-groups/documents/${documentId}/groups/non-existent-group-id`,
+        )
         .set('Authorization', `Bearer ${authToken}`)
         .expect(404);
     });
