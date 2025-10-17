@@ -1,7 +1,16 @@
-import { Controller, Post, UseGuards, Req, Body, Headers, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Post, UseGuards, Req, Headers, HttpCode, HttpStatus } from '@nestjs/common';
+import type { Request } from 'express';
 import { StripeService } from './stripe.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
-import { StripeWebhook } from '../../common/decorators/stripe-webhook.decorator';
+
+// Extend the Request interface to include rawBody
+declare global {
+  namespace Express {
+    interface Request {
+      rawBody?: Buffer;
+    }
+  }
+}
 
 @Controller('stripe')
 export class StripeController {
@@ -14,12 +23,17 @@ export class StripeController {
     return this.stripeService.createCheckoutSession(email, userId, tenantId);
   }
 
-  @Post('webhook')
+  @Post('webhooks')
   @HttpCode(HttpStatus.OK)
   async handleWebhook(
-    @StripeWebhook() body: string,
     @Headers('stripe-signature') signature: string,
+    @Req() req: Request,
   ) {
-    return this.stripeService.handleWebhook(body, signature);
+    const rawBody = req.rawBody;
+    if (!rawBody) {
+      throw new Error('Raw body is required for webhook signature verification');
+    }
+
+    return this.stripeService.handleWebhookEvent(signature, rawBody);
   }
 }

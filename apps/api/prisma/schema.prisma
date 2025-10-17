@@ -49,6 +49,7 @@ model User {
   name                  String        @db.VarChar(255)
   subscriptionStatus    String        @default("trial") @map("subscription_status") @db.VarChar(20)
   subscriptionExpiresAt DateTime?     @map("subscription_expires_at") @db.Timestamptz(6)
+  stripeCustomerId      String?       @map("stripe_customer_id") @db.VarChar(255)
   languagePreference    String        @default("es") @map("language_preference") @db.VarChar(2)
   createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -58,6 +59,7 @@ model User {
 
   @@index([tenantId])
   @@index([email])
+  @@unique([stripeCustomerId])
   @@map("users")
 }
 
@@ -183,4 +185,14 @@ model DocumentChunk {
   @@index([documentId])
   @@index([tenantId])
   @@map("document_chunks")
+}
+
+model StripeWebhookEvent {
+  id          String   @id @default(uuid())
+  eventId     String   @unique @map("event_id") @db.VarChar(255)
+  eventType   String   @map("event_type") @db.VarChar(100)
+  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz(6)
+
+  @@index([eventId])
+  @@map("stripe_webhook_events")
 }

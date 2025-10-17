@@ -1,5 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, HttpException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { PrismaService } from '../../prisma/prisma.service';
 import Stripe from 'stripe';
 
 @Injectable()
@@ -7,7 +8,10 @@ export class StripeService {
   private readonly stripe: Stripe;
   private readonly logger = new Logger(StripeService.name);
 
-  constructor(private configService: ConfigService) {
+  constructor(
+    private configService: ConfigService,
+    private prisma: PrismaService,
+  ) {
     const secretKey = this.configService.get<string>('STRIPE_SECRET_KEY');
 
     if (!secretKey) {
@@ -76,6 +80,11 @@ export class StripeService {
         checkout_url: session.url,
       });
 
+      // Handle the case where session.url might be null
+      if (!session.url) {
+        throw new Error('Failed to generate checkout URL');
+      }
+
       return { checkout_url: session.url };
     } catch (error) {
       this.logger.error({
@@ -90,25 +99,22 @@ export class StripeService {
   }
 
   /**
-   * Handle incoming Stripe webhook events
-   * @param body Raw request body from Stripe
+   * Handle incoming Stripe webhook events with signature verification
    * @param signature Stripe signature from request headers
+   * @param rawBody Raw request body from Stripe
    * @returns Webhook processing result
    */
-  async handleWebhook(
-    body: string,
-    signature: string,
-  ): Promise<{ received: boolean; event?: string; processed?: boolean }> {
+  async handleWebhookEvent(signature: string, rawBody: Buffer): Promise<{ received: boolean }> {
     try {
       const webhookSecret = this.configService.get<string>('STRIPE_WEBHOOK_SECRET');
 
       if (!webhookSecret) {
         this.logger.error('STRIPE_WEBHOOK_SECRET is not configured');
-        throw new Error('Webhook secret not configured');
+        throw new HttpException('Webhook secret not configured', 500);
       }
 
       const event = this.stripe.webhooks.constructEvent(
-        body,
+        rawBody,
         signature,
         webhookSecret,
       );
@@ -120,116 +126,179 @@ export class StripeService {
         timestamp: new Date().toISOString(),
       });
 
-      let processed = false;
+      // Check idempotency - skip if already processed
+      const existingEvent = await this.prisma.stripeWebhookEvent.findUnique({
+        where: { eventId: event.id },
+      });
 
+      if (existingEvent) {
+        this.logger.log(`Event ${event.id} already processed, skipping`);
+        return { received: true };
+      }
+
+      // Process event based on type
       switch (event.type) {
         case 'checkout.session.completed':
-          await this.handleCheckoutSessionCompleted(event.data.object);
-          processed = true;
+          await this.handleCheckoutComplete(event);
           break;
-        case 'invoice.payment_succeeded':
-          await this.handleInvoicePaymentSucceeded(event.data.object);
-          processed = true;
-          break;
-        case 'invoice.payment_failed':
-          await this.handleInvoicePaymentFailed(event.data.object);
-          processed = true;
+        case 'customer.subscription.updated':
+          await this.handleSubscriptionUpdate(event);
           break;
         case 'customer.subscription.deleted':
-          await this.handleSubscriptionDeleted(event.data.object);
-          processed = true;
+          await this.handleSubscriptionDeleted(event);
           break;
         default:
           this.logger.log(`Unhandled event type: ${event.type}`);
       }
 
-      this.logger.log({
-        message: 'Webhook event processed',
-        event_type: event.type,
-        event_id: event.id,
-        processed,
+      // Record event as processed
+      await this.prisma.stripeWebhookEvent.create({
+        data: {
+          eventId: event.id,
+          eventType: event.type,
+        },
       });
 
-      return { received: true, event: event.type, processed };
+      this.logger.log({
+        message: 'Webhook event processed successfully',
+        event_type: event.type,
+        event_id: event.id,
+      });
+
+      return { received: true };
     } catch (error) {
       this.logger.error({
         message: 'Webhook processing failed',
         error: error.message,
+        stack: error.stack,
         timestamp: new Date().toISOString(),
       });
-      throw error;
+
+      // Determine if retryable
+      if (error.message.includes('signature')) {
+        // Signature invalid - DO NOT retry (return 400)
+        throw new HttpException('Invalid signature', 400);
+      }
+
+      // Database errors, business logic errors - return 500 to trigger Stripe retry
+      throw new HttpException('Internal server error', 500);
     }
   }
 
   /**
    * Handle successful checkout session completion
    */
-  private async handleCheckoutSessionCompleted(session: Stripe.Checkout.Session) {
-    const { user_id, tenant_id } = session.metadata as {
-      user_id: string;
-      tenant_id: string;
-    };
+  private async handleCheckoutComplete(event: Stripe.Event): Promise<void> {
+    const session = event.data.object as Stripe.Checkout.Session;
+
+    // Extract metadata from checkout session
+    const userId = session.metadata?.user_id;
+    const tenantId = session.metadata?.tenant_id;
+    const stripeCustomerId = session.customer as string;
+
+    if (!userId || !tenantId) {
+      this.logger.error('Missing metadata in checkout session', { session_id: session.id });
+      throw new HttpException('Invalid session metadata', 400);
+    }
 
     this.logger.log({
-      message: 'Checkout session completed',
+      message: 'Processing checkout.session.completed',
+      user_id: userId,
+      tenant_id: tenantId,
       session_id: session.id,
-      user_id,
-      tenant_id,
-      customer: session.customer,
+      customer_id: stripeCustomerId,
     });
 
-    // Here you would typically:
-    // 1. Update user's subscription status in database
-    // 2. Grant premium access
-    // 3. Send confirmation email
-    // For now, we'll just log the event
-  }
+    // Use Prisma transaction to update User and TenantLimits atomically
+    await this.prisma.$transaction(async (tx: any) => {
+      // Update user subscription
+      await tx.user.update({
+        where: { id: userId },
+        data: {
+          subscriptionStatus: 'active',
+          subscriptionExpiresAt: null,
+          stripeCustomerId: stripeCustomerId,
+        },
+      });
 
-  /**
-   * Handle successful invoice payment
-   */
-  private async handleInvoicePaymentSucceeded(invoice: Stripe.Invoice) {
+      // Update tenant limits to premium
+      await tx.tenantLimits.update({
+        where: { tenantId: tenantId },
+        data: {
+          planType: 'premium',
+          maxDocuments: 100,
+          maxMessagesPerMonth: 1000,
+        },
+      });
+    });
+
     this.logger.log({
-      message: 'Invoice payment succeeded',
-      invoice_id: invoice.id,
-      customer: invoice.customer,
-      subscription: invoice.subscription,
+      message: 'Subscription activated successfully',
+      user_id: userId,
+      tenant_id: tenantId,
     });
-
-    // Here you would typically:
-    // 1. Extend subscription access
-    // 2. Update payment records
   }
 
   /**
-   * Handle failed invoice payment
+   * Handle subscription updates
    */
-  private async handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
+  private async handleSubscriptionUpdate(event: Stripe.Event): Promise<void> {
+    const subscription = event.data.object as Stripe.Subscription;
+    const stripeCustomerId = subscription.customer as string;
+
+    // Find user by stripe_customer_id
+    const user = await this.prisma.user.findUnique({
+      where: { stripeCustomerId: stripeCustomerId },
+    });
+
+    if (!user) {
+      this.logger.warn(`User not found for customer ${stripeCustomerId}`);
+      return;
+    }
+
+    // Determine new status based on subscription status
+    const newStatus = subscription.status === 'active' ? 'active' : 'inactive';
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { subscriptionStatus: newStatus },
+    });
+
     this.logger.log({
-      message: 'Invoice payment failed',
-      invoice_id: invoice.id,
-      customer: invoice.customer,
-      subscription: invoice.subscription,
+      message: 'Subscription status updated',
+      user_id: user.id,
+      new_status: newStatus,
     });
-
-    // Here you would typically:
-    // 1. Notify user of payment failure
-    // 2. Handle retry logic or grace period
   }
 
   /**
-   * Handle subscription deletion/cancellation
+   * Handle subscription deletion
    */
-  private async handleSubscriptionDeleted(subscription: Stripe.Subscription) {
+  private async handleSubscriptionDeleted(event: Stripe.Event): Promise<void> {
+    const subscription = event.data.object as Stripe.Subscription;
+    const stripeCustomerId = subscription.customer as string;
+
+    const user = await this.prisma.user.findUnique({
+      where: { stripeCustomerId: stripeCustomerId },
+    });
+
+    if (!user) {
+      this.logger.warn(`User not found for customer ${stripeCustomerId}`);
+      return;
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: { subscriptionStatus: 'inactive' },
+    });
+
     this.logger.log({
       message: 'Subscription deleted',
-      subscription_id: subscription.id,
-      customer: subscription.customer,
+      user_id: user.id,
     });
 
-    // Here you would typically:
-    // 1. Revoke premium access
-    // 2. Update user subscription status
+    // TODO: Send email notification via EmailService
+    // await this.emailService.sendSubscriptionCancelled(user.email);
   }
 
   /**

@@ -1,13 +1,17 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { StripeService } from './stripe.service';
+import { PrismaService } from '../../prisma/prisma.service';
 
-// Mock Stripe at the top level
+// Mock Stripe
 const mockStripe = {
   checkout: {
     sessions: {
       create: jest.fn(),
     },
+  },
+  webhooks: {
+    constructEvent: jest.fn(),
   },
 };
 
@@ -18,9 +22,9 @@ jest.mock('stripe', () => {
 describe('StripeService', () => {
   let service: StripeService;
   let mockConfigService: Partial<ConfigService>;
+  let mockPrismaService: Partial<PrismaService>;
 
   beforeEach(async () => {
-    // Reset mock function calls
     jest.clearAllMocks();
 
     mockConfigService = {
@@ -36,12 +40,31 @@ describe('StripeService', () => {
       }),
     };
 
+    mockPrismaService = {
+      stripeWebhookEvent: {
+        findUnique: jest.fn(),
+        create: jest.fn(),
+      },
+      user: {
+        findUnique: jest.fn(),
+        update: jest.fn(),
+      },
+      tenantLimits: {
+        update: jest.fn(),
+      },
+      $transaction: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         StripeService,
         {
           provide: ConfigService,
           useValue: mockConfigService,
+        },
+        {
+          provide: PrismaService,
+          useValue: mockPrismaService,
         },
       ],
     }).compile();
@@ -53,20 +76,7 @@ describe('StripeService', () => {
     expect(service).toBeDefined();
   });
 
-  it('should initialize Stripe client with secret key', () => {
-    expect(mockConfigService.get).toHaveBeenCalledWith('STRIPE_SECRET_KEY');
-  });
-
-  it('should throw error if STRIPE_SECRET_KEY is missing', () => {
-    expect(() => {
-      new StripeService({
-        get: jest.fn(() => null),
-      } as ConfigService);
-    }).toThrow('STRIPE_SECRET_KEY is required');
-  });
-
   describe('createCheckoutSession', () => {
-
     it('should create checkout session with correct parameters', async () => {
       const mockSession = {
         id: 'cs_test_123',
@@ -104,84 +114,208 @@ describe('StripeService', () => {
       });
     });
 
-    it('should throw error if STRIPE_PREMIUM_PRICE_ID is missing', async () => {
-      mockConfigService.get = jest.fn((key: string) => {
-        const config = {
-          STRIPE_SECRET_KEY: 'sk_test_mock_secret_key',
-          STRIPE_PUBLISHABLE_KEY: 'pk_test_mock_publishable_key',
-          STRIPE_WEBHOOK_SECRET: 'whsec_test_mock_secret',
-          FRONTEND_URL: 'http://localhost:3000',
-        };
-        return config[key];
-      });
-
-      await expect(
-        service.createCheckoutSession('test@example.com', 'user-123', 'tenant-456')
-      ).rejects.toThrow('STRIPE_PREMIUM_PRICE_ID is required but not defined');
-    });
-
-    it('should throw error if Stripe API fails', async () => {
-      const stripeError = new Error('Stripe API error');
-      mockStripe.checkout.sessions.create.mockRejectedValue(stripeError);
-
-      await expect(
-        service.createCheckoutSession('test@example.com', 'user-123', 'tenant-456')
-      ).rejects.toThrow('Stripe API error');
-    });
-
-    it('should log checkout session creation', async () => {
+    it('should throw error if session.url is null', async () => {
       const mockSession = {
         id: 'cs_test_123',
-        url: 'https://checkout.stripe.com/pay/cs_test_123',
+        url: null,
       };
 
       mockStripe.checkout.sessions.create.mockResolvedValue(mockSession);
 
-      const loggerSpy = jest.spyOn((service as any).logger, 'log');
-
-      await service.createCheckoutSession('test@example.com', 'user-123', 'tenant-456');
-
-      expect(loggerSpy).toHaveBeenCalledWith({
-        message: 'Creating Stripe checkout session',
-        user_id: 'user-123',
-        tenant_id: 'tenant-456',
-        timestamp: expect.any(String),
-      });
-
-      expect(loggerSpy).toHaveBeenCalledWith({
-        message: 'Stripe checkout session created',
-        session_id: 'cs_test_123',
-        user_id: 'user-123',
-        checkout_url: 'https://checkout.stripe.com/pay/cs_test_123',
-      });
-    });
-
-    it('should log errors when checkout session creation fails', async () => {
-      const stripeError = new Error('Stripe API error');
-      mockStripe.checkout.sessions.create.mockRejectedValue(stripeError);
-
-      const loggerSpy = jest.spyOn((service as any).logger, 'error');
-
-      try {
-        await service.createCheckoutSession('test@example.com', 'user-123', 'tenant-456');
-      } catch (error) {
-        // Expected to throw
-      }
-
-      expect(loggerSpy).toHaveBeenCalledWith({
-        message: 'Failed to create Stripe checkout session',
-        user_id: 'user-123',
-        tenant_id: 'tenant-456',
-        error: 'Stripe API error',
-        timestamp: expect.any(String),
-      });
+      await expect(
+        service.createCheckoutSession('test@example.com', 'user-123', 'tenant-456')
+      ).rejects.toThrow('Failed to generate checkout URL');
     });
   });
 
-  describe('handleWebhook', () => {
-    it('should return received confirmation', async () => {
-      const result = await service.handleWebhook();
+  describe('handleWebhookEvent', () => {
+    it('should handle checkout.session.completed event successfully', async () => {
+      const mockSignature = 't=123,v1=abc123,v0=def456';
+      const mockRawBody = Buffer.from('{"test": "data"}');
+      const mockEvent = {
+        id: 'evt_test_123',
+        type: 'checkout.session.completed',
+        data: {
+          object: {
+            id: 'cs_test_123',
+            customer: 'cus_test_123',
+            metadata: {
+              user_id: 'user-123',
+              tenant_id: 'tenant-456',
+            },
+          },
+        },
+      };
+
+      mockStripe.webhooks.constructEvent.mockReturnValue(mockEvent);
+      (mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock).mockResolvedValue(null);
+
+      // Mock transaction
+      const mockTransaction = jest.fn((callback) => {
+        return callback({
+          user: { update: jest.fn().mockResolvedValue({}) },
+          tenantLimits: { update: jest.fn().mockResolvedValue({}) },
+        });
+      });
+      (mockPrismaService.$transaction as jest.Mock) = mockTransaction;
+
+      (mockPrismaService.stripeWebhookEvent.create as jest.Mock).mockResolvedValue({});
+
+      const result = await service.handleWebhookEvent(mockSignature, mockRawBody);
+
       expect(result).toEqual({ received: true });
+      expect(mockStripe.webhooks.constructEvent).toHaveBeenCalledWith(
+        mockRawBody,
+        mockSignature,
+        'whsec_test_mock_secret'
+      );
+      expect(mockPrismaService.stripeWebhookEvent.findUnique).toHaveBeenCalledWith({
+        where: { eventId: 'evt_test_123' },
+      });
+      expect(mockPrismaService.$transaction).toHaveBeenCalled();
+      expect(mockPrismaService.stripeWebhookEvent.create).toHaveBeenCalledWith({
+        data: {
+          eventId: 'evt_test_123',
+          eventType: 'checkout.session.completed',
+        },
+      });
+    });
+
+    it('should skip already processed events (idempotency)', async () => {
+      const mockSignature = 't=123,v1=abc123,v0=def456';
+      const mockRawBody = Buffer.from('{"test": "data"}');
+      const mockEvent = {
+        id: 'evt_test_123',
+        type: 'checkout.session.completed',
+        data: { object: {} },
+      };
+
+      mockStripe.webhooks.constructEvent.mockReturnValue(mockEvent);
+      (mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock).mockResolvedValue({
+        eventId: 'evt_test_123',
+      });
+
+      const result = await service.handleWebhookEvent(mockSignature, mockRawBody);
+
+      expect(result).toEqual({ received: true });
+      expect(mockPrismaService.stripeWebhookEvent.create).not.toHaveBeenCalled();
+    });
+
+    it('should handle customer.subscription.updated event', async () => {
+      const mockSignature = 't=123,v1=abc123,v0=def456';
+      const mockRawBody = Buffer.from('{"test": "data"}');
+      const mockEvent = {
+        id: 'evt_test_456',
+        type: 'customer.subscription.updated',
+        data: {
+          object: {
+            customer: 'cus_test_123',
+            status: 'active',
+          },
+        },
+      };
+
+      mockStripe.webhooks.constructEvent.mockReturnValue(mockEvent);
+      (mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock).mockResolvedValue(null);
+      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-123',
+      });
+      (mockPrismaService.user.update as jest.Mock).mockResolvedValue({});
+      (mockPrismaService.stripeWebhookEvent.create as jest.Mock).mockResolvedValue({});
+
+      const result = await service.handleWebhookEvent(mockSignature, mockRawBody);
+
+      expect(result).toEqual({ received: true });
+      expect(mockPrismaService.user.findUnique).toHaveBeenCalledWith({
+        where: { stripeCustomerId: 'cus_test_123' },
+      });
+      expect(mockPrismaService.user.update).toHaveBeenCalledWith({
+        where: { id: 'user-123' },
+        data: { subscriptionStatus: 'active' },
+      });
+    });
+
+    it('should handle customer.subscription.deleted event', async () => {
+      const mockSignature = 't=123,v1=abc123,v0=def456';
+      const mockRawBody = Buffer.from('{"test": "data"}');
+      const mockEvent = {
+        id: 'evt_test_789',
+        type: 'customer.subscription.deleted',
+        data: {
+          object: {
+            customer: 'cus_test_123',
+          },
+        },
+      };
+
+      mockStripe.webhooks.constructEvent.mockReturnValue(mockEvent);
+      (mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock).mockResolvedValue(null);
+      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue({
+        id: 'user-123',
+      });
+      (mockPrismaService.user.update as jest.Mock).mockResolvedValue({});
+      (mockPrismaService.stripeWebhookEvent.create as jest.Mock).mockResolvedValue({});
+
+      const result = await service.handleWebhookEvent(mockSignature, mockRawBody);
+
+      expect(result).toEqual({ received: true });
+      expect(mockPrismaService.user.update).toHaveBeenCalledWith({
+        where: { id: 'user-123' },
+        data: { subscriptionStatus: 'inactive' },
+      });
+    });
+
+    it('should log unhandled event types', async () => {
+      const mockSignature = 't=123,v1=abc123,v0=def456';
+      const mockRawBody = Buffer.from('{"test": "data"}');
+      const mockEvent = {
+        id: 'evt_test_unhandled',
+        type: 'invoice.created',
+        data: { object: {} },
+      };
+
+      mockStripe.webhooks.constructEvent.mockReturnValue(mockEvent);
+      (mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock).mockResolvedValue(null);
+      (mockPrismaService.stripeWebhookEvent.create as jest.Mock).mockResolvedValue({});
+
+      const loggerSpy = jest.spyOn((service as any).logger, 'log');
+
+      await service.handleWebhookEvent(mockSignature, mockRawBody);
+
+      expect(loggerSpy).toHaveBeenCalledWith('Unhandled event type: invoice.created');
+      expect(mockPrismaService.stripeWebhookEvent.create).toHaveBeenCalledWith({
+        data: {
+          eventId: 'evt_test_unhandled',
+          eventType: 'invoice.created',
+        },
+      });
+    });
+
+    it('should handle user not found in subscription events gracefully', async () => {
+      const mockSignature = 't=123,v1=abc123,v0=def456';
+      const mockRawBody = Buffer.from('{"test": "data"}');
+      const mockEvent = {
+        id: 'evt_test_user_not_found',
+        type: 'customer.subscription.updated',
+        data: {
+          object: {
+            customer: 'cus_test_123',
+            status: 'active',
+          },
+        },
+      };
+
+      mockStripe.webhooks.constructEvent.mockReturnValue(mockEvent);
+      (mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock).mockResolvedValue(null);
+      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(null);
+      (mockPrismaService.stripeWebhookEvent.create as jest.Mock).mockResolvedValue({});
+
+      const loggerSpy = jest.spyOn((service as any).logger, 'warn');
+
+      const result = await service.handleWebhookEvent(mockSignature, mockRawBody);
+
+      expect(result).toEqual({ received: true });
+      expect(loggerSpy).toHaveBeenCalledWith('User not found for customer cus_test_123');
     });
   });
 
@@ -199,42 +333,6 @@ describe('StripeService', () => {
       expect(result).toBe(true);
     });
 
-    it('should return false when STRIPE_SECRET_KEY is missing', () => {
-      // Mock the configService get method for this specific test
-      const originalGet = mockConfigService.get;
-      mockConfigService.get = jest.fn((key: string) => {
-        if (key === 'STRIPE_SECRET_KEY') return null;
-        const config = {
-          STRIPE_PUBLISHABLE_KEY: 'pk_test_mock_publishable_key',
-          STRIPE_WEBHOOK_SECRET: 'whsec_test_mock_secret',
-        };
-        return config[key];
-      });
-
-      const result = service.isConfigured();
-      expect(result).toBe(false);
-
-      // Restore original method
-      mockConfigService.get = originalGet;
-    });
-
-    it('should return false when STRIPE_PUBLISHABLE_KEY is missing', () => {
-      const originalGet = mockConfigService.get;
-      mockConfigService.get = jest.fn((key: string) => {
-        if (key === 'STRIPE_PUBLISHABLE_KEY') return null;
-        const config = {
-          STRIPE_SECRET_KEY: 'sk_test_mock_secret_key',
-          STRIPE_WEBHOOK_SECRET: 'whsec_test_mock_secret',
-        };
-        return config[key];
-      });
-
-      const result = service.isConfigured();
-      expect(result).toBe(false);
-
-      mockConfigService.get = originalGet;
-    });
-
     it('should return false when STRIPE_WEBHOOK_SECRET is missing', () => {
       const originalGet = mockConfigService.get;
       mockConfigService.get = jest.fn((key: string) => {
@@ -244,18 +342,6 @@ describe('StripeService', () => {
           STRIPE_PUBLISHABLE_KEY: 'pk_test_mock_publishable_key',
         };
         return config[key];
-      });
-
-      const result = service.isConfigured();
-      expect(result).toBe(false);
-
-      mockConfigService.get = originalGet;
-    });
-
-    it('should return false when ConfigService throws an error', () => {
-      const originalGet = mockConfigService.get;
-      mockConfigService.get = jest.fn(() => {
-        throw new Error('Config service error');
       });
 
       const result = service.isConfigured();

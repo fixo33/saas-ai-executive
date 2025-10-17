@@ -5,12 +5,15 @@ import { AppModule } from './app.module';
 import { CorrelationIdInterceptor } from './common/interceptors/correlation-id.interceptor';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { configureSentry } from './config/sentry.config';
+import * as bodyParser from 'body-parser';
 
 async function bootstrap() {
   // Configure Sentry error tracking (only in production)
   configureSentry();
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    rawBody: true, // Enable raw body for webhook signature verification
+  });
 
   // Configurar CORS
   app.enableCors({
@@ -29,9 +32,22 @@ async function bootstrap() {
       'Origin',
       'x-tenant-id',
       'X-Correlation-ID',
+      'stripe-signature', // Add Stripe signature header for webhooks
     ],
     credentials: true, // Para cookies y autenticación
   });
+
+  // Configure body-parser to preserve raw body for webhook signature verification
+  app.use(
+    bodyParser.json({
+      verify: (req: any, res, buf) => {
+        // Preserve raw body for webhook verification
+        if (req.url === '/v1/stripe/webhooks') {
+          req.rawBody = buf;
+        }
+      },
+    }),
+  );
 
   app.useGlobalPipes(
     new ValidationPipe({

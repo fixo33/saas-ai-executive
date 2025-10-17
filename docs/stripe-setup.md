@@ -40,9 +40,9 @@ This guide walks you through setting up Stripe for payment processing in the Exe
 4. After saving, copy the **Price ID** (format: `price_xxxxx`)
    - Found in the "Pricing" section of your product page
 
-## Step 4: Configure Webhook Secret (For Future Use)
+## Step 4: Configure Webhook Secret (Story 7.10)
 
-Webhooks will be implemented in Story 7.10, but here's how to set them up:
+Webhooks are now implemented in Story 7.10 to handle automatic subscription activation. Here's how to set them up:
 
 ### Option A: Local Development with Stripe CLI
 
@@ -70,17 +70,38 @@ Webhooks will be implemented in Story 7.10, but here's how to set them up:
 
 3. Forward webhooks to your local server:
    ```bash
-   stripe listen --forward-to localhost:3001/stripe/webhooks
+   stripe listen --forward-to localhost:3001/v1/stripe/webhooks
    ```
 
 4. Copy the webhook signing secret from the CLI output (starts with `whsec_`)
+
+### Webhook Configuration for Story 7.10
+
+#### Required Events
+The implementation handles these specific webhook events:
+
+1. **`checkout.session.completed`** - Activates user subscription after successful payment
+2. **`customer.subscription.updated`** - Updates subscription status when it changes
+3. **`customer.subscription.deleted`** - Deactivates subscription when cancelled
+
+#### Webhook Endpoint
+- **URL**: `http://localhost:3001/v1/stripe/webhooks` (local)
+- **Production URL**: `https://yourdomain.com/v1/stripe/webhooks`
+- **Method**: POST
+- **Authentication**: Signature verification (no JWT)
+
+#### Webhook Features
+- **Idempotency**: Prevents duplicate event processing using event IDs
+- **Signature Verification**: Ensures webhooks are actually from Stripe
+- **Error Handling**: Returns 400 for invalid signatures, 500 for retryable errors
+- **Database Transactions**: Ensures data consistency for subscription updates
 
 ### Option B: For Production
 
 1. In Stripe Dashboard, go to **Developers > Webhooks**
 2. Click **"Add endpoint"**
-3. Enter your webhook URL: `https://yourdomain.com/stripe/webhooks`
-4. Select events to listen to (for future stories):
+3. Enter your webhook URL: `https://yourdomain.com/v1/stripe/webhooks`
+4. Select events to listen to:
    - `checkout.session.completed`
    - `customer.subscription.updated`
    - `customer.subscription.deleted`
@@ -138,10 +159,65 @@ Use these test card numbers for testing in Stripe test mode:
 
 ## Step 8: Test the Setup
 
-The current implementation (Story 7.8 + 7.9) provides checkout functionality. Additional features will be added in:
+The current implementation (Stories 7.8 + 7.9 + 7.10) provides complete checkout and webhook functionality. Additional features will be added in:
 
-- **Story 7.10**: Webhook event handling
 - **Story 7.11**: Customer portal for subscription management
+
+## Webhook Testing (Story 7.10)
+
+### Prerequisites
+
+Ensure you have completed Steps 1-5 and have your webhook endpoint configured.
+
+### Testing Webhooks Locally
+
+1. **Start the webhook listener** (in a separate terminal):
+   ```bash
+   stripe listen --forward-to localhost:3001/v1/stripe/webhooks
+   ```
+   This will show you the webhook signing secret and forward events to your local server.
+
+2. **Start your application** (in another terminal):
+   ```bash
+   cd apps/api && npm run start:dev
+   ```
+
+3. **Test a complete payment flow**:
+   - Complete a checkout using the test flow from Step 8
+   - The webhook should automatically activate your subscription
+   - Check your database to see the `stripe_webhook_events` table populated
+
+### Expected Webhook Behaviors
+
+#### ✅ Working Features
+- Automatic subscription activation after successful payment
+- User subscription status changes from "trial" to "active"
+- Stripe customer ID is saved to user record
+- Tenant limits are updated to premium (100 docs, 1000 messages/month)
+- Idempotency prevents duplicate event processing
+- Webhook events are recorded in database
+
+#### 🔍 Verifying Webhook Processing
+
+1. **Check application logs**:
+   - Look for "Processing Stripe webhook event" messages
+   - Check for "Subscription activated successfully" confirmation
+
+2. **Verify database changes**:
+   ```sql
+   -- Check user subscription status
+   SELECT subscriptionStatus, stripeCustomerId FROM users WHERE email = 'your-test-email';
+
+   -- Check webhook event record
+   SELECT * FROM stripe_webhook_events ORDER BY processedAt DESC;
+
+   -- Check tenant limits
+   SELECT * FROM tenantLimits WHERE tenantId = 'your-tenant-id';
+   ```
+
+3. **Check Stripe Dashboard**:
+   - Go to **Developers > Webhooks** to see delivered events
+   - Look for successful webhook deliveries with 200 status codes
 
 ## Testing Checkout Flow (Story 7.9)
 
@@ -181,7 +257,7 @@ Ensure you have completed Steps 1-5 and have your environment variables configur
 5. **Verify success flow**:
    - You should be redirected to `/payment-success?session_id=xxx`
    - The page should show "Processing your payment..."
-   - The page will poll for activation (Note: Will continue polling until Story 7.10 webhooks are implemented)
+   - The page should automatically detect activation within a few seconds (Story 7.10 webhooks)
 
 6. **Test cancel flow**:
    - Start checkout again
@@ -197,10 +273,16 @@ Ensure you have completed Steps 1-5 and have your environment variables configur
 - Payment form loads with correct product details
 - Success/cancel redirects work correctly
 
-#### ⚠️ Known Limitations (until Story 7.10)
-- Payment success page will poll indefinitely for activation
-- User subscription status won't automatically change to "active"
-- This is expected behavior - webhooks will handle activation in Story 7.10
+#### ✅ Working Features (Story 7.10)
+- Payment success page automatically detects activation
+- User subscription status automatically changes to "active"
+- Webhook processing with idempotency and signature verification
+- Database transactions ensure data consistency
+
+#### ⚠️ Known Limitations
+- Requires webhook endpoint to be accessible from Stripe
+- Webhook retries may occur if database operations fail
+- Manual subscription management still in development (Story 7.11)
 
 ### Troubleshooting Checkout Issues
 
@@ -292,5 +374,5 @@ When moving to production:
 ---
 
 **Last Updated**: October 17, 2025
-**Version**: 1.0
-**Applies to**: Story 7.8 - Stripe Setup and Configuration
+**Version**: 1.1
+**Applies to**: Stories 7.8, 7.9, 7.10 - Stripe Setup, Checkout, and Webhooks
