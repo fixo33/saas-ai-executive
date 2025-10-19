@@ -175,7 +175,7 @@ export function DocumentsPageClient({ t }: DocumentsPageClientProps) {
           setIsDeleteGroupModalOpen(false);
           setDeletingGroup(undefined);
         }}
-        group={deletingGroup!}
+        group={deletingGroup}
       />
     </div>
   );

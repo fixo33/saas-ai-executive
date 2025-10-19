@@ -19,7 +19,7 @@ import { Loader2, AlertTriangle, Trash2 } from 'lucide-react';
 interface DeleteGroupModalProps {
   isOpen: boolean;
   onClose: () => void;
-  group: DocumentGroup;
+  group: DocumentGroup | undefined;
 }
 
 export function DeleteGroupModal({ isOpen, onClose, group }: DeleteGroupModalProps) {
@@ -27,6 +27,8 @@ export function DeleteGroupModal({ isOpen, onClose, group }: DeleteGroupModalPro
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const handleDelete = async () => {
+    if (!group) return;
+
     try {
       await deleteGroupMutation.mutateAsync(group.id);
 
@@ -53,6 +55,10 @@ export function DeleteGroupModal({ isOpen, onClose, group }: DeleteGroupModalPro
       onClose();
     }
   };
+
+  if (!group) {
+    return null;
+  }
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
