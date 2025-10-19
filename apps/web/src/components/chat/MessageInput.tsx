@@ -4,12 +4,9 @@ import { useState, useRef, KeyboardEvent, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Send, Mic, Paperclip } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { InlineGroupSelector } from './InlineGroupSelector';
 import { useDocumentGroups } from '@/lib/api/document-groups';
-import { useChatStore } from '@/lib/stores/chatStore';
-import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Search, X, ChevronDown, Folder } from 'lucide-react';
+import { Folder } from 'lucide-react';
 
 interface MessageInputProps {
   value?: string;
@@ -31,7 +28,6 @@ export function MessageInput({
   const [isComposing, setIsComposing] = useState(false);
   const inputRef = useRef<any>(null);
   const { data: groupsData } = useDocumentGroups();
-  const { selectedGroupIds, setSelectedGroupIds } = useChatStore();
 
   // @mentions state
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -108,7 +104,7 @@ export function MessageInput({
     }
   };
 
-  // Handle suggestion selection
+  // Handle suggestion selection - solo inserta mención, no maneja estado global
   const selectSuggestion = (suggestion: {id: string, name: string, mention: string}) => {
     if (mentionStartIndex === -1) return;
 
@@ -159,19 +155,7 @@ export function MessageInput({
   return (
     <div className={cn("p-3", className)}>
       <form onSubmit={handleSubmit} className="max-w-3xl mx-auto">
-        {/* Selected groups filter chips - outside glassmorphic container */}
-        <div className="min-h-[32px] flex items-start">
-          <InlineGroupSelector
-            value={value || ''}
-            onChange={onChange}
-            onKeyDown={handleKeyDown}
-            onCompositionStart={() => setIsComposing(true)}
-            onCompositionEnd={() => setIsComposing(false)}
-            disabled={disabled}
-            className="w-full"
-          />
-        </div>
-
+        
         {/* Single glassmorphic container for textarea and controls */}
         <div className="relative group">
           {/* Angled border background */}

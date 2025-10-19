@@ -6,6 +6,7 @@ import { ChatInterface } from '@/components/chat/ChatInterface';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { SubscriptionErrorBoundary } from '@/components/error';
 import { useSubscription } from '@/hooks/useSubscription';
+import { GroupSelector } from '@/components/chat/GroupSelector';
 
 interface ChatPageProps {
   params: Promise<{
@@ -65,7 +66,9 @@ export default function ChatPage({ params }: ChatPageProps) {
               </div>
             </div>
           )}
-
+          <div className="p-4 pb-0">
+            <GroupSelector />
+          </div>
           {/* Chat interface with optimized spacing */}
           <div className="flex-1 p-3 overflow-hidden">
             <ChatInterface sessionId={sessionId} />

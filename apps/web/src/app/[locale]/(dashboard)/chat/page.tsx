@@ -12,6 +12,7 @@ import { OnboardingBanner } from '@/components/chat/OnboardingBanner';
 import { SubscriptionErrorBoundary } from '@/components/error';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useCreateSession } from '@/lib/api/chat';
+import { GroupSelector } from '@/components/chat/GroupSelector';
 
 /**
  * Chat Landing Page - Main chat interface with onboarding banner
