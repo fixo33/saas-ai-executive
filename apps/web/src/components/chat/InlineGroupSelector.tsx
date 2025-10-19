@@ -1,20 +1,21 @@
 'use client';
 
-import { useState, useEffect, useRef, KeyboardEvent } from 'react';
-import { useDocumentGroups } from '@/lib/api/document-groups';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import { useChatStore } from '@/lib/stores/chatStore';
-import { Badge } from '@/components/ui/badge';
+import { useDocumentGroups } from '@/lib/api/document-groups';
 import { cn } from '@/lib/utils';
-import { Search, X, ChevronDown } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Search, X, ChevronDown, Folder } from 'lucide-react';
 
 interface InlineGroupSelectorProps {
   value: string;
   onChange: (value: string) => void;
-  onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => void;
-  onCompositionStart?: () => void;
-  onCompositionEnd?: () => void;
-  placeholder?: string;
+  onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+  onCompositionStart: () => void;
+  onCompositionEnd: () => void;
   disabled?: boolean;
+  className?: string;
 }
 
 export function InlineGroupSelector({
@@ -23,286 +24,289 @@ export function InlineGroupSelector({
   onKeyDown,
   onCompositionStart,
   onCompositionEnd,
-  placeholder,
-  disabled
+  disabled = false,
+  className
 }: InlineGroupSelectorProps) {
   const { selectedGroupIds, setSelectedGroupIds } = useChatStore();
-  const { data: groupsData, isLoading } = useDocumentGroups();
+  const { data: groupsData } = useDocumentGroups();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
   const [showSuggestions, setShowSuggestions] = useState(false);
-  const [filteredGroups, setFilteredGroups] = useState<any[]>([]);
+  const [suggestions, setSuggestions] = useState<Array<{id: string, name: string, mention: string, description?: string}>>([]);
   const [cursorPosition, setCursorPosition] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [mentionStartIndex, setMentionStartIndex] = useState(-1);
 
   const groups = groupsData?.groups || [];
-  const selectedGroups = groups.filter(group => selectedGroupIds.includes(group.id));
 
-  // Parse existing @mentions from input value
-  const parseMentions = (text: string) => {
-    const mentionRegex = /@(\w+(?:\s+\w+)*)/g;
-    const mentions = [];
+  // Parse existing value to extract mentions
+  const parseMentions = useCallback((text: string) => {
+    const mentionRegex = /@(\w+)(?:\s|$)/g;
+    const mentions: string[] = [];
     let match;
 
     while ((match = mentionRegex.exec(text)) !== null) {
       const mentionText = match[1].toLowerCase();
-      const matchedGroup = groups.find(g =>
-        g.name.toLowerCase().includes(mentionText) ||
-        g.name.toLowerCase() === mentionText
-      );
-
-      if (matchedGroup) {
-        mentions.push({
-          text: match[0],
-          group: matchedGroup,
-          start: match.index,
-          end: match.index + match[0].length
-        });
+      const group = groups.find(g => g.name.toLowerCase() === mentionText);
+      if (group && !mentions.includes(group.id)) {
+        mentions.push(group.id);
       }
     }
 
     return mentions;
-  };
+  }, [groups]);
 
-  // Handle input changes and detect @mentions
-  const handleInputChange = (newValue: string) => {
+  // Update selected groups when value changes
+  useEffect(() => {
+    const mentions = parseMentions(value);
+    setSelectedGroupIds(mentions);
+  }, [value, parseMentions, setSelectedGroupIds]);
+
+  // Handle input change with @ detection
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const newValue = e.target.value;
+    const newCursorPosition = e.target.selectionStart || 0;
+
     onChange(newValue);
+    setCursorPosition(newCursorPosition);
 
-    // Check if user is typing @
-    const cursorPos = inputRef.current?.selectionStart || newValue.length;
-    const beforeCursor = newValue.substring(0, cursorPos);
-    const atMatch = beforeCursor.match(/@(\w*)$/);
-
-    if (atMatch) {
-      const searchTerm = atMatch[1].toLowerCase();
-      const filtered = groups.filter(group =>
-        group.name.toLowerCase().includes(searchTerm) &&
-        !selectedGroupIds.includes(group.id)
-      );
-
-      setFilteredGroups(filtered);
-      setShowSuggestions(true);
-      setCursorPosition(0);
-    } else {
-      setShowSuggestions(false);
-      setFilteredGroups([]);
+    // Find @ symbol before cursor
+    let atPosition = -1;
+    for (let i = newCursorPosition - 1; i >= 0; i--) {
+      if (newValue[i] === '@') {
+        atPosition = i;
+        break;
+      }
+      if (newValue[i] === ' ' || newValue[i] === '\n') {
+        break;
+      }
     }
-  };
 
-  // Handle keyboard navigation in suggestions
-  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (showSuggestions) {
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setCursorPosition(prev =>
-          prev < filteredGroups.length - 1 ? prev + 1 : prev
+    if (atPosition !== -1) {
+      const searchText = newValue.substring(atPosition + 1, newCursorPosition).toLowerCase();
+
+      if (searchText.length >= 1) {
+        const filteredGroups = groups.filter(group =>
+          group.name.toLowerCase().includes(searchText) &&
+          (group.description?.toLowerCase().includes(searchText) || false)
         );
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setCursorPosition(prev => prev > 0 ? prev - 1 : 0);
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        setShowSuggestions(false);
-        setFilteredGroups([]);
-      } else if (e.key === 'Enter' && filteredGroups[cursorPosition]) {
-        e.preventDefault();
-        selectGroup(filteredGroups[cursorPosition]);
+
+        const newSuggestions = filteredGroups.map(group => ({
+          id: group.id,
+          name: group.name,
+          mention: `@${group.name}`,
+          description: group.description
+        }));
+
+        setSuggestions(newSuggestions);
+        setShowSuggestions(true);
+        setMentionStartIndex(atPosition);
       } else {
-        onKeyDown(e);
+        // Show all groups when just @ is typed
+        const allSuggestions = groups.map(group => ({
+          id: group.id,
+          name: group.name,
+          mention: `@${group.name}`,
+          description: group.description
+        }));
+        setSuggestions(allSuggestions);
+        setShowSuggestions(true);
+        setMentionStartIndex(atPosition);
       }
     } else {
-      onKeyDown(e);
-    }
-  };
-
-  // Select a group from suggestions
-  const selectGroup = (group: any) => {
-    const cursorPos = inputRef.current?.selectionStart || 0;
-    const beforeCursor = value.substring(0, cursorPos);
-    const afterCursor = value.substring(cursorPos);
-
-    // Find the @mention that triggered this
-    const atMatch = beforeCursor.match(/@(\w*)$/);
-    if (atMatch) {
-      const newValue =
-        beforeCursor.substring(0, beforeCursor.lastIndexOf('@')) +
-        `@${group.name.toLowerCase()} ` +
-        afterCursor;
-
-      onChange(newValue);
-      setSelectedGroupIds([...selectedGroupIds, group.id]);
       setShowSuggestions(false);
-      setFilteredGroups([]);
-
-      // Set cursor position after the mention
-      setTimeout(() => {
-        const newCursorPos = beforeCursor.lastIndexOf('@') + group.name.length + 2;
-        inputRef.current?.setSelectionRange(newCursorPos, newCursorPos);
-      }, 0);
+      setMentionStartIndex(-1);
     }
   };
 
-  // Remove a group selection
-  const removeGroup = (groupId: string) => {
-    const newSelectedIds = selectedGroupIds.filter(id => id !== groupId);
-    setSelectedGroupIds(newSelectedIds);
+  // Handle suggestion selection
+  const selectSuggestion = (suggestion: {id: string, name: string, mention: string}) => {
+    if (mentionStartIndex === -1) return;
 
-    // Remove @mention from input if present
+    const beforeMention = value.substring(0, mentionStartIndex);
+    const afterMention = value.substring(cursorPosition);
+    const newValue = `${beforeMention}${suggestion.mention} ${afterMention}`;
+
+    onChange(newValue);
+    setShowSuggestions(false);
+    setMentionStartIndex(-1);
+
+    // Focus back to textarea after selection
+    setTimeout(() => {
+      const newCursorPosition = beforeMention.length + suggestion.mention.length + 1;
+      textareaRef.current?.focus();
+      textareaRef.current?.setSelectionRange(newCursorPosition, newCursorPosition);
+    }, 0);
+  };
+
+  // Handle group badge removal
+  const handleBadgeRemove = (groupId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+
+    // Find and remove mention from text
     const group = groups.find(g => g.id === groupId);
-    if (group) {
-      const mentionText = `@${group.name.toLowerCase()}`;
-      const newValue = value.replace(mentionText, '').replace(/\s+/g, ' ').trim();
-      onChange(newValue);
-    }
+    if (!group) return;
+
+    const mentionRegex = new RegExp(`@${group.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\s|$)`, 'g');
+    const newValue = value.replace(mentionRegex, '').replace(/\s+/g, ' ').trim();
+
+    onChange(newValue);
   };
 
-  // Get search scope text for display
-  const getSearchScopeText = () => {
-    if (selectedGroupIds.length === 0) {
-      return "All documents";
-    }
-    return selectedGroups.map(g => g.name).join(', ');
+  // Handle expand/collapse for multiple groups
+  const handleExpandClick = () => {
+    setIsExpanded(!isExpanded);
   };
 
-  // Handle initial value and @ detection
-  useEffect(() => {
-    handleInputChange(value);
-  }, []); // Only run on mount
-
-  // Close suggestions when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (inputRef.current && !inputRef.current.contains(e.target as Node)) {
+  // Handle keyboard navigation
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (showSuggestions) {
+      if (e.key === 'Escape') {
         setShowSuggestions(false);
-        setFilteredGroups([]);
+        setMentionStartIndex(-1);
+        return;
       }
-    };
+      // Add other keyboard navigation for suggestions if needed
+    }
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
+    onKeyDown(e);
+  };
+
+  // Get selected groups information
+  const selectedGroups = groups.filter(group => selectedGroupIds.includes(group.id));
+  const showCompactView = selectedGroups.length > 2 && !isExpanded;
 
   return (
-    <div className="relative">
-      {/* Input field with enhanced styling */}
+    <div className={cn("relative", className)}>
       <div className="relative">
-        {/* Search icon */}
-        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/60">
-          <Search className="h-4 w-4" />
-        </div>
-
-        {/* Main input */}
-        <input
-          ref={inputRef}
+        {/* Textarea with no focus border */}
+        <textarea
+          ref={textareaRef}
           value={value}
-          onChange={(e) => handleInputChange(e.target.value)}
+          onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           onCompositionStart={onCompositionStart}
           onCompositionEnd={onCompositionEnd}
-          placeholder={placeholder}
           disabled={disabled}
-          className="w-full border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 pl-10 pr-20 py-2 text-sm placeholder:text-muted-foreground/60"
-          autoComplete="off"
-          maxLength={2000}
+          className={cn(
+            "w-full min-h-[40px] max-h-[120px] px-3 py-2 resize-none",
+            "border-0 bg-transparent shadow-none",
+            "focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0",
+            "text-sm placeholder:text-muted-foreground/40",
+            "scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted/20"
+          )}
+          placeholder=""
+          rows={1}
+          style={{
+            overflow: 'hidden',
+            height: 'auto'
+          }}
+          onInput={(e) => {
+            const target = e.target as HTMLTextAreaElement;
+            target.style.height = 'auto';
+            target.style.height = `${target.scrollHeight}px`;
+          }}
         />
 
-        {/* Search scope indicator */}
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
-          <div className="text-xs text-muted-foreground/60 max-w-32 truncate">
-            {getSearchScopeText()}
-          </div>
-        </div>
-      </div>
-
-      {/* Selected groups badges */}
-      {selectedGroups.length > 0 && (
-        <div className="absolute bottom-full left-0 right-0 mb-2 flex flex-wrap gap-1">
-          {selectedGroups.map((group) => (
-            <Badge
-              key={group.id}
-              variant="secondary"
-              className="gap-1 pr-1 text-xs"
-              style={{
-                backgroundColor: group.color ? `${group.color}20` : undefined,
-                borderColor: group.color || undefined,
-                borderWidth: '1px'
-              }}
-            >
-              {group.icon && <span>{group.icon}</span>}
-              {group.name}
-              <button
-                onClick={() => removeGroup(group.id)}
-                className="ml-1 text-muted-foreground hover:text-foreground"
-                aria-label={`Remove ${group.name} group`}
-              >
-                <X className="h-3 w-3" />
-              </button>
-            </Badge>
-          ))}
-        </div>
-      )}
-
-      {/* Suggestions dropdown */}
-      {showSuggestions && filteredGroups.length > 0 && (
-        <div className="absolute bottom-full left-0 right-0 mb-2 bg-background/95 backdrop-blur-sm border border-border/50 rounded-lg shadow-lg z-50">
-          <div className="p-1">
-            {filteredGroups.map((group, index) => (
+        {/* Selected groups display */}
+        {selectedGroups.length > 0 && (
+          <div className="absolute top-full left-0 right-0 mt-1 z-10">
+            {showCompactView ? (
+              // Compact view for 3+ groups
               <div
-                key={group.id}
-                className={cn(
-                  "flex items-center gap-2 px-3 py-2 rounded cursor-pointer transition-colors",
-                  index === cursorPosition
-                    ? "bg-accent text-accent-foreground"
-                    : "hover:bg-muted/50"
-                )}
-                onClick={() => selectGroup(group)}
+                className="inline-flex items-center gap-1 px-2 py-1 bg-background/80 backdrop-blur-sm border border-border/50 rounded-md cursor-pointer hover:bg-background/90 transition-colors"
+                onClick={handleExpandClick}
               >
-                {group.color && (
-                  <div
-                    className="w-3 h-3 rounded-full border"
-                    style={{ backgroundColor: group.color }}
-                  />
-                )}
-                {group.icon && <span className="text-sm">{group.icon}</span>}
-                <div className="flex-1">
-                  <div className="text-sm font-medium">{group.name}</div>
-                  <div className="text-xs text-muted-foreground">
-                    {group.document_count || 0} documents
-                  </div>
-                </div>
-                <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs">
-                  @{group.name.toLowerCase()}
-                </kbd>
+                <Search className="h-3 w-3 text-muted-foreground" />
+                <span className="text-xs text-muted-foreground">
+                  {selectedGroups.length} group{selectedGroups.length > 1 ? 's' : ''}
+                </span>
+                <ChevronDown className={cn(
+                  "h-3 w-3 text-muted-foreground transition-transform",
+                  isExpanded && "rotate-180"
+                )} />
               </div>
-            ))}
+            ) : (
+              // Expanded badges view
+              <div className="flex flex-wrap gap-1">
+                {selectedGroups.map((group) => (
+                  <Badge
+                    key={group.id}
+                    variant="secondary"
+                    className="text-xs px-2 py-0.5 gap-1 pr-1 bg-background/80 backdrop-blur-sm border border-border/50 hover:bg-background/90 transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: group.color ? `${group.color}20` : undefined,
+                      borderColor: group.color || undefined,
+                    }}
+                  >
+                    {group.icon && <span>{group.icon}</span>}
+                    <span className="max-w-[100px] truncate">{group.name}</span>
+                    <button
+                      onClick={(e) => handleBadgeRemove(group.id, e)}
+                      className="ml-1 hover:bg-muted-foreground/20 rounded-full w-3 h-3 flex items-center justify-center transition-colors"
+                      aria-label={`Remove ${group.name} group`}
+                    >
+                      <X className="h-2 w-2" />
+                    </button>
+                  </Badge>
+                ))}
+                {selectedGroups.length > 2 && (
+                  <button
+                    onClick={handleExpandClick}
+                    className="text-xs text-muted-foreground hover:text-foreground transition-colors px-1"
+                  >
+                    <ChevronDown className={cn(
+                      "h-3 w-3 transition-transform",
+                      isExpanded && "rotate-180"
+                    )} />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
+        )}
 
-          {/* Help text */}
-          <div className="border-t border-border/50 px-3 py-2 bg-muted/30">
-            <div className="text-xs text-muted-foreground">
-              <kbd className="px-1 py-0.5 bg-muted/50 rounded text-xs">↑↓</kbd> navigate •
-              <kbd className="px-1 py-0.5 bg-muted/50 rounded text-xs ml-1">Enter</kbd> select •
-              <kbd className="px-1 py-0.5 bg-muted/50 rounded text-xs ml-1">Esc</kbd> close
+        {/* Suggestions dropdown */}
+        {showSuggestions && suggestions.length > 0 && (
+          <div className="absolute bottom-full left-0 mb-2 z-50">
+            <div className="bg-background/95 backdrop-blur-sm border border-border/50 rounded-lg shadow-lg min-w-[200px] max-w-[300px]">
+              <ScrollArea className="h-48">
+                <div className="p-1">
+                  {suggestions.map((suggestion) => {
+                    const group = groups.find(g => g.id === suggestion.id);
+                    return (
+                      <div
+                        key={suggestion.id}
+                        className="flex items-center gap-2 p-2 hover:bg-muted/50 rounded cursor-pointer transition-colors"
+                        onClick={() => selectSuggestion(suggestion)}
+                      >
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          {group?.color && (
+                            <div
+                              className="w-3 h-3 rounded-full border"
+                              style={{ backgroundColor: group.color }}
+                            />
+                          )}
+                          {group?.icon && <span className="text-sm">{group.icon}</span>}
+                          {!group?.color && !group?.icon && <Folder className="h-4 w-4 text-muted-foreground" />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-medium truncate">{suggestion.mention}</div>
+                          {suggestion.description && (
+                            <div className="text-xs text-muted-foreground truncate">
+                              {suggestion.description}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </ScrollArea>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Empty state for suggestions */}
-      {showSuggestions && filteredGroups.length === 0 && (
-        <div className="absolute bottom-full left-0 right-0 mb-2 bg-background/95 backdrop-blur-sm border border-border/50 rounded-lg shadow-lg z-50">
-          <div className="p-3 text-center">
-            <div className="text-sm text-muted-foreground">
-              No groups found matching "{value.split('@').pop()?.trim()}"
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Helper text when no @ is typed */}
-      {!showSuggestions && !value.includes('@') && (
-        <div className="absolute bottom-full left-0 right-0 mb-1 text-xs text-muted-foreground/60">
-          Type @ to select document groups
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
