@@ -39,9 +39,16 @@ export default function ProfilePage() {
     try {
       setUsageLoading(true);
       const data = await getUsageDashboard();
-      setUsageData(data);
+      // Validate that the data has the expected structure
+      if (data && data.documents && data.messages) {
+        setUsageData(data);
+      } else {
+        console.warn('Usage data is missing expected properties:', data);
+        setUsageData(null);
+      }
     } catch (error) {
       console.error('Failed to fetch usage data:', error);
+      setUsageData(null);
     } finally {
       setUsageLoading(false);
     }
@@ -200,7 +207,7 @@ export default function ProfilePage() {
         </Card>
 
         {/* Subscription Section */}
-        {usageData && profile && (
+        {usageData && profile && usageData.documents && usageData.messages && (
           <SubscriptionCard
             user={{
               subscription_status: profile.subscription_status,
@@ -208,9 +215,9 @@ export default function ProfilePage() {
               stripe_customer_id: profile.stripe_customer_id,
             }}
             tenantLimits={{
-              plan_type: usageData.plan_type,
-              max_documents: usageData.documents.limit,
-              max_messages_per_month: usageData.messages.limit,
+              plan_type: usageData.plan_type || 'trial',
+              max_documents: usageData.documents?.limit || 0,
+              max_messages_per_month: usageData.messages?.limit || 0,
             }}
           />
         )}

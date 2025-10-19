@@ -255,6 +255,7 @@
       "trialExpiresIn": "La prueba expira en {days} días",
       "trialExpiresInOneDay": "La prueba expira mañana",
       "trialExpired": "Prueba expirada",
+      "trialMessage": "Estás en período de prueba. Actualiza a un plan de pago para continuar usando todas las características después de que termine tu prueba.",
       "inactiveMessage": "Tu suscripción está inactiva. Contáctanos para activar.",
       "contactSupport": "Contactar Soporte"
     },

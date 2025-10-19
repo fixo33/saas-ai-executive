@@ -255,6 +255,7 @@
       "trialExpiresIn": "Trial expires in {days} days",
       "trialExpiresInOneDay": "Trial expires tomorrow",
       "trialExpired": "Trial expired",
+      "trialMessage": "You're on a trial period. Upgrade to a paid plan to continue using all features after your trial ends.",
       "inactiveMessage": "Your subscription is inactive. Contact us to activate.",
       "contactSupport": "Contact Support"
     },
