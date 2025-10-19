@@ -41,7 +41,7 @@ const ChatSessionItem = memo(({
       className={`block p-3 rounded-md transition-colors duration-200 ${
         isActive
           ? 'bg-primary/10 text-primary'
-          : 'hover:bg-card/80 text-secondary hover:text-primary'
+          : 'hover:bg-card/80 text-sidebar-accent-foreground hover:text-primary'
       }`}
       role="listitem"
     >
@@ -75,7 +75,7 @@ const NavigationLinkItem = memo(({
           ? 'text-muted opacity-50 cursor-not-allowed'
           : isActive
           ? 'bg-primary/10 text-primary'
-          : 'text-secondary hover:text-primary hover:bg-card/80'
+          : 'text-sidebar-accent-foreground hover:text-primary hover:bg-card/80'
       }`}
       aria-disabled={link.disabled}
       aria-current={isActive ? 'page' : undefined}

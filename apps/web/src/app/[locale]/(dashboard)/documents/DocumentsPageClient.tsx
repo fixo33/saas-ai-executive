@@ -66,9 +66,9 @@ export function DocumentsPageClient({ t }: DocumentsPageClientProps) {
         />
 
         {/* Main Content */}
-        <div className="flex-1 bg-gray-50/50">
+        <div className="flex-1 bg-background">
           {/* Desktop Header */}
-          <div className="hidden md:block bg-white border-b border-gray-200">
+          <div className="hidden md:block bg-background border-b">
             <div className="container mx-auto px-8 py-6">
               <div className="flex justify-between items-start">
                 <div className="flex-1">
@@ -97,7 +97,7 @@ export function DocumentsPageClient({ t }: DocumentsPageClientProps) {
       {/* Mobile Layout */}
       <div className="md:hidden">
         {/* Mobile Header */}
-        <div className="sticky top-0 z-40 bg-white border-b border-gray-200 shadow-sm">
+        <div className="sticky top-0 z-40 bg-background border-b shadow-sm">
           <div className="container mx-auto px-4 py-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -108,7 +108,7 @@ export function DocumentsPageClient({ t }: DocumentsPageClientProps) {
                     </Button>
                   </SheetTrigger>
                   <SheetContent side="left" className="w-80 p-0">
-                    <SheetHeader className="p-4 border-b bg-gradient-to-r from-gray-50 to-white">
+                    <SheetHeader className="p-4 border-b bg-muted/30">
                       <SheetTitle className="text-lg font-bold">Groups</SheetTitle>
                     </SheetHeader>
                     <GroupFilterSidebar
@@ -130,7 +130,7 @@ export function DocumentsPageClient({ t }: DocumentsPageClientProps) {
               <Button
                 size="sm"
                 onClick={handleCreateGroup}
-                className="flex items-center gap-2 shrink-0 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
+                className="flex items-center gap-2 shrink-0"
               >
                 <FolderPlus className="w-4 h-4" />
                 <span className="hidden sm:inline">New Group</span>
@@ -140,7 +140,7 @@ export function DocumentsPageClient({ t }: DocumentsPageClientProps) {
         </div>
 
         {/* Mobile Content */}
-        <div className="bg-gray-50/50 min-h-screen">
+        <div className="bg-background min-h-screen">
           <div className="container mx-auto px-4 py-6">
             <div className="space-y-6">
               <div>

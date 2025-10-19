@@ -118,22 +118,22 @@ export function GroupFilterSidebar({
   }
 
   return (
-    <div className={`${isMobile ? 'w-full h-full' : 'w-72 min-w-72'} bg-white border-r border-gray-200 flex flex-col`}>
-      <div className="p-6 border-b border-gray-200 bg-gradient-to-r from-gray-50 to-white">
+    <div className={`${isMobile ? 'w-full h-full' : 'w-72 min-w-72'} bg-background border-r flex flex-col`}>
+      <div className="p-6 border-b bg-muted/30">
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-xl font-bold text-gray-900 tracking-tight">Groups</h2>
+          <h2 className="text-xl font-bold text-foreground tracking-tight">Groups</h2>
           <Button
             onClick={onCreateGroup}
             size="sm"
             variant="outline"
-            className="h-9 px-3 hover:bg-gray-100 transition-colors border-gray-300"
+            className="h-9 px-3 hover:bg-muted transition-colors"
             aria-label="Create new group"
           >
             <Plus className="w-4 h-4 mr-1" />
             {isMobile ? '' : 'New'}
           </Button>
         </div>
-        <p className="text-sm text-gray-600">Organize your documents by categories</p>
+        <p className="text-sm text-muted-foreground">Organize your documents by categories</p>
       </div>
 
       <ScrollArea className="flex-1 h-[calc(100vh-200px)]">
@@ -142,8 +142,8 @@ export function GroupFilterSidebar({
           <Card
             className={`p-4 mb-3 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-[1.02] ${
               !selectedGroupId && !currentGroupId
-                ? 'bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-300 shadow-sm'
-                : 'hover:bg-gray-50 border-gray-200'
+                ? 'bg-primary/10 border-primary/30 shadow-sm'
+                : 'hover:bg-muted/50 border'
             }`}
             onClick={() => handleGroupSelect(null)}
             role="button"
@@ -160,23 +160,23 @@ export function GroupFilterSidebar({
               <div className="flex items-center gap-3">
                 <div className={`p-2 rounded-lg ${
                   !selectedGroupId && !currentGroupId
-                    ? 'bg-blue-100 text-blue-600'
-                    : 'bg-gray-100 text-gray-600'
+                    ? 'bg-primary/20 text-primary'
+                    : 'bg-muted text-muted-foreground'
                 }`}>
                   <Folder className="w-5 h-5" />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-base font-semibold text-gray-900">
+                  <span className="text-base font-semibold text-foreground">
                     All Documents
                   </span>
-                  <span className="text-xs text-gray-500">
+                  <span className="text-xs text-muted-foreground">
                     View all your documents
                   </span>
                 </div>
               </div>
               <ChevronRight
-                className={`w-5 h-5 text-gray-400 transition-all duration-200 ${
-                  !selectedGroupId && !currentGroupId ? 'rotate-90 text-blue-600' : ''
+                className={`w-5 h-5 text-muted-foreground transition-all duration-200 ${
+                  !selectedGroupId && !currentGroupId ? 'rotate-90 text-primary' : ''
                 }`}
               />
             </div>
@@ -210,8 +210,8 @@ export function GroupFilterSidebar({
                     key={group.id}
                     className={`p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-[1.02] ${
                       isActive
-                        ? 'bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-300 shadow-sm'
-                        : 'hover:bg-gray-50 border-gray-200'
+                        ? 'bg-primary/10 border-primary/30 shadow-sm'
+                        : 'hover:bg-muted/50 border'
                     }`}
                     onClick={() => handleGroupSelect(group.id)}
                     role="button"
@@ -229,7 +229,7 @@ export function GroupFilterSidebar({
                         {/* Group icon with color */}
                         <div
                           className={`flex items-center justify-center w-9 h-9 rounded-lg transition-colors ${
-                            isActive ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-600'
+                            isActive ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'
                           }`}
                           style={
                             group.color?.startsWith('#')
@@ -248,11 +248,11 @@ export function GroupFilterSidebar({
 
                         {/* Group name */}
                         <div className="flex flex-col min-w-0 flex-1">
-                          <span className="text-base font-semibold text-gray-900 truncate">
+                          <span className="text-base font-semibold text-foreground truncate">
                             {group.name}
                           </span>
                           {group.description && (
-                            <span className="text-xs text-gray-500 truncate">
+                            <span className="text-xs text-muted-foreground truncate">
                               {group.description}
                             </span>
                           )}
@@ -265,8 +265,8 @@ export function GroupFilterSidebar({
                           variant="secondary"
                           className={`text-xs font-medium px-2 py-1 ${
                             isActive
-                              ? 'bg-blue-100 text-blue-700 border-blue-200'
-                              : 'bg-gray-100 text-gray-700 border-gray-200'
+                              ? 'bg-primary/20 text-primary border-primary/30'
+                              : 'bg-muted text-muted-foreground border'
                           }`}
                           style={{
                             backgroundColor: groupColor && !isActive ? `${group.color}20` : undefined,
@@ -284,7 +284,7 @@ export function GroupFilterSidebar({
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 text-gray-400 hover:text-gray-600 hover:bg-gray-100"
+                                className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted"
                                 onClick={(e) => e.stopPropagation()}
                                 aria-label="Group options"
                               >
@@ -300,7 +300,7 @@ export function GroupFilterSidebar({
                                   }}
                                   className="flex items-center gap-2 py-2 px-3"
                                 >
-                                  <Edit className="w-4 h-4 text-gray-500" />
+                                  <Edit className="w-4 h-4 text-muted-foreground" />
                                   <span className="text-sm">Edit Group</span>
                                 </DropdownMenuItem>
                               )}
@@ -312,7 +312,7 @@ export function GroupFilterSidebar({
                                       e.stopPropagation();
                                       onDeleteGroup(group);
                                     }}
-                                    className="flex items-center gap-2 py-2 px-3 text-red-600 focus:text-red-600 focus:bg-red-50"
+                                    className="flex items-center gap-2 py-2 px-3 text-destructive focus:text-destructive focus:bg-destructive/10"
                                   >
                                     <Trash2 className="w-4 h-4" />
                                     <span className="text-sm">Delete Group</span>
@@ -324,8 +324,8 @@ export function GroupFilterSidebar({
                         )}
 
                         <ChevronRight
-                          className={`w-5 h-5 text-gray-400 transition-all duration-200 ${
-                            isActive ? 'rotate-90 text-blue-600' : ''
+                          className={`w-5 h-5 text-muted-foreground transition-all duration-200 ${
+                            isActive ? 'rotate-90 text-primary' : ''
                           }`}
                         />
                       </div>
@@ -337,18 +337,18 @@ export function GroupFilterSidebar({
           ) : (
             /* Empty state */
             <div className="text-center py-12 px-6">
-              <div className="w-20 h-20 bg-gradient-to-br from-gray-100 to-gray-200 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                <Folder className="w-10 h-10 text-gray-400" />
+              <div className="w-20 h-20 bg-muted rounded-2xl flex items-center justify-center mx-auto mb-6">
+                <Folder className="w-10 h-10 text-muted-foreground" />
               </div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+              <h3 className="text-lg font-semibold text-foreground mb-2">
                 No groups yet
               </h3>
-              <p className="text-sm text-gray-600 mb-6 leading-relaxed">
+              <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
                 Create your first group to start organizing your documents efficiently
               </p>
               <Button
                 onClick={onCreateGroup}
-                className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-medium py-3 shadow-lg hover:shadow-xl transition-all duration-200"
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-3 shadow-lg hover:shadow-xl transition-all duration-200"
                 aria-label="Create first group"
               >
                 <Plus className="w-5 h-5 mr-2" />
