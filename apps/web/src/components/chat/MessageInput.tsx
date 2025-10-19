@@ -1,10 +1,10 @@
 'use client';
 
 import { useState, useRef, KeyboardEvent } from 'react';
-import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Loader2, Send, Mic, Paperclip } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { InlineGroupSelector } from './InlineGroupSelector';
 
 interface MessageInputProps {
   value?: string;
@@ -78,25 +78,21 @@ export function MessageInput({
                 </Button>
               </div>
 
-              {/* Input field */}
+              {/* Enhanced input field with inline group selector */}
               <div className="flex-1 relative">
-                <Input
-                  ref={inputRef}
+                <InlineGroupSelector
                   value={value || ''}
-                  onChange={(e) => onChange(e.target.value)}
+                  onChange={onChange}
                   onKeyDown={handleKeyDown}
                   onCompositionStart={() => setIsComposing(true)}
                   onCompositionEnd={() => setIsComposing(false)}
                   placeholder={placeholder}
                   disabled={disabled}
-                  className="border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 px-2 py-1 text-sm placeholder:text-muted-foreground/60"
-                  autoComplete="off"
-                  maxLength={2000}
                 />
 
                 {/* Character count indicator */}
-                {value && value.length > 1500 && (
-                  <div className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/60">
+                {value && value.length > 1800 && (
+                  <div className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/60 bg-background/90 backdrop-blur-sm px-1 rounded">
                     {value.length}/2000
                   </div>
                 )}
@@ -128,10 +124,11 @@ export function MessageInput({
           </div>
         </div>
 
-        {/* Compact helper text */}
+        {/* Enhanced helper text */}
         <div className="mt-1.5 text-xs text-muted-foreground/60 text-center">
           <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs">Enter</kbd> enviar •
-          <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs ml-1">Shift+Enter</kbd> nueva línea
+          <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs ml-1">Shift+Enter</kbd> nueva línea •
+          <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs ml-1">@</kbd> seleccionar grupos
         </div>
       </form>
     </div>

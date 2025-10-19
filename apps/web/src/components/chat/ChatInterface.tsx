@@ -11,7 +11,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
-import { GroupSelector } from './GroupSelector';
 import { useChatHistory, useRenameSession } from '@/lib/api/chat';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useUsageRefresh } from '@/lib/hooks/useUsageRefresh';
@@ -285,10 +284,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
 
   return (
     <div className={cn("h-full flex flex-col bg-gradient-to-br from-background via-background to-muted/20", className)}>
-      {/* Compact header with glassmorphism */}
-      <div className="bg-card-glassmorphism backdrop-blur-glassmorphism border-b border-border-glassmorphism px-4 py-3 shadow-sm">
-        <GroupSelector />
-      </div>
+      {/* Removed GroupSelector header - now integrated in MessageInput */}
 
       {/* Error displays with glassmorphism */}
       {historyError && (
