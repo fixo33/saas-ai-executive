@@ -57,6 +57,12 @@
   --shadow-2xl: 0 0.5rem 1rem 0 hsl(0 0% 0% / 0.25);
   --tracking-normal: 0;
   --spacing: 0.25rem;
+  /* Glassmorphism Effects - Design Tokens v2.0 */
+  --card-glassmorphism: oklch(1 0 0 / 0.05); /* Semi-transparent white card background */
+  --card-glassmorphism-hover: oklch(1 0 0 / 0.1); /* Hover state for glassmorphism cards */
+  --border-glassmorphism: oklch(1 0 0 / 0.1); /* Semi-transparent white border */
+  --blur-glassmorphism: 12px; /* Backdrop blur for glassmorphism cards */
+  --shadow-primary: 0 10px 15px -3px rgba(60, 131, 246, 0.3), 0 4px 6px -4px rgba(60, 131, 246, 0.3); /* Blue shadow for primary buttons */
 }
 
 .dark {
@@ -70,6 +76,12 @@
   --primary-foreground: oklch(0.9848 0 0);
   --secondary: oklch(0.2800 0.0369 259.9740);
   --secondary-foreground: oklch(0.9838 0.0035 247.8583);
+  /* Glassmorphism Effects - Design Tokens v2.0 */
+  --card-glassmorphism: oklch(1 0 0 / 0.05); /* Semi-transparent white card background */
+  --card-glassmorphism-hover: oklch(1 0 0 / 0.1); /* Hover state for glassmorphism cards */
+  --border-glassmorphism: oklch(1 0 0 / 0.1); /* Semi-transparent white border */
+  --blur-glassmorphism: 12px; /* Backdrop blur for glassmorphism cards */
+  --shadow-primary: 0 10px 15px -3px rgba(60, 131, 246, 0.3), 0 4px 6px -4px rgba(60, 131, 246, 0.3); /* Blue shadow for primary buttons */
   --muted: oklch(0.2800 0.0369 259.9740);
   --muted-foreground: oklch(0.7107 0.0351 256.7877);
   --accent: oklch(0.2800 0.0369 259.9740);
@@ -146,6 +158,13 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
+  /* Glassmorphism Effects - Design Tokens v2.0 */
+  --color-card-glassmorphism: var(--card-glassmorphism);
+  --color-card-glassmorphism-hover: var(--card-glassmorphism-hover);
+  --color-border-glassmorphism: var(--border-glassmorphism);
+  --color-shadow-primary: var(--shadow-primary);
+  --blur-glassmorphism: var(--blur-glassmorphism);
+
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --font-serif: var(--font-serif);
@@ -163,6 +182,7 @@
   --shadow-lg: var(--shadow-lg);
   --shadow-xl: var(--shadow-xl);
   --shadow-2xl: var(--shadow-2xl);
+  --shadow-primary: var(--shadow-primary);
 
   --tracking-tighter: calc(var(--tracking-normal) - 0.05em);
   --tracking-tight: calc(var(--tracking-normal) - 0.025em);
