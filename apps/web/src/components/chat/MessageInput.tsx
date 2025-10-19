@@ -6,6 +6,7 @@ import { Loader2, Send, Mic, Paperclip } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { InlineGroupSelector } from './InlineGroupSelector';
 import { useDocumentGroups } from '@/lib/api/document-groups';
+import { useChatStore } from '@/lib/stores/chatStore';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Search, X, ChevronDown, Folder } from 'lucide-react';
@@ -30,6 +31,7 @@ export function MessageInput({
   const [isComposing, setIsComposing] = useState(false);
   const inputRef = useRef<any>(null);
   const { data: groupsData } = useDocumentGroups();
+  const { selectedGroupIds, setSelectedGroupIds } = useChatStore();
 
   // @mentions state
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -112,7 +114,9 @@ export function MessageInput({
 
     const beforeMention = value?.substring(0, mentionStartIndex) || '';
     const afterMention = value?.substring(cursorPosition) || '';
-    const newValue = `${beforeMention}${suggestion.mention} ${afterMention}`;
+
+    // Replace the @mention with the complete mention and add a space
+    const newValue = `${beforeMention}${suggestion.mention} ${afterMention}`.replace(/\s+/g, ' ').trim();
 
     onChange(newValue);
     setShowSuggestions(false);
@@ -120,10 +124,11 @@ export function MessageInput({
 
     // Focus back to textarea after selection
     setTimeout(() => {
-      const newCursorPosition = beforeMention.length + suggestion.mention.length + 1;
       const textarea = document.querySelector('textarea');
       if (textarea) {
         textarea.focus();
+        // Set cursor to end of the mention
+        const newCursorPosition = beforeMention.length + suggestion.mention.length + 1;
         textarea.setSelectionRange(newCursorPosition, newCursorPosition);
       }
     }, 0);
