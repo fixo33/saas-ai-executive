@@ -11,13 +11,16 @@ export interface UploadDocumentResponse {
 }
 
 /**
- * Hook to fetch all documents with automatic polling every 3 seconds
+ * Hook to fetch all documents with smart caching
  */
 export function useDocuments() {
   return useQuery<DocumentListResponse>({
     queryKey: ['documents'],
     queryFn: () => apiClient<DocumentListResponse>('/documents'),
-    refetchInterval: 3000, // Poll every 3 seconds
+    staleTime: 5 * 60 * 1000, // Consider data fresh for 5 minutes
+    gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
+    refetchOnWindowFocus: false, // Don't refetch on window focus
+    refetchOnReconnect: true, // Refetch when reconnecting
   });
 }
 
