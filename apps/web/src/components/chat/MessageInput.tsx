@@ -58,10 +58,10 @@ export function MessageInput({
     // Find @ symbol before cursor
     let atPosition = -1;
     for (let i = newCursorPosition - 1; i >= 0; i--) {
-      if (newValue[i] === '@') {
-        atPosition = i;
-        break;
-      }
+      // if (newValue[i] === '@') {
+      //   atPosition = i;
+      //   break;
+      // }
       if (newValue[i] === ' ' || newValue[i] === '\n') {
         break;
       }
