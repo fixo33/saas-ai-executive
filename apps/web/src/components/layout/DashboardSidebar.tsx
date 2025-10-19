@@ -9,50 +9,81 @@ import {
   BarChart3,
   User,
   Settings,
-  LogOut
+  LogOut,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useChatSessions } from '@/lib/hooks/useChatSessions';
 import { formatDistanceToNow } from 'date-fns';
 import type { ChatSession } from '@/lib/stores/chatStore';
 
 import { useNavigation } from '@/lib/hooks/useNavigation';
+import { useResponsiveSidebar } from '@/lib/hooks/useResponsiveSidebar';
+import { AllChatsSheet } from '@/components/chat/AllChatsSheet';
 
 // Memoize chat session item to prevent unnecessary re-renders
 const ChatSessionItem = memo(({
   session,
-  isActive
+  isActive,
+  isCollapsed
 }: {
   session: ChatSession;
   isActive: boolean;
+  isCollapsed: boolean;
 }) => {
   const truncateText = (text: string, maxLength: number) => {
     if (text.length <= maxLength) return text;
     return text.substring(0, maxLength) + '...';
   };
 
-  return (
+  const content = (
     <Link
       href={`/chat/${session.id}`}
       className={`block p-3 rounded-md transition-colors duration-200 ${
         isActive
           ? 'bg-primary/10 text-primary'
           : 'hover:bg-card/80 text-sidebar-accent-foreground hover:text-primary'
-      }`}
+      } ${isCollapsed ? 'flex justify-center' : ''}`}
       role="listitem"
     >
-      <div className="text-sm font-medium text-primary mb-1">
-        {truncateText(session.title, 30)}
-      </div>
-      <div className="text-xs text-muted">
-        {formatDistanceToNow(new Date(session.updated_at), { addSuffix: true })}
-      </div>
+      {isCollapsed ? (
+        <MessageSquarePlus className="h-4 w-4" />
+      ) : (
+        <>
+          <div className="text-sm font-medium text-primary mb-1">
+            {truncateText(session.title, 30)}
+          </div>
+          <div className="text-xs text-muted">
+            {formatDistanceToNow(new Date(session.updated_at), { addSuffix: true })}
+          </div>
+        </>
+      )}
     </Link>
   );
+
+  if (isCollapsed) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          {content}
+        </TooltipTrigger>
+        <TooltipContent side="right">
+          <p className="font-medium">{truncateText(session.title, 50)}</p>
+          <p className="text-xs text-muted-foreground">
+            {formatDistanceToNow(new Date(session.updated_at), { addSuffix: true })}
+          </p>
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
+
+  return content;
 });
 
 ChatSessionItem.displayName = 'ChatSessionItem';
@@ -60,14 +91,16 @@ ChatSessionItem.displayName = 'ChatSessionItem';
 // Memoize navigation link item
 const NavigationLinkItem = memo(({
   link,
-  isActive
+  isActive,
+  isCollapsed
 }: {
   link: { href: string; label: string; icon: React.ComponentType<{ className?: string }>; disabled?: boolean };
   isActive: boolean;
+  isCollapsed: boolean;
 }) => {
   const Icon = link.icon;
 
-  return (
+  const content = (
     <Link
       href={link.href}
       className={`flex items-center gap-3 px-3 py-2 text-sm rounded-md transition-colors duration-200 ${
@@ -76,14 +109,29 @@ const NavigationLinkItem = memo(({
           : isActive
           ? 'bg-primary/10 text-primary'
           : 'text-sidebar-accent-foreground hover:text-primary hover:bg-card/80'
-      }`}
+      } ${isCollapsed ? 'justify-center' : ''}`}
       aria-disabled={link.disabled}
       aria-current={isActive ? 'page' : undefined}
     >
       <Icon className="h-4 w-4" />
-      {link.label}
+      {!isCollapsed && link.label}
     </Link>
   );
+
+  if (isCollapsed) {
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          {content}
+        </TooltipTrigger>
+        <TooltipContent side="right">
+          <p>{link.label}</p>
+        </TooltipContent>
+      </Tooltip>
+    );
+  }
+
+  return content;
 });
 
 NavigationLinkItem.displayName = 'NavigationLinkItem';
@@ -91,19 +139,29 @@ NavigationLinkItem.displayName = 'NavigationLinkItem';
 export function DashboardSidebar() {
   const pathname = usePathname();
   const { sessions, isLoading } = useChatSessions();
-  const { isSidebarOpen, closeSidebar } = useNavigation();
+  const { isSidebarOpen, closeSidebar, isCollapsed, toggleCollapse } = useNavigation();
 
-  // Close sidebar on escape key
+  // Handle responsive sidebar behavior
+  useResponsiveSidebar();
+
+  // Close sidebar on escape key and toggle collapse on Ctrl+B/Cmd+B
   useEffect(() => {
-    const handleEscape = (event: KeyboardEvent) => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      // Handle escape key for mobile sidebar
       if (event.key === 'Escape' && isSidebarOpen) {
         closeSidebar();
       }
+
+      // Handle Ctrl+B (Windows/Linux) or Cmd+B (Mac) for toggle collapse
+      if ((event.ctrlKey || event.metaKey) && event.key === 'b') {
+        event.preventDefault();
+        toggleCollapse();
+      }
     };
 
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
-  }, [isSidebarOpen, closeSidebar]);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isSidebarOpen, closeSidebar, toggleCollapse]);
 
   const handleBackdropClick = () => {
     closeSidebar();
@@ -155,25 +213,44 @@ export function DashboardSidebar() {
   };
 
   const sidebarContent = (
-    <aside
-      className={`w-[260px] h-screen flex flex-col border-r bg-card/50 backdrop-blur-md transition-transform duration-300 ${
-        isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-      } lg:flex fixed lg:relative z-50`}
-      role="navigation"
-      aria-label="Main navigation"
-    >
-      {/* Top Section: New Chat */}
-      <div className="p-4">
+    <TooltipProvider>
+      <aside
+        className={`h-screen flex flex-col border-r bg-card/50 backdrop-blur-md transition-all duration-200 ease-in-out ${
+          isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        } lg:flex fixed lg:relative z-50 ${
+          isCollapsed ? 'lg:w-16' : 'lg:w-[260px]'
+        } w-[260px]`}
+        role="navigation"
+        aria-label="Main navigation"
+      >
+      {/* Top Section: New Chat and Toggle */}
+      <div className="p-4 flex flex-col gap-2">
         <Link href="/chat">
           <Button
-            className="w-full"
+            className="w-full justify-center"
             size="lg"
             aria-label="Start new chat"
           >
-            <MessageSquarePlus className="mr-2 h-4 w-4" />
-            New Chat
+            <MessageSquarePlus className={`${isCollapsed ? '' : 'mr-2'} h-4 w-4`} />
+            {!isCollapsed && 'New Chat'}
           </Button>
         </Link>
+
+        {/* Toggle Button */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={toggleCollapse}
+          className="hidden lg:flex absolute top-4 right-2 h-8 w-8 p-0 hover:bg-card/80"
+          aria-label="Toggle sidebar"
+          aria-expanded={!isCollapsed}
+        >
+          {isCollapsed ? (
+            <ChevronRight className="h-4 w-4" />
+          ) : (
+            <ChevronLeft className="h-4 w-4" />
+          )}
+        </Button>
       </div>
 
       {/* Recent Chat Sessions */}
@@ -193,6 +270,7 @@ export function DashboardSidebar() {
                 key={session.id}
                 session={session}
                 isActive={pathname === `/chat/${session.id}`}
+                isCollapsed={isCollapsed}
               />
             ))
           ) : (
@@ -203,6 +281,20 @@ export function DashboardSidebar() {
               <p className="text-xs">Start your first chat!</p>
             </div>
           )}
+
+        {/* "See all" button - only show when expanded and there are sessions */}
+        {!isCollapsed && sessions.length > 10 && (
+          <div className="px-2 pb-2">
+            <AllChatsSheet>
+              <Button
+                variant="ghost"
+                className="w-full justify-start text-sm h-8 hover:bg-card/80"
+              >
+                See all ({sessions.length})
+              </Button>
+            </AllChatsSheet>
+          </div>
+        )}
         </div>
       </ScrollArea>
 
@@ -214,34 +306,37 @@ export function DashboardSidebar() {
               key={link.href}
               link={link}
               isActive={isActiveLink(link.href)}
+              isCollapsed={isCollapsed}
             />
           ))}
         </div>
       </nav>
 
       {/* User Info Section */}
-      <div className="border-t p-4">
+      <div className={`border-t ${isCollapsed ? 'p-2' : 'p-4'}`}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
-              className="w-full justify-start h-auto p-2 hover:bg-card/80"
+              className={`w-full h-auto p-2 hover:bg-card/80 ${isCollapsed ? 'justify-center' : 'justify-start'}`}
               aria-label="User menu"
             >
-              <div className="flex items-center gap-3 w-full">
+              <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-3 w-full'}`}>
                 <Avatar className="h-8 w-8">
                   <AvatarFallback className="bg-primary/20 text-primary text-xs">
                     {userInitials}
                   </AvatarFallback>
                 </Avatar>
-                <div className="flex-1 text-left">
-                  <div className="text-sm font-medium text-primary">
-                    {mockUser.name.length > 20 ? `${mockUser.name.substring(0, 20)}...` : mockUser.name}
+                {!isCollapsed && (
+                  <div className="flex-1 text-left">
+                    <div className="text-sm font-medium text-primary">
+                      {mockUser.name.length > 20 ? `${mockUser.name.substring(0, 20)}...` : mockUser.name}
+                    </div>
+                    <Badge variant="secondary" className="text-xs">
+                      {mockUser.plan}
+                    </Badge>
                   </div>
-                  <Badge variant="secondary" className="text-xs">
-                    {mockUser.plan}
-                  </Badge>
-                </div>
+                )}
               </div>
             </Button>
           </DropdownMenuTrigger>
@@ -253,7 +348,8 @@ export function DashboardSidebar() {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-    </aside>
+      </aside>
+    </TooltipProvider>
   );
 
   return (

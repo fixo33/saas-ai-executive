@@ -8,14 +8,18 @@ import { useNavigationStore } from '@/lib/stores/navigationStore';
  */
 export function useNavigation() {
   const isSidebarOpen = useNavigationStore((state) => state.isSidebarOpen);
+  const isCollapsed = useNavigationStore((state) => state.isCollapsed);
   const toggleSidebar = useNavigationStore((state) => state.toggleSidebar);
   const closeSidebar = useNavigationStore((state) => state.closeSidebar);
   const openSidebar = useNavigationStore((state) => state.openSidebar);
+  const toggleCollapse = useNavigationStore((state) => state.toggleCollapse);
 
   return {
     isSidebarOpen,
+    isCollapsed,
     toggleSidebar,
     closeSidebar,
     openSidebar,
+    toggleCollapse,
   };
 }

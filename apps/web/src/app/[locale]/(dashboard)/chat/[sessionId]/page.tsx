@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { ChatInterface } from '@/components/chat/ChatInterface';
-import { SessionSidebar } from '@/components/chat/SessionSidebar';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { SubscriptionErrorBoundary } from '@/components/error';
 import { useSubscription } from '@/hooks/useSubscription';
@@ -51,13 +50,6 @@ export default function ChatPage({ params }: ChatPageProps) {
   return (
     <SubscriptionErrorBoundary>
       <div className="flex h-screen bg-gradient-to-br from-background via-background to-muted/10">
-        {/* Sidebar */}
-        <SessionSidebar
-          currentSessionId={sessionId}
-          onSessionSelect={() => {}} // Already on the correct session
-          className="hidden md:block border-r border-border-glassmorphism bg-card-glassmorphism/30 backdrop-blur-sm"
-        />
-
         {/* Main Content */}
         <div className="flex-1 flex flex-col">
           {/* Compact Trial Banner with glassmorphism */}

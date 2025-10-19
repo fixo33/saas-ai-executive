@@ -1,0 +1,258 @@
+'use client';
+
+import { useState, useMemo } from 'react';
+import { useTranslations } from 'next-intl';
+import {
+  MessageSquarePlus,
+  Search,
+  Edit2,
+  Trash2,
+  X
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { useChatSessions } from '@/lib/hooks/useChatSessions';
+import { formatDistanceToNow } from 'date-fns';
+import type { ChatSession } from '@/lib/stores/chatStore';
+import Link from 'next/link';
+
+interface AllChatsSheetProps {
+  children: React.ReactNode;
+}
+
+export function AllChatsSheet({ children }: AllChatsSheetProps) {
+  const t = useTranslations('common');
+  const tChat = useTranslations('chat');
+  const { sessions, isLoading, deleteSession, renameSession } = useChatSessions();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState('');
+
+  // Filter sessions based on search query
+  const filteredSessions = useMemo(() => {
+    if (!searchQuery.trim()) return sessions;
+
+    const query = searchQuery.toLowerCase();
+    return sessions.filter(session =>
+      session.title.toLowerCase().includes(query)
+    );
+  }, [sessions, searchQuery]);
+
+  const handleDeleteSession = async (sessionId: string) => {
+    try {
+      await deleteSession(sessionId);
+    } catch (error) {
+      console.error('Failed to delete session:', error);
+    }
+  };
+
+  const handleRenameSession = async (sessionId: string, newTitle: string) => {
+    try {
+      await renameSession(sessionId, newTitle);
+      setEditingSessionId(null);
+      setEditingTitle('');
+    } catch (error) {
+      console.error('Failed to rename session:', error);
+    }
+  };
+
+  const startEditing = (session: ChatSession) => {
+    setEditingSessionId(session.id);
+    setEditingTitle(session.title);
+  };
+
+  const cancelEditing = () => {
+    setEditingSessionId(null);
+    setEditingTitle('');
+  };
+
+  const saveEditing = () => {
+    if (editingSessionId && editingTitle.trim()) {
+      handleRenameSession(editingSessionId, editingTitle.trim());
+    }
+  };
+
+  return (
+    <Sheet>
+      <SheetTrigger asChild>
+        {children}
+      </SheetTrigger>
+      <SheetContent side="left" className="w-[400px] p-0 bg-card/50 backdrop-blur-md">
+        <SheetHeader className="p-6 border-b">
+          <div className="flex items-center justify-between">
+            <SheetTitle className="text-lg font-semibold">
+              All Conversations
+            </SheetTitle>
+            <div className="text-sm text-muted-foreground">
+              {sessions.length} {sessions.length === 1 ? 'conversation' : 'conversations'}
+            </div>
+          </div>
+        </SheetHeader>
+
+        {/* Search Bar */}
+        <div className="p-4 border-b">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search conversations..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 bg-background/50"
+            />
+          </div>
+        </div>
+
+        {/* Chat Sessions List */}
+        <ScrollArea className="flex-1">
+          <div className="p-2 space-y-1">
+            {isLoading ? (
+              // Loading skeleton
+              Array.from({ length: 5 }).map((_, index) => (
+                <div key={index} className="p-3 rounded-md bg-card/30">
+                  <div className="h-4 bg-muted rounded animate-pulse mb-2"></div>
+                  <div className="h-3 bg-muted rounded animate-pulse w-20"></div>
+                </div>
+              ))
+            ) : filteredSessions.length > 0 ? (
+              filteredSessions.map((session: ChatSession) => (
+                <div
+                  key={session.id}
+                  className="group relative p-3 rounded-md hover:bg-card/80 transition-colors duration-200"
+                >
+                  {editingSessionId === session.id ? (
+                    // Edit mode
+                    <div className="space-y-2">
+                      <Input
+                        value={editingTitle}
+                        onChange={(e) => setEditingTitle(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') saveEditing();
+                          if (e.key === 'Escape') cancelEditing();
+                        }}
+                        className="w-full"
+                        autoFocus
+                      />
+                      <div className="flex gap-2">
+                        <Button size="sm" onClick={saveEditing}>
+                          Save
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={cancelEditing}>
+                          Cancel
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    // Display mode
+                    <>
+                      <Link
+                        href={`/chat/${session.id}`}
+                        className="block"
+                        onClick={() => {
+                          // Close the sheet when navigating to a session
+                          const sheetElement = document.querySelector('[data-state="open"]');
+                          if (sheetElement) {
+                            (sheetElement as HTMLElement).click();
+                          }
+                        }}
+                      >
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1 min-w-0">
+                            <h4 className="text-sm font-medium text-primary mb-1 truncate">
+                              {session.title}
+                            </h4>
+                            <p className="text-xs text-muted-foreground">
+                              {formatDistanceToNow(new Date(session.updated_at), { addSuffix: true })}
+                            </p>
+                          </div>
+                        </div>
+                      </Link>
+
+                      {/* Action buttons - only show on hover */}
+                      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex gap-1">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-8 w-8 p-0"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            startEditing(session);
+                          }}
+                        >
+                          <Edit2 className="h-3 w-3" />
+                        </Button>
+
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-8 w-8 p-0 hover:bg-destructive/10"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete Conversation</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to delete "{session.title}"? This action cannot be undone.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => handleDeleteSession(session.id)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Delete
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
+                      </div>
+                    </>
+                  )}
+                </div>
+              ))
+            ) : (
+              // Empty state
+              <div className="p-8 text-center text-muted-foreground">
+                <MessageSquarePlus className="mx-auto h-12 w-12 mb-4 opacity-50" />
+                <p className="text-sm font-medium mb-1">
+                  {searchQuery ? 'No conversations found' : 'No conversations yet'}
+                </p>
+                <p className="text-xs">
+                  {searchQuery ? 'Try a different search term' : 'Start your first chat!'}
+                </p>
+              </div>
+            )}
+          </div>
+        </ScrollArea>
+      </SheetContent>
+    </Sheet>
+  );
+}
