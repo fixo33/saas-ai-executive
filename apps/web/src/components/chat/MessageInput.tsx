@@ -3,7 +3,7 @@
 import { useState, useRef, KeyboardEvent } from 'react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Loader2, Send } from 'lucide-react';
+import { Loader2, Send, Mic, Paperclip } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface MessageInputProps {
@@ -46,51 +46,92 @@ export function MessageInput({
   const isSendDisabled = disabled || !value?.trim() || value.trim().length === 0;
 
   return (
-    <div className={cn("border-t bg-background p-4", className)}>
-      <form onSubmit={handleSubmit} className="max-w-4xl mx-auto">
-        <div className="flex gap-2">
-          <div className="flex-1 relative">
-            <Input
-              ref={inputRef}
-              value={value || ''}
-              onChange={(e) => onChange(e.target.value)}
-              onKeyDown={handleKeyDown}
-              onCompositionStart={() => setIsComposing(true)}
-              onCompositionEnd={() => setIsComposing(false)}
-              placeholder={placeholder}
-              disabled={disabled}
-              className="resize-none pr-12"
-              autoComplete="off"
-              maxLength={2000}
-            />
+    <div className={cn("p-3", className)}>
+      <form onSubmit={handleSubmit} className="max-w-3xl mx-auto">
+        {/* Glassmorphic input container with angled border effect */}
+        <div className="relative group">
+          {/* Angled border background */}
+          <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
 
-            {/* Character count indicator */}
-            {value && value.length > 1500 && (
-              <div className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
-                {value.length}/2000
+          {/* Main container with glassmorphism */}
+          <div className="relative bg-card-glassmorphism backdrop-blur-glassmorphism border border-border-glassmorphism rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 p-2">
+            <div className="flex items-center gap-2">
+              {/* Left side buttons */}
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                  aria-label="Adjuntar archivo"
+                >
+                  <Paperclip className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                  aria-label="Grabar audio"
+                >
+                  <Mic className="h-4 w-4" />
+                </Button>
               </div>
-            )}
-          </div>
 
-          <Button
-            type="submit"
-            disabled={isSendDisabled}
-            size="icon"
-            className="shrink-0"
-            aria-label="Enviar mensaje"
-          >
-            {disabled ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Send className="h-4 w-4" />
-            )}
-          </Button>
+              {/* Input field */}
+              <div className="flex-1 relative">
+                <Input
+                  ref={inputRef}
+                  value={value || ''}
+                  onChange={(e) => onChange(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  onCompositionStart={() => setIsComposing(true)}
+                  onCompositionEnd={() => setIsComposing(false)}
+                  placeholder={placeholder}
+                  disabled={disabled}
+                  className="border-0 bg-transparent shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 px-2 py-1 text-sm placeholder:text-muted-foreground/60"
+                  autoComplete="off"
+                  maxLength={2000}
+                />
+
+                {/* Character count indicator */}
+                {value && value.length > 1500 && (
+                  <div className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted-foreground/60">
+                    {value.length}/2000
+                  </div>
+                )}
+              </div>
+
+              {/* Send button */}
+              <Button
+                type="submit"
+                disabled={isSendDisabled}
+                size="sm"
+                className={cn(
+                  "h-8 px-3 transition-all duration-200",
+                  isSendDisabled
+                    ? "bg-muted text-muted-foreground hover:bg-muted"
+                    : "bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm hover:shadow-md"
+                )}
+                aria-label="Enviar mensaje"
+              >
+                {disabled ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+              </Button>
+            </div>
+
+            {/* Subtle bottom accent line */}
+            <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-primary/20 via-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+          </div>
         </div>
 
-        {/* Helper text */}
-        <div className="mt-2 text-xs text-muted-foreground text-center">
-          Presiona <kbd className="px-1 py-0.5 bg-muted rounded text-xs">Enter</kbd> para enviar,{' '}
-          <kbd className="px-1 py-0.5 bg-muted rounded text-xs">Shift + Enter</kbd> para nueva línea
+        {/* Compact helper text */}
+        <div className="mt-1.5 text-xs text-muted-foreground/60 text-center">
+          <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs">Enter</kbd> enviar •
+          <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs ml-1">Shift+Enter</kbd> nueva línea
         </div>
       </form>
     </div>

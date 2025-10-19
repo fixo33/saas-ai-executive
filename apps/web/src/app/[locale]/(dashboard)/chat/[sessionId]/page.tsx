@@ -50,28 +50,32 @@ export default function ChatPage({ params }: ChatPageProps) {
 
   return (
     <SubscriptionErrorBoundary>
-      <div className="flex h-screen">
+      <div className="flex h-screen bg-gradient-to-br from-background via-background to-muted/10">
         {/* Sidebar */}
         <SessionSidebar
           currentSessionId={sessionId}
           onSessionSelect={() => {}} // Already on the correct session
-          className="hidden md:block"
+          className="hidden md:block border-r border-border-glassmorphism bg-card-glassmorphism/30 backdrop-blur-sm"
         />
 
         {/* Main Content */}
         <div className="flex-1 flex flex-col">
-          {/* Trial Banner - using optimized subscription hook */}
+          {/* Compact Trial Banner with glassmorphism */}
           {isTrialSubscription && trialDaysRemaining !== null && (
-            <div className="p-4 pb-0">
-              <Alert>
-                <AlertDescription>
-                  {tChat('trialBanner', { days: trialDaysRemaining })}
-                </AlertDescription>
-              </Alert>
+            <div className="px-4 py-2 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent backdrop-blur-sm border-b border-border-glassmorphism">
+              <div className="max-w-3xl mx-auto">
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-primary/10 backdrop-blur-sm rounded-lg border border-primary/20">
+                  <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
+                  <p className="text-xs font-medium text-primary/80">
+                    {tChat('trialBanner', { days: trialDaysRemaining })}
+                  </p>
+                </div>
+              </div>
             </div>
           )}
 
-          <div className="flex-1 p-4">
+          {/* Chat interface with optimized spacing */}
+          <div className="flex-1 p-3 overflow-hidden">
             <ChatInterface sessionId={sessionId} />
           </div>
         </div>

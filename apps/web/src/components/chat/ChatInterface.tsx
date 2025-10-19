@@ -284,60 +284,89 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
   }
 
   return (
-    <>
-      <Card className={cn("h-full flex flex-col", className)}>
-        {/* Group selector */}
+    <div className={cn("h-full flex flex-col bg-gradient-to-br from-background via-background to-muted/20", className)}>
+      {/* Compact header with glassmorphism */}
+      <div className="bg-card-glassmorphism backdrop-blur-glassmorphism border-b border-border-glassmorphism px-4 py-3 shadow-sm">
         <GroupSelector />
+      </div>
 
-        {/* History loading error */}
-        {historyError && (
-          <Alert variant="destructive" className="m-4">
-            <AlertTitle>Error</AlertTitle>
-            <AlertDescription>
-              Failed to load chat history. Some messages may be missing.
-            </AlertDescription>
-          </Alert>
-        )}
+      {/* Error displays with glassmorphism */}
+      {historyError && (
+        <div className="mx-4 mt-3">
+          <div className="bg-destructive/10 backdrop-blur-sm border border-destructive/20 rounded-lg p-3">
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 bg-destructive/20 rounded-full flex items-center justify-center">
+                <div className="w-2 h-2 bg-destructive rounded-full"></div>
+              </div>
+              <div>
+                <h4 className="text-sm font-medium text-destructive">Error</h4>
+                <p className="text-xs text-destructive/80 mt-0.5">
+                  Failed to load chat history. Some messages may be missing.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
-        {/* Streaming error display */}
-        {streamingError && (
-          <Alert variant="destructive" className="m-4">
-            <AlertTitle>Connection Error</AlertTitle>
-            <AlertDescription>
-              {streamingError}
+      {streamingError && (
+        <div className="mx-4 mt-3">
+          <div className="bg-destructive/10 backdrop-blur-sm border border-destructive/20 rounded-lg p-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-4 h-4 bg-destructive/20 rounded-full flex items-center justify-center">
+                  <div className="w-2 h-2 bg-destructive rounded-full"></div>
+                </div>
+                <div>
+                  <h4 className="text-sm font-medium text-destructive">Connection Error</h4>
+                  <p className="text-xs text-destructive/80 mt-0.5">{streamingError}</p>
+                </div>
+              </div>
               {streamingError.includes('temporarily') && (
                 <button
                   onClick={() => {
                     setStreamingError(null);
                     // Retry last message if possible
                   }}
-                  className="mt-2 px-3 py-1 bg-background text-destructive border border-destructive rounded text-sm hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                  className="px-3 py-1 bg-destructive/10 text-destructive border border-destructive/20 rounded text-xs hover:bg-destructive/20 transition-colors"
                 >
                   Retry
                 </button>
               )}
-            </AlertDescription>
-          </Alert>
-        )}
+            </div>
+          </div>
+        </div>
+      )}
 
-        {/* Legacy error display for compatibility */}
-        {error && !streamingError && (
-          <Alert variant="destructive" className="m-4">
-            <AlertTitle>Error</AlertTitle>
-            <AlertDescription>
-              No se pudo conectar con el servidor. Por favor, intenta de nuevo.
-            </AlertDescription>
-          </Alert>
-        )}
+      {error && !streamingError && (
+        <div className="mx-4 mt-3">
+          <div className="bg-destructive/10 backdrop-blur-sm border border-destructive/20 rounded-lg p-3">
+            <div className="flex items-center gap-2">
+              <div className="w-4 h-4 bg-destructive/20 rounded-full flex items-center justify-center">
+                <div className="w-2 h-2 bg-destructive rounded-full"></div>
+              </div>
+              <div>
+                <h4 className="text-sm font-medium text-destructive">Error</h4>
+                <p className="text-xs text-destructive/80 mt-0.5">
+                  No se pudo conectar con el servidor. Por favor, intenta de nuevo.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
-        {/* Message list */}
+      {/* Message list with optimized spacing */}
+      <div className="flex-1 overflow-hidden">
         <MessageList
           messages={messages}
           isLoading={isLoading}
-          className="flex-1"
+          className="h-full"
         />
+      </div>
 
-        {/* Message input */}
+      {/* Message input with glassmorphism */}
+      <div className="bg-card-glassmorphism backdrop-blur-glassmorphism border-t border-border-glassmorphism shadow-lg">
         <MessageInput
           value={input}
           onChange={handleInputChange}
@@ -349,7 +378,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
               : "Ask a strategic question about your business..."
           }
         />
-      </Card>
+      </div>
 
       {/* Subscription Error Modal */}
       <Dialog open={subscriptionErrorModal.open} onOpenChange={(open) => {
@@ -380,6 +409,6 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   );
 }
