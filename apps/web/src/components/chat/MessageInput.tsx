@@ -1,10 +1,14 @@
 'use client';
 
-import { useState, useRef, KeyboardEvent } from 'react';
+import { useState, useRef, KeyboardEvent, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Send, Mic, Paperclip } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { InlineGroupSelector } from './InlineGroupSelector';
+import { useDocumentGroups } from '@/lib/api/document-groups';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Search, X, ChevronDown, Folder } from 'lucide-react';
 
 interface MessageInputProps {
   value?: string;
@@ -25,6 +29,15 @@ export function MessageInput({
 }: MessageInputProps) {
   const [isComposing, setIsComposing] = useState(false);
   const inputRef = useRef<any>(null);
+  const { data: groupsData } = useDocumentGroups();
+
+  // @mentions state
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const [suggestions, setSuggestions] = useState<Array<{id: string, name: string, mention: string, description?: string}>>([]);
+  const [cursorPosition, setCursorPosition] = useState(0);
+  const [mentionStartIndex, setMentionStartIndex] = useState(-1);
+
+  const groups = groupsData?.groups || [];
 
   const handleKeyDown = (e: KeyboardEvent) => {
     // Submit on Enter (but not when composing with IME)
@@ -34,6 +47,99 @@ export function MessageInput({
         onSubmit(e as unknown as React.FormEvent);
       }
     }
+  };
+
+  // Handle @mentions detection and suggestions
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
+    const newValue = e.target.value;
+    const newCursorPosition = e.target.selectionStart || 0;
+
+    onChange(newValue);
+    setCursorPosition(newCursorPosition);
+
+    // Find @ symbol before cursor
+    let atPosition = -1;
+    for (let i = newCursorPosition - 1; i >= 0; i--) {
+      if (newValue[i] === '@') {
+        atPosition = i;
+        break;
+      }
+      if (newValue[i] === ' ' || newValue[i] === '\n') {
+        break;
+      }
+    }
+
+    if (atPosition !== -1) {
+      const searchText = newValue.substring(atPosition + 1, newCursorPosition).toLowerCase();
+
+      if (searchText.length >= 1) {
+        const filteredGroups = groups.filter(group =>
+          group.name.toLowerCase().includes(searchText) &&
+          (group.description?.toLowerCase().includes(searchText) || false)
+        );
+
+        const newSuggestions = filteredGroups.map(group => ({
+          id: group.id,
+          name: group.name,
+          mention: `@${group.name}`,
+          description: group.description
+        }));
+
+        setSuggestions(newSuggestions);
+        setShowSuggestions(true);
+        setMentionStartIndex(atPosition);
+      } else {
+        // Show all groups when just @ is typed
+        const allSuggestions = groups.map(group => ({
+          id: group.id,
+          name: group.name,
+          mention: `@${group.name}`,
+          description: group.description
+        }));
+        setSuggestions(allSuggestions);
+        setShowSuggestions(true);
+        setMentionStartIndex(atPosition);
+      }
+    } else {
+      setShowSuggestions(false);
+      setMentionStartIndex(-1);
+    }
+  };
+
+  // Handle suggestion selection
+  const selectSuggestion = (suggestion: {id: string, name: string, mention: string}) => {
+    if (mentionStartIndex === -1) return;
+
+    const beforeMention = value?.substring(0, mentionStartIndex) || '';
+    const afterMention = value?.substring(cursorPosition) || '';
+    const newValue = `${beforeMention}${suggestion.mention} ${afterMention}`;
+
+    onChange(newValue);
+    setShowSuggestions(false);
+    setMentionStartIndex(-1);
+
+    // Focus back to textarea after selection
+    setTimeout(() => {
+      const newCursorPosition = beforeMention.length + suggestion.mention.length + 1;
+      const textarea = document.querySelector('textarea');
+      if (textarea) {
+        textarea.focus();
+        textarea.setSelectionRange(newCursorPosition, newCursorPosition);
+      }
+    }, 0);
+  };
+
+  // Handle keyboard navigation for suggestions
+  const handleKeyDownWithSuggestions = (e: KeyboardEvent) => {
+    if (showSuggestions) {
+      if (e.key === 'Escape') {
+        setShowSuggestions(false);
+        setMentionStartIndex(-1);
+        return;
+      }
+    }
+
+    handleKeyDown(e);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -71,32 +177,75 @@ export function MessageInput({
             {/* Textarea section */}
             <div className="p-3 pb-2">
               <div className="relative">
-                <textarea
-                  value={value || ''}
-                  onChange={(e) => onChange(e.target.value)}
-                  onKeyDown={handleKeyDown}
-                  onCompositionStart={() => setIsComposing(true)}
-                  onCompositionEnd={() => setIsComposing(false)}
-                  disabled={disabled}
-                  className={cn(
-                    "w-full min-h-[40px] max-h-[120px] px-3 py-2 resize-none",
-                    "border-0 bg-transparent shadow-none",
-                    "focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0",
-                    "text-sm placeholder:text-muted-foreground/40",
-                    "scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted/20"
+                <div className="relative">
+                  <textarea
+                    value={value || ''}
+                    onChange={handleInputChange}
+                    onKeyDown={handleKeyDownWithSuggestions}
+                    onCompositionStart={() => setIsComposing(true)}
+                    onCompositionEnd={() => setIsComposing(false)}
+                    disabled={disabled}
+                    className={cn(
+                      "w-full min-h-[40px] max-h-[120px] px-3 py-2 resize-none",
+                      "border-0 bg-transparent shadow-none",
+                      "focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0",
+                      "text-sm placeholder:text-muted-foreground/40",
+                      "scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted/20"
+                    )}
+                    placeholder=""
+                    rows={1}
+                    style={{
+                      overflow: 'hidden',
+                      height: 'auto'
+                    }}
+                    onInput={(e) => {
+                      const target = e.target as HTMLTextAreaElement;
+                      target.style.height = 'auto';
+                      target.style.height = `${target.scrollHeight}px`;
+                    }}
+                  />
+
+                  {/* Suggestions dropdown */}
+                  {showSuggestions && suggestions.length > 0 && (
+                    <div className="absolute bottom-full left-0 mb-2 z-50">
+                      <div className="bg-background/95 backdrop-blur-sm border border-border/50 rounded-lg shadow-lg min-w-[200px] max-w-[300px]">
+                        <ScrollArea className="h-48">
+                          <div className="p-1">
+                            {suggestions.map((suggestion) => {
+                              const group = groups.find(g => g.id === suggestion.id);
+                              return (
+                                <div
+                                  key={suggestion.id}
+                                  className="flex items-center gap-2 p-2 hover:bg-muted/50 rounded cursor-pointer transition-colors"
+                                  onClick={() => selectSuggestion(suggestion)}
+                                >
+                                  <div className="flex items-center gap-2 flex-shrink-0">
+                                    {group?.color && (
+                                      <div
+                                        className="w-3 h-3 rounded-full border"
+                                        style={{ backgroundColor: group.color }}
+                                      />
+                                    )}
+                                    {group?.icon && <span className="text-sm">{group.icon}</span>}
+                                    {!group?.color && !group?.icon && <Folder className="h-4 w-4 text-muted-foreground" />}
+                                  </div>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="text-sm font-medium truncate">{suggestion.mention}</div>
+                                    {suggestion.description && (
+                                      <div className="text-xs text-muted-foreground truncate">
+                                        {suggestion.description}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </ScrollArea>
+                      </div>
+                    </div>
                   )}
-                  placeholder=""
-                  rows={1}
-                  style={{
-                    overflow: 'hidden',
-                    height: 'auto'
-                  }}
-                  onInput={(e) => {
-                    const target = e.target as HTMLTextAreaElement;
-                    target.style.height = 'auto';
-                    target.style.height = `${target.scrollHeight}px`;
-                  }}
-                />
+                </div>
 
                 {/* Character count indicator */}
                 {value && value.length > 1800 && (
