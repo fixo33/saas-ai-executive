@@ -49,7 +49,7 @@ export function MessageInput({
     <div className={cn("p-3", className)}>
       <form onSubmit={handleSubmit} className="max-w-3xl mx-auto">
         {/* Selected groups filter chips - outside glassmorphic container */}
-        <div className="mb-2 min-h-[32px] flex items-start">
+        <div className="min-h-[32px] flex items-start">
           <InlineGroupSelector
             value={value || ''}
             onChange={onChange}

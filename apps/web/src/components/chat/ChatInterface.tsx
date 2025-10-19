@@ -362,7 +362,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
       </div>
 
       {/* Message input with glassmorphism */}
-      <div className="bg-card-glassmorphism backdrop-blur-glassmorphism border-t border-border-glassmorphism shadow-lg">
+      <div className="shadow-lg">
         <MessageInput
           value={input}
           onChange={handleInputChange}

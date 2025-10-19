@@ -180,8 +180,8 @@ export function InlineGroupSelector({
     <div className={cn("relative", className)}>
       {/* Selected groups filter chips */}
       {selectedGroups.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1 mb-2">
-          <span className="text-xs text-muted-foreground mr-1">Filtered by:</span>
+        <div className="flex flex-wrap items-center gap-1">
+          {/* <span className="text-xs text-muted-foreground mr-1">Filtered by:</span> */}
           {showCompactView ? (
             // Compact view for 3+ groups
             <div
