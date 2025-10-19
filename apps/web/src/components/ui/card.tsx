@@ -9,7 +9,7 @@ const cardVariants = cva(
     variants: {
       variant: {
         default: "",
-        glass: "bg-card-glassmorphism border-border-glassmorphism backdrop-blur-[12px] hover:bg-card-glassmorphism-hover transition-all duration-300",
+        glass: "bg-card bg-card-glassmorphism border-border-glassmorphism backdrop-blur-[12px] hover:bg-card-glassmorphism-hover transition-all duration-300",
         "gradient-border": "relative before:absolute before:inset-0 before:rounded-xl before:p-[1px] before:bg-gradient-to-br before:from-primary before:via-primary-light before:to-primary before:-z-10",
       },
     },
