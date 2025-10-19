@@ -11,7 +11,8 @@ import {
   Settings,
   LogOut,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Search
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -223,8 +224,37 @@ export function DashboardSidebar() {
         role="navigation"
         aria-label="Main navigation"
       >
-      {/* Top Section: New Chat and Toggle */}
-      <div className="p-4 flex flex-col gap-2">
+      {/* Toggle Button - Always first */}
+      {!isCollapsed ? (
+        // Expanded state - toggle button in top-right corner
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={toggleCollapse}
+          className="hidden lg:flex absolute top-4 right-2 h-8 w-8 p-0 hover:bg-card/80"
+          aria-label="Toggle sidebar"
+          aria-expanded={false}
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </Button>
+      ) : (
+        // Collapsed state - toggle button centered at top
+        <div className="flex justify-center py-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleCollapse}
+            className="h-8 w-8 p-0 hover:bg-card/80"
+            aria-label="Toggle sidebar"
+            aria-expanded={true}
+          >
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+
+      {/* New Chat Button - Always second */}
+      <div className={`${isCollapsed ? 'px-2 pb-2' : 'p-4'}`}>
         <Link href="/chat">
           <Button
             className="w-full justify-center"
@@ -235,68 +265,70 @@ export function DashboardSidebar() {
             {!isCollapsed && 'New Chat'}
           </Button>
         </Link>
-
-        {/* Toggle Button */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={toggleCollapse}
-          className="hidden lg:flex absolute top-4 right-2 h-8 w-8 p-0 hover:bg-card/80"
-          aria-label="Toggle sidebar"
-          aria-expanded={!isCollapsed}
-        >
-          {isCollapsed ? (
-            <ChevronRight className="h-4 w-4" />
-          ) : (
-            <ChevronLeft className="h-4 w-4" />
-          )}
-        </Button>
       </div>
 
-      {/* Recent Chat Sessions */}
-      <ScrollArea className="flex-1 px-2">
-        <div className="space-y-1" role="list">
-          {isLoading ? (
-            // Loading skeleton
-            Array.from({ length: 3 }).map((_, index) => (
-              <div key={index} className="p-3 rounded-md bg-card/30">
-                <div className="h-4 bg-muted rounded animate-pulse mb-2"></div>
-                <div className="h-3 bg-muted rounded animate-pulse w-20"></div>
+      {/* Recent Chat Sessions - Only show when expanded */}
+      {!isCollapsed && (
+        <ScrollArea className="flex-1 px-2">
+          <div className="space-y-1" role="list">
+            {isLoading ? (
+              // Loading skeleton
+              Array.from({ length: 3 }).map((_, index) => (
+                <div key={index} className="p-3 rounded-md bg-card/30">
+                  <div className="h-4 bg-muted rounded animate-pulse mb-2"></div>
+                  <div className="h-3 bg-muted rounded animate-pulse w-20"></div>
+                </div>
+              ))
+            ) : recentSessions.length > 0 ? (
+              recentSessions.map((session: ChatSession) => (
+                <ChatSessionItem
+                  key={session.id}
+                  session={session}
+                  isActive={pathname === `/chat/${session.id}`}
+                  isCollapsed={isCollapsed}
+                />
+              ))
+            ) : (
+              // Empty state
+              <div className="p-4 text-center text-muted">
+                <MessageSquarePlus className="mx-auto h-8 w-8 mb-2 opacity-50" />
+                <p className="text-sm">No conversations yet.</p>
+                <p className="text-xs">Start your first chat!</p>
               </div>
-            ))
-          ) : recentSessions.length > 0 ? (
-            recentSessions.map((session: ChatSession) => (
-              <ChatSessionItem
-                key={session.id}
-                session={session}
-                isActive={pathname === `/chat/${session.id}`}
-                isCollapsed={isCollapsed}
-              />
-            ))
-          ) : (
-            // Empty state
-            <div className="p-4 text-center text-muted">
-              <MessageSquarePlus className="mx-auto h-8 w-8 mb-2 opacity-50" />
-              <p className="text-sm">No conversations yet.</p>
-              <p className="text-xs">Start your first chat!</p>
+            )}
+
+          {/* "See all" button - only show when expanded and there are sessions */}
+          {sessions.length > 10 && (
+            <div className="px-2 pb-2">
+              <AllChatsSheet>
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start text-sm h-8 hover:bg-card/80"
+                >
+                  See all ({sessions.length})
+                </Button>
+              </AllChatsSheet>
             </div>
           )}
-
-        {/* "See all" button - only show when expanded and there are sessions */}
-        {!isCollapsed && sessions.length > 10 && (
-          <div className="px-2 pb-2">
-            <AllChatsSheet>
-              <Button
-                variant="ghost"
-                className="w-full justify-start text-sm h-8 hover:bg-card/80"
-              >
-                See all ({sessions.length})
-              </Button>
-            </AllChatsSheet>
           </div>
-        )}
+        </ScrollArea>
+      )}
+
+      {/* Collapsed state - Show search button */}
+      {isCollapsed && (
+        <div className="flex-1 flex flex-col items-center py-4 space-y-2">
+          <AllChatsSheet>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0 hover:bg-card/80"
+              aria-label="Search conversations"
+            >
+              <Search className="h-4 w-4" />
+            </Button>
+          </AllChatsSheet>
         </div>
-      </ScrollArea>
+      )}
 
       {/* Navigation Links */}
       <nav className="border-t p-2" aria-label="Site navigation">
