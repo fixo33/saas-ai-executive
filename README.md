@@ -126,7 +126,7 @@ AI_WORKER_URL=http://localhost:8000
 # Server Port
 PORT=3001
 
-# Stripe Configuration (see: [Stripe Setup Guide](./docs/stripe-setup.md))
+# Stripe Configuration (see: [Stripe Setup for Local Development](#stripe-setup-for-local-development))
 STRIPE_SECRET_KEY=sk_test_your-secret-key-here
 STRIPE_PUBLISHABLE_KEY=pk_test_your-publishable-key-here
 STRIPE_WEBHOOK_SECRET=whsec_your-webhook-secret-here
@@ -155,10 +155,223 @@ PORT=8000
 | `AI_WORKER_URL` | api | ⚠️ Default: http://localhost:8000 | Python worker URL |
 | `NEXT_PUBLIC_API_URL` | web | ✅ Yes | Backend API URL |
 | `PORT` | api, ai-worker | ⚠️ Defaults: 3001, 8000 | Server ports |
+| `STRIPE_SECRET_KEY` | api | ⚠️ For payments | Stripe secret key (test/live) |
+| `STRIPE_PUBLISHABLE_KEY` | api | ⚠️ For payments | Stripe publishable key (test/live) |
+| `STRIPE_WEBHOOK_SECRET` | api | ⚠️ For payments | Stripe webhook signing secret |
+| `STRIPE_PREMIUM_PRICE_ID` | api | ⚠️ For payments | Premium subscription price ID |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | web | ⚠️ For payments | Client-side Stripe key |
 
 **Note:** Missing required environment variables will cause the application to fail at startup with a clear error message listing the missing variables.
 
-### 4. Set Up Python Virtual Environment
+## Stripe Setup for Local Development
+
+This platform uses Stripe for subscription management and payment processing. Follow these steps to set up Stripe for local development.
+
+### 1. Create Stripe Account
+
+1. **Sign up for Stripe**: [https://dashboard.stripe.com/register](https://dashboard.stripe.com/register)
+2. **Verify your email** and complete the basic setup
+3. **Enable test mode** using the toggle in the left sidebar (blue toggle labeled "Test mode")
+
+### 2. Get Test Mode API Keys
+
+1. **Navigate to Developers → API keys** in the Stripe Dashboard
+2. **Copy the test keys** (not live keys):
+   - **Publishable key**: Starts with `pk_test_`
+   - **Secret key**: Starts with `sk_test_`
+
+3. **Add keys to your environment**:
+   ```bash
+   # apps/api/.env
+   STRIPE_SECRET_KEY=sk_test_your_actual_secret_key_here
+   STRIPE_PUBLISHABLE_KEY=pk_test_your_actual_publishable_key_here
+   ```
+
+### 3. Create Premium Product and Price
+
+1. **Navigate to Products → Add product** in Stripe Dashboard
+2. **Create a new product** with these settings:
+   - **Name**: "Premium Subscription"
+   - **Description**: "Premium features with unlimited documents and messages"
+   - **Type**: "Service"
+
+3. **Set up pricing**:
+   - **Price type**: "Recurring"
+   - **Currency**: USD (or your preferred currency)
+   - **Amount**: $29.00 per month (or your preferred price)
+   - **Billing period**: "Monthly"
+
+4. **Copy the Price ID**:
+   - After creating, click on the price to see details
+   - The Price ID looks like: `price_1O8xYZ2eZvKYlo2CXXXXXXXXX`
+   - Add it to your environment: `STRIPE_PREMIUM_PRICE_ID=price_xxxxxxxxx`
+
+### 4. Configure Webhooks for Local Development
+
+#### Option A: Using Stripe CLI (Recommended)
+
+1. **Install Stripe CLI**:
+   ```bash
+   # Download from: https://stripe.com/docs/stripe-cli
+   # Or using npm:
+   npm install -g stripe-cli
+   ```
+
+2. **Login to Stripe**:
+   ```bash
+   stripe login
+   ```
+
+3. **Start webhook forwarding**:
+   ```bash
+   stripe listen --forward-to localhost:3001/v1/stripe/webhooks
+   ```
+
+4. **Copy the webhook signing key**:
+   - The CLI will display a webhook signing secret
+   - It looks like: `whsec_1234567890abcdef...`
+   - Add it to your environment: `STRIPE_WEBHOOK_SECRET=whsec_xxx`
+
+#### Option B: Using ngrok (Alternative)
+
+1. **Install ngrok**: [https://ngrok.com/download](https://ngrok.com/download)
+
+2. **Start ngrok**:
+   ```bash
+   ngrok http 3001
+   ```
+
+3. **Configure webhook in Stripe Dashboard**:
+   - Go to Developers → Webhooks
+   - Click "Add endpoint"
+   - Use your ngrok URL: `https://your-ngrok-url.ngrok.io/v1/stripe/webhooks`
+   - Select events: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`
+   - Copy the signing secret to your environment
+
+### 5. Test Payment Flow
+
+#### Test Card Numbers
+
+Use these test card numbers in Stripe Checkout (test mode only):
+
+| Card Number | Uses | Description |
+|-------------|------|-------------|
+| 4242 4242 4242 4242 | ✅ Success | Successful payment |
+| 4000 0000 0000 0002 | ❌ Decline | Generic decline |
+| 4000 0000 0000 9995 | ❌ Insufficient Funds | Insufficient funds |
+| 4000 0000 0000 3220 | ❡ 3D Secure | Requires 3D Secure verification |
+| 5555 5555 5555 4444 | ✅ Success | Mastercard (different card brand) |
+
+For any test card, use:
+- **Expiry**: Any future date (e.g., 12/34)
+- **CVC**: Any 3 digits (e.g., 123)
+- **Name**: Any name (e.g., "Test User")
+
+#### Testing the Complete Flow
+
+1. **Start your local servers**:
+   ```bash
+   # Terminal 1: Backend
+   npm run dev:api
+
+   # Terminal 2: Frontend
+   npm run dev:web
+
+   # Terminal 3: Stripe webhooks (if using CLI)
+   stripe listen --forward-to localhost:3001/v1/stripe/webhooks
+   ```
+
+2. **Test the subscription flow**:
+   - Register/login to your application
+   - Navigate to Profile → Upgrade to Premium
+   - Click "Upgrade to Premium" button
+   - Complete checkout with test card `4242 4242 4242 4242`
+   - Verify subscription activation in your profile
+
+3. **Test customer portal**:
+   - Go to Profile as a premium user
+   - Click "Manage Subscription"
+   - Test updating payment method or cancelling
+
+### 6. Environment Variables Summary
+
+Update your environment files with these Stripe variables:
+
+**Backend (`apps/api/.env`)**:
+```bash
+# Stripe Test Mode Configuration
+STRIPE_SECRET_KEY=sk_test_your_actual_secret_key_here
+STRIPE_PUBLISHABLE_KEY=pk_test_your_actual_publishable_key_here
+STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret_from_cli_or_dashboard
+STRIPE_PREMIUM_PRICE_ID=price_your_price_id_from_dashboard
+```
+
+**Frontend (`apps/web/.env.local`)**:
+```bash
+# Stripe Test Mode (Client-side)
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_your_actual_publishable_key_here
+```
+
+### 7. Production Deployment Notes
+
+⚠️ **IMPORTANT**: When deploying to production:
+
+1. **Switch to Live Mode**: Toggle off "Test mode" in Stripe Dashboard
+2. **Get Live API Keys**: Use live keys that start with `sk_live_` and `pk_live_`
+3. **Configure Production Webhooks**: Set up webhooks for your production URL
+4. **Create Live Products**: Create products and prices in live mode
+5. **Update Environment Variables**: Use live keys in production environment
+
+### 8. Common Issues and Solutions
+
+#### Webhook Issues
+
+**Problem**: Webhook events not being received
+**Solution**:
+- Ensure Stripe CLI is running and forwarding correctly
+- Check that your backend server is accessible
+- Verify webhook endpoint URL is correct
+
+#### Test Cards Declined
+
+**Problem**: Test card being declined unexpectedly
+**Solution**:
+- Make sure you're in test mode in Stripe Dashboard
+- Use the correct test card numbers from the table above
+- Check that your product and price are properly configured
+
+#### CORS Issues
+
+**Problem**: Stripe Checkout not loading
+**Solution**:
+- Verify your domain is added to Stripe's allowed domains
+- Check that your frontend URL is correctly configured
+- Ensure you're using the correct publishable key
+
+#### Subscription Not Activating
+
+**Problem**: Payment successful but subscription not activated
+**Solution**:
+- Check webhook events are being received in your backend logs
+- Verify webhook signature validation is working
+- Ensure database updates are processing correctly
+
+### 9. Additional Resources
+
+- **[Stripe Test Mode Documentation](https://stripe.com/docs/testing)**: Complete testing guide
+- **[Stripe Checkout Integration](https://stripe.com/docs/payments/checkout)**: Detailed integration guide
+- **[Stripe Webhooks Guide](https://stripe.com/docs/webhooks)**: Webhook configuration and testing
+- **[Stripe Dashboard](https://dashboard.stripe.com)**: Account management and monitoring
+
+### 10. Security Best Practices
+
+- **Never commit live API keys** to version control
+- **Use environment variables** for all sensitive data
+- **Test thoroughly** in test mode before using live mode
+- **Monitor webhook events** for any unusual activity
+- **Keep Stripe CLI updated** to the latest version
+
+## 4. Set Up Python Virtual Environment
 
 ```bash
 cd apps/ai-worker

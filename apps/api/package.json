@@ -45,6 +45,7 @@
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.2",
     "cron": "^4.3.3",
+    "dotenv": "^16.4.7",
     "joi": "^18.0.1",
     "nest-winston": "^1.10.2",
     "passport": "^0.7.0",

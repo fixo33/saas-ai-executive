@@ -46,3 +46,15 @@ coverage/
 # Misc
 *.tsbuildinfo
 .cache/
+
+# Test results
+test-results/
+playwright-report/
+test-results.xml
+
+# Coverage reports
+coverage/
+*.lcov
+
+# E2E test artifacts
+*.trace

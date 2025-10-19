@@ -14,7 +14,12 @@
     "build:web": "npm run build --workspace=apps/web",
     "build:api": "npm run build --workspace=apps/api",
     "lint:web": "npm run lint --workspace=apps/web",
-    "lint:api": "npm run lint --workspace=apps/api"
+    "lint:api": "npm run lint --workspace=apps/api",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:debug": "playwright test --debug",
+    "test:e2e:report": "playwright show-report",
+    "lighthouse": "lhci autorun"
   },
   "engines": {
     "node": ">=20.0.0",
@@ -22,5 +27,9 @@
   },
   "dependencies": {
     "date-fns": "^3.6.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.56.1"
   }
 }

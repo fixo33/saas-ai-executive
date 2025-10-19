@@ -1,0 +1,1317 @@
+openapi: 3.0.3
+info:
+  title: SaaS AI Executive API
+  description: |
+    API for the SaaS AI Executive platform, providing AI-powered document analysis and chat capabilities.
+
+    ## Authentication
+    Most endpoints require JWT authentication. Include the token in the Authorization header:
+    ```
+    Authorization: Bearer <your-jwt-token>
+    ```
+
+    ## Base URL
+    - Development: `http://localhost:3001/v1`
+    - Production: `https://api.yourdomain.com/v1`
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@yourdomain.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3001/v1
+    description: Development server
+  - url: https://api.yourdomain.com/v1
+    description: Production server
+
+tags:
+  - name: Authentication
+    description: User authentication and session management
+  - name: Users
+    description: User profile and account management
+  - name: Documents
+    description: Document management and processing
+  - name: Document Groups
+    description: Document group organization and filtering
+  - name: Chat
+    description: AI-powered chat and conversation management
+  - name: Stripe
+    description: Payment processing and subscription management
+  - name: Usage
+    description: Usage tracking and limits management
+  - name: Contact
+    description: Contact form and support requests
+  - name: Health
+    description: System health and status checks
+
+paths:
+  /health:
+    get:
+      tags:
+        - Health
+      summary: Check API health
+      description: Returns the current health status of the API
+      operationId: getHealth
+      responses:
+        '200':
+          description: API is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  timestamp:
+                    type: string
+                    format: date-time
+                  version:
+                    type: string
+                    example: 1.0.0
+
+  /auth/register:
+    post:
+      tags:
+        - Authentication
+      summary: Register a new user
+      description: Creates a new user account and tenant
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+                - name
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user@example.com
+                password:
+                  type: string
+                  minLength: 8
+                  example: SecurePassword123!
+                name:
+                  type: string
+                  example: John Doe
+                companyName:
+                  type: string
+                  example: Acme Corp
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: User registered successfully
+                  user:
+                    $ref: '#/components/schemas/User'
+                  access_token:
+                    type: string
+                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /auth/login:
+    post:
+      tags:
+        - Authentication
+      summary: Authenticate user
+      description: Authenticates a user and returns a JWT token
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - email
+                - password
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: user@example.com
+                password:
+                  type: string
+                  example: SecurePassword123!
+      responses:
+        '200':
+          description: Authentication successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Login successful
+                  access_token:
+                    type: string
+                    example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /user/profile:
+    get:
+      tags:
+        - Users
+      summary: Get user profile
+      description: Retrieves the current user's profile information
+      security:
+        - bearerAuth: []
+      operationId: getUserProfile
+      responses:
+        '200':
+          description: User profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Users
+      summary: Update user profile
+      description: Updates the current user's profile information
+      security:
+        - bearerAuth: []
+      operationId: updateUserProfile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: John Doe
+                email:
+                  type: string
+                  format: email
+                  example: john.doe@example.com
+      responses:
+        '200':
+          description: Profile updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /documents:
+    get:
+      tags:
+        - Documents
+      summary: List documents
+      description: Retrieves a paginated list of documents for the current user
+      security:
+        - bearerAuth: []
+      operationId: getDocuments
+      parameters:
+        - name: page
+          in: query
+          description: Page number for pagination
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: limit
+          in: query
+          description: Number of documents per page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: group_id
+          in: query
+          description: Filter by document group ID
+          schema:
+            type: string
+            format: uuid
+        - name: search
+          in: query
+          description: Search term for document titles and content
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Documents retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  documents:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Document'
+                  pagination:
+                    $ref: '#/components/schemas/Pagination'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags:
+        - Documents
+      summary: Upload document
+      description: Uploads and processes a new document
+      security:
+        - bearerAuth: []
+      operationId: uploadDocument
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Document file (PDF, DOCX, TXT, etc.)
+                title:
+                  type: string
+                  description: Optional custom title
+                  example: Annual Report 2024
+                group_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  description: Document group IDs to assign to
+      responses:
+        '201':
+          description: Document uploaded successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Document'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '413':
+          description: File too large
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /documents/{id}:
+    delete:
+      tags:
+        - Documents
+      summary: Delete document
+      description: Deletes a document by ID
+      security:
+        - bearerAuth: []
+      operationId: deleteDocument
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: Document ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Document deleted successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /document-groups:
+    get:
+      tags:
+        - Document Groups
+      summary: List document groups
+      description: Retrieves all document groups for the current tenant
+      security:
+        - bearerAuth: []
+      operationId: getDocumentGroups
+      responses:
+        '200':
+          description: Document groups retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DocumentGroup'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags:
+        - Document Groups
+      summary: Create document group
+      description: Creates a new document group
+      security:
+        - bearerAuth: []
+      operationId: createDocumentGroup
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDocumentGroupDto'
+      responses:
+        '201':
+          description: Document group created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentGroup'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /document-groups/{groupId}:
+    get:
+      tags:
+        - Document Groups
+      summary: Get document group
+      description: Retrieves a specific document group by ID
+      security:
+        - bearerAuth: []
+      operationId: getDocumentGroup
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Document group ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Document group retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentGroup'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Document Groups
+      summary: Update document group
+      description: Updates an existing document group
+      security:
+        - bearerAuth: []
+      operationId: updateDocumentGroup
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Document group ID
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDocumentGroupDto'
+      responses:
+        '200':
+          description: Document group updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentGroup'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+    delete:
+      tags:
+        - Document Groups
+      summary: Delete document group
+      description: Deletes a document group and removes all document assignments
+      security:
+        - bearerAuth: []
+      operationId: deleteDocumentGroup
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          description: Document group ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Document group deleted successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /documents/{documentId}/groups:
+    post:
+      tags:
+        - Document Groups
+      summary: Assign document to groups
+      description: Assigns a document to one or more groups
+      security:
+        - bearerAuth: []
+      operationId: assignDocumentToGroups
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          description: Document ID
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - group_ids
+              properties:
+                group_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                  description: Array of group IDs to assign the document to
+                  example: ["group-1", "group-2"]
+      responses:
+        '201':
+          description: Document assigned to groups successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Document assigned to groups successfully
+                  assignments:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DocumentGroupMembership'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /documents/{documentId}/groups/{groupId}:
+    delete:
+      tags:
+        - Document Groups
+      summary: Remove document from group
+      description: Removes a document from a specific group
+      security:
+        - bearerAuth: []
+      operationId: removeDocumentFromGroup
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          description: Document ID
+          schema:
+            type: string
+            format: uuid
+        - name: groupId
+          in: path
+          required: true
+          description: Group ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Document removed from group successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /chat/stream:
+    post:
+      tags:
+        - Chat
+      summary: Stream chat response
+      description: Sends a message and streams AI response with document citations
+      security:
+        - bearerAuth: []
+      operationId: streamChat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StreamChatDto'
+      responses:
+        '200':
+          description: Chat response streaming
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: Server-sent events stream
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /chat/sessions:
+    get:
+      tags:
+        - Chat
+      summary: List chat sessions
+      description: Retrieves all chat sessions for the current user
+      security:
+        - bearerAuth: []
+      operationId: getChatSessions
+      responses:
+        '200':
+          description: Chat sessions retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChatSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      tags:
+        - Chat
+      summary: Create chat session
+      description: Creates a new chat session
+      security:
+        - bearerAuth: []
+      operationId: createChatSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - title
+              properties:
+                title:
+                  type: string
+                  example: Marketing Strategy Discussion
+      responses:
+        '201':
+          description: Chat session created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSession'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /chat/sessions/{sessionId}:
+    delete:
+      tags:
+        - Chat
+      summary: Delete chat session
+      description: Deletes a chat session and all its messages
+      security:
+        - bearerAuth: []
+      operationId: deleteChatSession
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          description: Chat session ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Chat session deleted successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /chat/sessions/{sessionId}/messages:
+    get:
+      tags:
+        - Chat
+      summary: Get chat session messages
+      description: Retrieves all messages in a chat session
+      security:
+        - bearerAuth: []
+      operationId: getChatSessionMessages
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          description: Chat session ID
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Messages retrieved successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChatMessage'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /stripe/create-checkout-session:
+    post:
+      tags:
+        - Stripe
+      summary: Create checkout session
+      description: Creates a Stripe checkout session for premium subscription
+      security:
+        - bearerAuth: []
+      operationId: createCheckoutSession
+      responses:
+        '200':
+          description: Checkout session created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  checkout_url:
+                    type: string
+                    format: uri
+                    example: https://checkout.stripe.com/pay/cs_test_a1b2c3...
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /stripe/create-portal-session:
+    post:
+      tags:
+        - Stripe
+      summary: Create customer portal session
+      description: Creates a Stripe customer portal session for subscription management
+      security:
+        - bearerAuth: []
+      operationId: createPortalSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - return_url
+              properties:
+                return_url:
+                  type: string
+                  format: uri
+                  description: URL to redirect to after portal session
+                  example: https://yourapp.com/profile
+      responses:
+        '200':
+          description: Portal session created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  portal_url:
+                    type: string
+                    format: uri
+                    example: https://billing.stripe.com/session/portal_abc123...
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /stripe/webhooks:
+    post:
+      tags:
+        - Stripe
+      summary: Handle Stripe webhooks
+      description: Processes incoming Stripe webhook events for subscription management
+      operationId: handleStripeWebhook
+      parameters:
+        - name: stripe-signature
+          in: header
+          required: true
+          description: Stripe signature for webhook verification
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: string
+              description: Raw webhook payload from Stripe
+      responses:
+        '200':
+          description: Webhook processed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  received:
+                    type: boolean
+                    example: true
+        '400':
+          description: Invalid webhook signature
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Webhook processing error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /usage:
+    get:
+      tags:
+        - Usage
+      summary: Get usage statistics
+      description: Retrieves current usage statistics and limits for the user
+      security:
+        - bearerAuth: []
+      operationId: getUsage
+      responses:
+        '200':
+          description: Usage statistics retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageStatistics'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /usage/dashboard:
+    get:
+      tags:
+        - Usage
+      summary: Get usage dashboard data
+      description: Retrieves detailed usage data for dashboard display
+      security:
+        - bearerAuth: []
+      operationId: getUsageDashboard
+      responses:
+        '200':
+          description: Dashboard data retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageDashboard'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /contact:
+    post:
+      tags:
+        - Contact
+      summary: Submit contact form
+      description: Sends a contact form message to support
+      operationId: submitContactForm
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+                - email
+                - message
+              properties:
+                name:
+                  type: string
+                  example: John Doe
+                email:
+                  type: string
+                  format: email
+                  example: john.doe@example.com
+                subject:
+                  type: string
+                  example: Question about premium features
+                message:
+                  type: string
+                  example: I'm interested in learning more about the premium plan features.
+      responses:
+        '200':
+          description: Contact form submitted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                    example: Contact form submitted successfully
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 123e4567-e89b-12d3-a456-426614174000
+        email:
+          type: string
+          format: email
+          example: user@example.com
+        name:
+          type: string
+          example: John Doe
+        subscriptionStatus:
+          type: string
+          enum: [trial, active, inactive, cancelled]
+          example: trial
+        subscriptionExpiresAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    UserProfile:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          properties:
+            tenantId:
+              type: string
+              format: uuid
+              example: 123e4567-e89b-12d3-a456-426614174001
+            stripeCustomerId:
+              type: string
+              nullable: true
+              example: cus_1234567890abcdef
+
+    Document:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 123e4567-e89b-12d3-a456-426614174002
+        title:
+          type: string
+          example: Annual Report 2024
+        fileName:
+          type: string
+          example: annual_report_2024.pdf
+        fileSize:
+          type: integer
+          example: 2048576
+        mimeType:
+          type: string
+          example: application/pdf
+        status:
+          type: string
+          enum: [processing, completed, failed]
+          example: completed
+        chunkCount:
+          type: integer
+          example: 25
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/DocumentGroup'
+          description: Groups this document belongs to
+
+    DocumentGroup:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: 123e4567-e89b-12d3-a456-426614174003
+        name:
+          type: string
+          example: Marketing
+        description:
+          type: string
+          example: Marketing materials and strategies
+        color:
+          type: string
+          example: blue
+        icon:
+          type: string
+          example: megaphone
+        documentCount:
+          type: integer
+          example: 15
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    DocumentGroupMembership:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        documentId:
+          type: string
+          format: uuid
+        groupId:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+
+    CreateDocumentGroupDto:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          example: Marketing
+          description: Group name
+        description:
+          type: string
+          example: Marketing materials and strategies
+          description: Group description
+        color:
+          type: string
+          enum: [blue, green, red, purple, orange, yellow, pink, gray]
+          default: blue
+          description: Group color for UI display
+        icon:
+          type: string
+          default: folder
+          description: Icon name for group display
+
+    UpdateDocumentGroupDto:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Updated Marketing
+          description: Updated group name
+        description:
+          type: string
+          example: Updated marketing materials
+          description: Updated group description
+        color:
+          type: string
+          enum: [blue, green, red, purple, orange, yellow, pink, gray]
+          description: Updated group color
+        icon:
+          type: string
+          description: Updated icon name
+
+    StreamChatDto:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          example: What are the key marketing strategies mentioned in our documents?
+        sessionId:
+          type: string
+          format: uuid
+          nullable: true
+          description: Optional chat session ID to continue conversation
+        group_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          description: Array of group IDs to restrict document search to
+          example: ["123e4567-e89b-12d3-a456-426614174003"]
+
+    ChatSession:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          example: Marketing Strategy Discussion
+        messageCount:
+          type: integer
+          example: 12
+        lastMessageAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sessionId:
+          type: string
+          format: uuid
+        content:
+          type: string
+          example: Based on the marketing documents, our key strategies include...
+        role:
+          type: string
+          enum: [user, assistant]
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Citation'
+        createdAt:
+          type: string
+          format: date-time
+
+    Citation:
+      type: object
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        documentTitle:
+          type: string
+          example: Annual Report 2024
+        groupName:
+          type: string
+          nullable: true
+          example: Finance
+        groupColor:
+          type: string
+          nullable: true
+          example: green
+        snippet:
+          type: string
+          example: ...key performance indicators show 25% growth...
+        pageNumber:
+          type: integer
+          nullable: true
+
+    UsageStatistics:
+      type: object
+      properties:
+        plan:
+          type: string
+          enum: [trial, premium]
+          example: trial
+        documents:
+          type: object
+          properties:
+            used:
+              type: integer
+              example: 15
+            limit:
+              type: integer
+              example: 25
+        messages:
+          type: object
+          properties:
+            used:
+              type: integer
+              example: 125
+            limit:
+              type: integer
+              example: 200
+        subscription:
+          type: object
+          properties:
+            status:
+              type: string
+              example: trial
+            expiresAt:
+              type: string
+              format: date-time
+              nullable: true
+        periodStart:
+          type: string
+          format: date-time
+        periodEnd:
+          type: string
+          format: date-time
+
+    UsageDashboard:
+      type: object
+      properties:
+        currentPeriod:
+          $ref: '#/components/schemas/UsageStatistics'
+        dailyUsage:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+                format: date
+              messages:
+                type: integer
+              documents:
+                type: integer
+        topDocuments:
+          type: array
+          items:
+            type: object
+            properties:
+              documentId:
+                type: string
+                format: uuid
+              title:
+                type: string
+              usageCount:
+                type: integer
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 20
+        total:
+          type: integer
+          example: 150
+        totalPages:
+          type: integer
+          example: 8
+        hasNext:
+          type: boolean
+          example: true
+        hasPrev:
+          type: boolean
+          example: false
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+              example: Invalid input data
+            timestamp:
+              type: string
+              format: date-time
+            details:
+              type: object
+              additionalProperties: true
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'

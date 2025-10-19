@@ -4,7 +4,7 @@ import { StripeService } from './stripe.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CreatePortalSessionDto } from './dto';
-import { UserFromJwt } from '../../modules/auth/strategies/jwt.strategy';
+import type { UserFromJwt } from '../../modules/auth/strategies/jwt.strategy';
 
 // Extend the Request interface to include rawBody
 declare global {
