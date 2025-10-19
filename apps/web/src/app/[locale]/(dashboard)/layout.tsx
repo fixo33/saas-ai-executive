@@ -32,7 +32,7 @@ export default function DashboardLayout({
         <DashboardNavbar />
 
         {/* Content area with proper spacing */}
-        <main className="flex-1 overflow-y-auto pt-16 lg:pl-[260px]">
+        <main className="flex-1 overflow-y-auto pt-16">
           {children}
         </main>
       </div>

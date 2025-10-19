@@ -56,7 +56,7 @@ export function DocumentsPageClient({ t }: DocumentsPageClientProps) {
   return (
     <div className="min-h-screen bg-background">
       {/* Desktop Layout */}
-      <div className="hidden md:flex">
+      <div className="hidden md:flex min-h-screen">
         {/* Groups Sidebar */}
         <GroupFilterSidebar
           onCreateGroup={handleCreateGroup}
@@ -66,23 +66,27 @@ export function DocumentsPageClient({ t }: DocumentsPageClientProps) {
         />
 
         {/* Main Content */}
-        <div className="flex-1">
+        <div className="flex-1 bg-gray-50/50">
           {/* Desktop Header */}
-          <div className="hidden md:block container mx-auto px-4 py-8">
-            <div className="mb-6 flex justify-between items-start">
-              <div>
-                <h1 className="text-3xl font-bold text-foreground">{t('title')}</h1>
-                <p className="mt-2 text-muted-foreground">
-                  {t('description')}
-                </p>
+          <div className="hidden md:block bg-white border-b border-gray-200">
+            <div className="container mx-auto px-8 py-6">
+              <div className="flex justify-between items-start">
+                <div className="flex-1">
+                  <h1 className="text-3xl font-bold text-foreground tracking-tight">{t('title')}</h1>
+                  <p className="mt-2 text-lg text-muted-foreground">
+                    {t('description')}
+                  </p>
+                </div>
+                <div className="ml-6">
+                  <LanguageSelector />
+                </div>
               </div>
-              <LanguageSelector />
             </div>
           </div>
 
           {/* Common Content for both Desktop and Mobile */}
-          <div className="container mx-auto px-4 py-0 md:py-8">
-            <div className="space-y-6 md:space-y-8">
+          <div className="container mx-auto px-8 py-8">
+            <div className="space-y-8">
               <DocumentUpload />
               <DocumentList selectedGroupId={selectedGroupId} />
             </div>
@@ -93,19 +97,19 @@ export function DocumentsPageClient({ t }: DocumentsPageClientProps) {
       {/* Mobile Layout */}
       <div className="md:hidden">
         {/* Mobile Header */}
-        <div className="sticky top-0 z-40 bg-background border-b">
+        <div className="sticky top-0 z-40 bg-white border-b border-gray-200 shadow-sm">
           <div className="container mx-auto px-4 py-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 flex-1 min-w-0">
                 <Sheet open={isMobileSidebarOpen} onOpenChange={setIsMobileSidebarOpen}>
                   <SheetTrigger asChild>
-                    <Button variant="ghost" size="icon" aria-label="Open groups menu">
+                    <Button variant="ghost" size="icon" aria-label="Open groups menu" className="shrink-0">
                       <Menu className="h-5 w-5" />
                     </Button>
                   </SheetTrigger>
                   <SheetContent side="left" className="w-80 p-0">
-                    <SheetHeader className="p-4 border-b">
-                      <SheetTitle>Groups</SheetTitle>
+                    <SheetHeader className="p-4 border-b bg-gradient-to-r from-gray-50 to-white">
+                      <SheetTitle className="text-lg font-bold">Groups</SheetTitle>
                     </SheetHeader>
                     <GroupFilterSidebar
                       onCreateGroup={handleCreateGroup}
@@ -116,9 +120,9 @@ export function DocumentsPageClient({ t }: DocumentsPageClientProps) {
                     />
                   </SheetContent>
                 </Sheet>
-                <div>
-                  <h1 className="text-xl font-bold text-foreground">{t('title')}</h1>
-                  <p className="text-xs text-muted-foreground">
+                <div className="flex-1 min-w-0">
+                  <h1 className="text-lg font-bold text-foreground truncate">{t('title')}</h1>
+                  <p className="text-xs text-muted-foreground line-clamp-1">
                     {t('description')}
                   </p>
                 </div>
@@ -126,7 +130,7 @@ export function DocumentsPageClient({ t }: DocumentsPageClientProps) {
               <Button
                 size="sm"
                 onClick={handleCreateGroup}
-                className="flex items-center gap-2"
+                className="flex items-center gap-2 shrink-0 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700"
               >
                 <FolderPlus className="w-4 h-4" />
                 <span className="hidden sm:inline">New Group</span>
@@ -136,12 +140,18 @@ export function DocumentsPageClient({ t }: DocumentsPageClientProps) {
         </div>
 
         {/* Mobile Content */}
-        <div className="container mx-auto px-4 py-6">
-          <div className="space-y-6">
-            <div>
-              <h2 className="text-xl font-semibold text-foreground mb-4">
-                {t('list.title')}
-              </h2>
+        <div className="bg-gray-50/50 min-h-screen">
+          <div className="container mx-auto px-4 py-6">
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-xl font-semibold text-foreground mb-4">
+                  {t('list.title')}
+                </h2>
+              </div>
+              <div className="space-y-6">
+                <DocumentUpload />
+                <DocumentList selectedGroupId={selectedGroupId} />
+              </div>
             </div>
           </div>
         </div>
