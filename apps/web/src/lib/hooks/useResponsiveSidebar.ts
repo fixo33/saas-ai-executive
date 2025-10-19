@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigationStore } from '@/lib/stores/navigationStore';
 
 /**
@@ -9,9 +9,14 @@ import { useNavigationStore } from '@/lib/stores/navigationStore';
  */
 export function useResponsiveSidebar() {
   const { isCollapsed, toggleCollapse } = useNavigationStore();
+  const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isClient) return;
 
     const checkScreenSize = () => {
       const width = window.innerWidth;
@@ -19,13 +24,6 @@ export function useResponsiveSidebar() {
       // Tablet range (768px - 1024px): Force collapsed state
       if (width >= 768 && width <= 1024) {
         if (!isCollapsed) {
-          toggleCollapse();
-        }
-      }
-      // Desktop (>1024px): Restore user preference
-      else if (width > 1024) {
-        const savedCollapsed = localStorage.getItem('sidebar-collapsed') === 'true';
-        if (savedCollapsed !== isCollapsed) {
           toggleCollapse();
         }
       }
@@ -39,5 +37,5 @@ export function useResponsiveSidebar() {
     return () => {
       window.removeEventListener('resize', checkScreenSize);
     };
-  }, [isCollapsed, toggleCollapse]);
+  }, [isClient, isCollapsed, toggleCollapse]);
 }

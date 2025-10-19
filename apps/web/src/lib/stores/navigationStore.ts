@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { useEffect } from 'react';
+import { persist, createJSONStorage } from 'zustand/middleware';
 
 interface NavigationState {
   /** Whether the sidebar is open on mobile devices */
@@ -21,21 +21,37 @@ interface NavigationState {
   toggleCollapse: () => void;
 }
 
-export const useNavigationStore = create<NavigationState>((set) => ({
-  isSidebarOpen: false,
-  isCollapsed: typeof window !== 'undefined'
-    ? localStorage.getItem('sidebar-collapsed') === 'true'
-    : false,
+export const useNavigationStore = create<NavigationState>()(
+  persist(
+    (set) => ({
+      isSidebarOpen: false,
+      isCollapsed: false,
 
-  toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
-  closeSidebar: () => set({ isSidebarOpen: false }),
-  openSidebar: () => set({ isSidebarOpen: true }),
+      toggleSidebar: () => set((state) => ({ isSidebarOpen: !state.isSidebarOpen })),
+      closeSidebar: () => set({ isSidebarOpen: false }),
+      openSidebar: () => set({ isSidebarOpen: true }),
 
-  toggleCollapse: () => set((state) => {
-    const next = !state.isCollapsed;
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('sidebar-collapsed', String(next));
+      toggleCollapse: () => set((state) => {
+        const next = !state.isCollapsed;
+        return { isCollapsed: next };
+      }),
+    }),
+    {
+      name: 'navigation-storage',
+      storage: createJSONStorage(() => {
+        // Only use localStorage on client side
+        if (typeof window === 'undefined') {
+          return {
+            getItem: () => null,
+            setItem: () => {},
+            removeItem: () => {},
+          };
+        }
+        return localStorage;
+      }),
+      partialize: (state) => ({
+        isCollapsed: state.isCollapsed,
+      }),
     }
-    return { isCollapsed: next };
-  }),
-}));
+  )
+);

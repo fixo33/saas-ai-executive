@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Button } from '@/components/ui/button';
 import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
+import { GroupSelector } from './GroupSelector';
 import { useChatHistory, useRenameSession } from '@/lib/api/chat';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useUsageRefresh } from '@/lib/hooks/useUsageRefresh';
