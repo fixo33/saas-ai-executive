@@ -77,7 +77,7 @@ export const assignGroupsSchema = z.object({
 export function useDocumentGroups() {
   return useQuery<DocumentGroupsResponse>({
     queryKey: ['document-groups'],
-    queryFn: () => apiClient<DocumentGroupsResponse>('/v1/document-groups'),
+    queryFn: () => apiClient<DocumentGroupsResponse>('/document-groups'),
     staleTime: 5 * 60 * 1000, // 5 minutes
     gcTime: 10 * 60 * 1000, // 10 minutes
   });
@@ -91,7 +91,7 @@ export function useCreateGroup() {
 
   return useMutation<DocumentGroupResponse, Error, CreateGroupDto>({
     mutationFn: (data) =>
-      apiClient<DocumentGroupResponse>('/v1/document-groups', {
+      apiClient<DocumentGroupResponse>('/document-groups', {
         method: 'POST',
         body: JSON.stringify(data),
       }),
@@ -114,7 +114,7 @@ export function useUpdateGroup() {
     { groupId: string; data: UpdateGroupDto }
   >({
     mutationFn: ({ groupId, data }) =>
-      apiClient<DocumentGroupResponse>(`/v1/document-groups/${groupId}`, {
+      apiClient<DocumentGroupResponse>(`/document-groups/${groupId}`, {
         method: 'PUT',
         body: JSON.stringify(data),
       }),
@@ -133,7 +133,7 @@ export function useDeleteGroup() {
 
   return useMutation<void, Error, string>({
     mutationFn: (groupId) =>
-      apiClient(`/v1/document-groups/${groupId}`, {
+      apiClient(`/document-groups/${groupId}`, {
         method: 'DELETE',
       }),
     onMutate: async (groupId) => {
@@ -178,7 +178,7 @@ export function useAssignDocumentsToGroups() {
     { documentId: string; groupIds: string[] }
   >({
     mutationFn: ({ documentId, groupIds }) =>
-      apiClient<AssignGroupsResponse>(`/v1/document-groups/documents/${documentId}/groups`, {
+      apiClient<AssignGroupsResponse>(`/document-groups/documents/${documentId}/groups`, {
         method: 'POST',
         body: JSON.stringify({ group_ids: groupIds }),
       }),
@@ -202,7 +202,7 @@ export function useRemoveDocumentFromGroup() {
     { documentId: string; groupId: string }
   >({
     mutationFn: ({ documentId, groupId }) =>
-      apiClient(`/v1/document-groups/documents/${documentId}/groups/${groupId}`, {
+      apiClient(`/document-groups/documents/${documentId}/groups/${groupId}`, {
         method: 'DELETE',
       }),
     onSuccess: () => {

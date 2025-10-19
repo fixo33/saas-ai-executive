@@ -78,6 +78,7 @@
     }
   },
   "usage": {
+    "title": "Uso y Límites",
     "common": {
       "unknown": "Desconocido"
     },
