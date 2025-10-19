@@ -178,8 +178,67 @@ export function InlineGroupSelector({
 
   return (
     <div className={cn("relative", className)}>
-      <div className="relative">
-        {/* Textarea with no focus border */}
+      {/* Selected groups filter chips */}
+      {selectedGroups.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1 mb-2">
+          <span className="text-xs text-muted-foreground mr-1">Filtered by:</span>
+          {showCompactView ? (
+            // Compact view for 3+ groups
+            <div
+              className="inline-flex items-center gap-1 px-2 py-1 bg-background/80 backdrop-blur-sm border border-border/50 rounded-md cursor-pointer hover:bg-background/90 transition-colors"
+              onClick={handleExpandClick}
+            >
+              <Search className="h-3 w-3 text-muted-foreground" />
+              <span className="text-xs text-muted-foreground">
+                {selectedGroups.length} group{selectedGroups.length > 1 ? 's' : ''}
+              </span>
+              <ChevronDown className={cn(
+                "h-3 w-3 text-muted-foreground transition-transform",
+                isExpanded && "rotate-180"
+              )} />
+            </div>
+          ) : (
+            // Expanded badges view
+            <>
+              {selectedGroups.map((group) => (
+                <Badge
+                  key={group.id}
+                  variant="secondary"
+                  className="text-xs px-2 py-0.5 gap-1 pr-1 bg-background/80 backdrop-blur-sm border border-border/50 hover:bg-background/90 transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: group.color ? `${group.color}20` : undefined,
+                    borderColor: group.color || undefined,
+                  }}
+                >
+                  {group.icon && <span>{group.icon}</span>}
+                  <span className="max-w-[100px] truncate">{group.name}</span>
+                  <button
+                    onClick={(e) => handleBadgeRemove(group.id, e)}
+                    className="ml-1 hover:bg-muted-foreground/20 rounded-full w-3 h-3 flex items-center justify-center transition-colors"
+                    aria-label={`Remove ${group.name} group`}
+                  >
+                    <X className="h-2 w-2" />
+                  </button>
+                </Badge>
+              ))}
+              {selectedGroups.length > 2 && (
+                <button
+                  onClick={handleExpandClick}
+                  className="text-xs text-muted-foreground hover:text-foreground transition-colors px-1"
+                >
+                  <ChevronDown className={cn(
+                    "h-3 w-3 transition-transform",
+                    isExpanded && "rotate-180"
+                  )} />
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Hidden textarea for @ detection and suggestions */}
+      <div className="relative opacity-0 absolute -z-10">
         <textarea
           ref={textareaRef}
           value={value}
@@ -188,125 +247,51 @@ export function InlineGroupSelector({
           onCompositionStart={onCompositionStart}
           onCompositionEnd={onCompositionEnd}
           disabled={disabled}
-          className={cn(
-            "w-full min-h-[40px] max-h-[120px] px-3 py-2 resize-none",
-            "border-0 bg-transparent shadow-none",
-            "focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0",
-            "text-sm placeholder:text-muted-foreground/40",
-            "scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted/20"
-          )}
-          placeholder=""
+          className="w-full"
           rows={1}
-          style={{
-            overflow: 'hidden',
-            height: 'auto'
-          }}
-          onInput={(e) => {
-            const target = e.target as HTMLTextAreaElement;
-            target.style.height = 'auto';
-            target.style.height = `${target.scrollHeight}px`;
-          }}
         />
-
-        {/* Selected groups display */}
-        {selectedGroups.length > 0 && (
-          <div className="absolute top-full left-0 right-0 mt-1 z-10">
-            {showCompactView ? (
-              // Compact view for 3+ groups
-              <div
-                className="inline-flex items-center gap-1 px-2 py-1 bg-background/80 backdrop-blur-sm border border-border/50 rounded-md cursor-pointer hover:bg-background/90 transition-colors"
-                onClick={handleExpandClick}
-              >
-                <Search className="h-3 w-3 text-muted-foreground" />
-                <span className="text-xs text-muted-foreground">
-                  {selectedGroups.length} group{selectedGroups.length > 1 ? 's' : ''}
-                </span>
-                <ChevronDown className={cn(
-                  "h-3 w-3 text-muted-foreground transition-transform",
-                  isExpanded && "rotate-180"
-                )} />
-              </div>
-            ) : (
-              // Expanded badges view
-              <div className="flex flex-wrap gap-1">
-                {selectedGroups.map((group) => (
-                  <Badge
-                    key={group.id}
-                    variant="secondary"
-                    className="text-xs px-2 py-0.5 gap-1 pr-1 bg-background/80 backdrop-blur-sm border border-border/50 hover:bg-background/90 transition-colors cursor-pointer"
-                    style={{
-                      backgroundColor: group.color ? `${group.color}20` : undefined,
-                      borderColor: group.color || undefined,
-                    }}
-                  >
-                    {group.icon && <span>{group.icon}</span>}
-                    <span className="max-w-[100px] truncate">{group.name}</span>
-                    <button
-                      onClick={(e) => handleBadgeRemove(group.id, e)}
-                      className="ml-1 hover:bg-muted-foreground/20 rounded-full w-3 h-3 flex items-center justify-center transition-colors"
-                      aria-label={`Remove ${group.name} group`}
-                    >
-                      <X className="h-2 w-2" />
-                    </button>
-                  </Badge>
-                ))}
-                {selectedGroups.length > 2 && (
-                  <button
-                    onClick={handleExpandClick}
-                    className="text-xs text-muted-foreground hover:text-foreground transition-colors px-1"
-                  >
-                    <ChevronDown className={cn(
-                      "h-3 w-3 transition-transform",
-                      isExpanded && "rotate-180"
-                    )} />
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Suggestions dropdown */}
-        {showSuggestions && suggestions.length > 0 && (
-          <div className="absolute bottom-full left-0 mb-2 z-50">
-            <div className="bg-background/95 backdrop-blur-sm border border-border/50 rounded-lg shadow-lg min-w-[200px] max-w-[300px]">
-              <ScrollArea className="h-48">
-                <div className="p-1">
-                  {suggestions.map((suggestion) => {
-                    const group = groups.find(g => g.id === suggestion.id);
-                    return (
-                      <div
-                        key={suggestion.id}
-                        className="flex items-center gap-2 p-2 hover:bg-muted/50 rounded cursor-pointer transition-colors"
-                        onClick={() => selectSuggestion(suggestion)}
-                      >
-                        <div className="flex items-center gap-2 flex-shrink-0">
-                          {group?.color && (
-                            <div
-                              className="w-3 h-3 rounded-full border"
-                              style={{ backgroundColor: group.color }}
-                            />
-                          )}
-                          {group?.icon && <span className="text-sm">{group.icon}</span>}
-                          {!group?.color && !group?.icon && <Folder className="h-4 w-4 text-muted-foreground" />}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-sm font-medium truncate">{suggestion.mention}</div>
-                          {suggestion.description && (
-                            <div className="text-xs text-muted-foreground truncate">
-                              {suggestion.description}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </ScrollArea>
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* Suggestions dropdown */}
+      {showSuggestions && suggestions.length > 0 && (
+        <div className="absolute bottom-full left-0 mb-2 z-50">
+          <div className="bg-background/95 backdrop-blur-sm border border-border/50 rounded-lg shadow-lg min-w-[200px] max-w-[300px]">
+            <ScrollArea className="h-48">
+              <div className="p-1">
+                {suggestions.map((suggestion) => {
+                  const group = groups.find(g => g.id === suggestion.id);
+                  return (
+                    <div
+                      key={suggestion.id}
+                      className="flex items-center gap-2 p-2 hover:bg-muted/50 rounded cursor-pointer transition-colors"
+                      onClick={() => selectSuggestion(suggestion)}
+                    >
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        {group?.color && (
+                          <div
+                            className="w-3 h-3 rounded-full border"
+                            style={{ backgroundColor: group.color }}
+                          />
+                        )}
+                        {group?.icon && <span className="text-sm">{group.icon}</span>}
+                        {!group?.color && !group?.icon && <Folder className="h-4 w-4 text-muted-foreground" />}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="text-sm font-medium truncate">{suggestion.mention}</div>
+                        {suggestion.description && (
+                          <div className="text-xs text-muted-foreground truncate">
+                            {suggestion.description}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </ScrollArea>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

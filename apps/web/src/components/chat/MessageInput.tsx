@@ -48,6 +48,19 @@ export function MessageInput({
   return (
     <div className={cn("p-3", className)}>
       <form onSubmit={handleSubmit} className="max-w-3xl mx-auto">
+        {/* Selected groups filter chips - outside glassmorphic container */}
+        <div className="mb-2 min-h-[32px] flex items-start">
+          <InlineGroupSelector
+            value={value || ''}
+            onChange={onChange}
+            onKeyDown={handleKeyDown}
+            onCompositionStart={() => setIsComposing(true)}
+            onCompositionEnd={() => setIsComposing(false)}
+            disabled={disabled}
+            className="w-full"
+          />
+        </div>
+
         {/* Single glassmorphic container for textarea and controls */}
         <div className="relative group">
           {/* Angled border background */}
@@ -58,13 +71,31 @@ export function MessageInput({
             {/* Textarea section */}
             <div className="p-3 pb-2">
               <div className="relative">
-                <InlineGroupSelector
+                <textarea
                   value={value || ''}
-                  onChange={onChange}
+                  onChange={(e) => onChange(e.target.value)}
                   onKeyDown={handleKeyDown}
                   onCompositionStart={() => setIsComposing(true)}
                   onCompositionEnd={() => setIsComposing(false)}
                   disabled={disabled}
+                  className={cn(
+                    "w-full min-h-[40px] max-h-[120px] px-3 py-2 resize-none",
+                    "border-0 bg-transparent shadow-none",
+                    "focus:outline-none focus:ring-0 focus-visible:ring-0 focus-visible:ring-offset-0",
+                    "text-sm placeholder:text-muted-foreground/40",
+                    "scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted/20"
+                  )}
+                  placeholder=""
+                  rows={1}
+                  style={{
+                    overflow: 'hidden',
+                    height: 'auto'
+                  }}
+                  onInput={(e) => {
+                    const target = e.target as HTMLTextAreaElement;
+                    target.style.height = 'auto';
+                    target.style.height = `${target.scrollHeight}px`;
+                  }}
                 />
 
                 {/* Character count indicator */}
@@ -101,13 +132,6 @@ export function MessageInput({
                   </Button>
                 </div>
 
-                {/* Helper text */}
-                <div className="flex-1 text-xs text-muted-foreground/60 text-center">
-                  <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs">Enter</kbd> enviar •
-                  <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs ml-1">Shift+Enter</kbd> nueva línea •
-                  <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs ml-1">@</kbd> seleccionar grupos
-                </div>
-
                 {/* Send button */}
                 <Button
                   type="submit"
@@ -133,6 +157,13 @@ export function MessageInput({
             {/* Subtle bottom accent line */}
             <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-primary/20 via-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
           </div>
+        </div>
+
+        {/* Helper text outside the glassmorphic container */}
+        <div className="text-xs text-muted-foreground/60 text-center mt-2">
+          <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs">Enter</kbd> enviar •
+          <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs ml-1">Shift+Enter</kbd> nueva línea •
+          <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs ml-1">@</kbd> seleccionar grupos
         </div>
       </form>
     </div>
