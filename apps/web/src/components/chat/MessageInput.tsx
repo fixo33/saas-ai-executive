@@ -300,8 +300,7 @@ export function MessageInput({
         {/* Helper text outside the glassmorphic container */}
         <div className="text-xs text-muted-foreground/60 text-center mt-2">
           <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs">Enter</kbd> enviar •
-          <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs ml-1">Shift+Enter</kbd> nueva línea •
-          <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs ml-1">@</kbd> seleccionar grupos
+          <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs ml-1">Shift+Enter</kbd> nueva línea
         </div>
       </form>
     </div>

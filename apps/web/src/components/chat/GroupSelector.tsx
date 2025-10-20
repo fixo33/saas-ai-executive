@@ -9,10 +9,22 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Input } from '@/components/ui/input';
-import { Search, ChevronDown, FileText, Folder } from 'lucide-react';
+import { Search, ChevronDown, FileText, Folder, Briefcase, Heart, Star, Tag, Archive, Inbox } from 'lucide-react';
 import { useDocumentGroups } from '@/lib/api/document-groups';
 import { useChatStore } from '@/lib/stores/chatStore';
 import { cn } from '@/lib/utils';
+
+// Icon mapping for group icons
+const iconMap: Record<string, React.ComponentType<any>> = {
+  folder: Folder,
+  briefcase: Briefcase,
+  fileText: FileText,
+  heart: Heart,
+  star: Star,
+  tag: Tag,
+  archive: Archive,
+  inbox: Inbox,
+};
 
 export function GroupSelector() {
   const { selectedGroupIds, setSelectedGroupIds } = useChatStore();
@@ -21,6 +33,12 @@ export function GroupSelector() {
   const [searchTerm, setSearchTerm] = useState('');
 
   const groups = groupsData?.groups || [];
+
+  // Helper function to get icon component by name
+  const getGroupIcon = (iconName?: string) => {
+    const IconComponent = iconMap[iconName || 'folder'] || Folder;
+    return <IconComponent className="h-4 w-4" />;
+  };
 
   // Filter groups based on search term
   const filteredGroups = groups.filter(group =>
@@ -151,7 +169,7 @@ export function GroupSelector() {
                             style={{ backgroundColor: group.color }}
                           />
                         )}
-                        {group.icon && <span className="text-sm">{group.icon}</span>}
+                        {group.icon && getGroupIcon(group.icon)}
                         {!group.color && !group.icon && <Folder className="h-4 w-4 text-muted-foreground" />}
                       </div>
                       <div>
@@ -192,7 +210,7 @@ export function GroupSelector() {
       </Popover>
 
       {/* Small selected groups badges */}
-      {selectedGroupIds.length > 0 && (
+      {/* {selectedGroupIds.length > 0 && (
         <div className="flex flex-wrap gap-1 mt-2">
           {selectedGroups.map((group) => (
             <Badge
@@ -204,7 +222,7 @@ export function GroupSelector() {
                 borderColor: group.color || undefined,
               }}
             >
-              {group.icon && <span>{group.icon}</span>}
+              {group.icon && <span className="text-sm">{getGroupIcon(group.icon)}</span>}
               {group.name}
               <button
                 onClick={() => handleBadgeRemove(group.id)}
@@ -216,7 +234,7 @@ export function GroupSelector() {
             </Badge>
           ))}
         </div>
-      )}
+      )} */}
     </div>
   );
 }
