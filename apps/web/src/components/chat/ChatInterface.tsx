@@ -43,6 +43,9 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
   const { data: historyData, isLoading: historyLoading, error: historyError } = useChatHistory(sessionId);
   const renameSessionMutation = useRenameSession();
 
+  // Track loading state for custom streaming
+  const [isStreaming, setIsStreaming] = useState(false);
+
   // Transform chat history to AI SDK Message format
   const initialMessages = historyData?.messages.map(msg => ({
     id: msg.id,
@@ -52,14 +55,106 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
     ...(msg.citations && { metadata: { citations: msg.citations } })
   })) || [];
 
-  // TODO: Update to new AI SDK v2 API - temporarily using minimal implementation for baseline
+  // Configure AI SDK to connect with our backend streaming endpoint
   const chat = useChat({
-    messages: [],
-    // TODO: Implement group_ids in new AI SDK API
-    // body: {
-    //   group_ids: selectedGroupIds,
-    // },
+    api: '/api/chat/stream',
+    initialMessages: initialMessages,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
+    // Function to generate the request body for each message
+    onFinish: () => {
+      // Clear any streaming errors and refresh usage
+      setStreamingError(null);
+      refreshUsage();
+    },
+    onError: (error) => {
+      console.error('AI SDK Error:', error);
+      setStreamingError(error.message);
+    },
   });
+
+  // Custom function to send messages with our specific format
+  const handleSendMessage = async (messageContent: string) => {
+    try {
+      const response = await fetch('/api/chat/stream', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token && { Authorization: `Bearer ${token}` }),
+        },
+        body: JSON.stringify({
+          session_id: sessionId,
+          content: messageContent,
+          group_ids: selectedGroupIds.length > 0 ? selectedGroupIds : undefined,
+          language: locale,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      // Handle Server-Sent Events
+      const reader = response.body?.getReader();
+      const decoder = new TextDecoder();
+
+      if (reader) {
+        let assistantMessage = '';
+        let assistantMessageId = `assistant-${Date.now()}`;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          const chunk = decoder.decode(value);
+          const lines = chunk.split('\n');
+
+          for (const line of lines) {
+            if (line.startsWith('data: ')) {
+              const data = line.slice(6);
+              if (data === '[DONE]') {
+                // Stream finished
+                setIsStreaming(false);
+                refreshUsage();
+                return;
+              }
+
+              try {
+                const parsed = JSON.parse(data);
+                if (parsed.type === 'content' && parsed.content) {
+                  assistantMessage += parsed.content;
+                  // Update the assistant message with streaming content
+                  setMessages(prev => {
+                    const newMessages = [...prev];
+                    const lastMessage = newMessages[newMessages.length - 1];
+                    if (lastMessage && lastMessage.role === 'assistant') {
+                      lastMessage.content = assistantMessage;
+                    } else {
+                      newMessages.push({
+                        id: assistantMessageId,
+                        role: 'assistant',
+                        content: assistantMessage,
+                        createdAt: new Date(),
+                      });
+                    }
+                    return newMessages;
+                  });
+                }
+              } catch (e) {
+                // Ignore JSON parse errors for malformed chunks
+              }
+            }
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Streaming error:', error);
+      setStreamingError(error.message);
+      setIsStreaming(false);
+    }
+  };
 
   const { messages, setMessages, sendMessage, status, error } = chat;
 
@@ -188,16 +283,16 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
     }
   }, [error, router, sessionId]);
 
-  // TODO: Handle completion of messages with new AI SDK status values
-  // useEffect(() => {
-  //   if (status === 'idle' && streamingError) {
-  //     setStreamingError(null); // Clear any previous errors
-  //     refreshUsage();
-  //   }
-  // }, [status, messages, streamingError, refreshUsage]);
+  // Handle completion of messages and refresh usage
+  useEffect(() => {
+    if (status === 'idle' && messages.length > 0 && !streamingError) {
+      // Chat completed successfully, refresh usage metrics
+      refreshUsage();
+    }
+  }, [status, messages, streamingError, refreshUsage]);
 
-  // Using new AI SDK status values: "error" | "submitted" | "ready"
-  const isLoading = status === 'submitted';
+  // Use our custom streaming state for loading indicator
+  const isLoading = isStreaming;
 
   // Track messages from database to detect first user message
   const dbMessages = historyData?.messages || [];
@@ -225,14 +320,28 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
     }
   }, [userMessageCount, dbMessages, hasRenamedSession, renameSessionMutation.isPending]);
 
-  // Clear streaming error when user submits new message
-  const handleFormSubmit = (e: React.FormEvent) => {
+  // Handle form submission to send messages
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || isLoading) return;
+    if (!input.trim() || isStreaming) return;
 
     setStreamingError(null);
-    // TODO: Fix sendMessage API for new AI SDK version
-    // sendMessage(input);
+    setIsStreaming(true);
+
+    // Add user message to the chat
+    const userMessage = {
+      id: `user-${Date.now()}`,
+      role: 'user' as const,
+      parts: [{ type: 'text' as const, text: input }],
+      createdAt: new Date(),
+    };
+
+    setMessages(prev => [...prev, userMessage]);
+
+    // Send message using our custom streaming function
+    await handleSendMessage(input);
+
+    setIsStreaming(false);
     setInput('');
   };
 

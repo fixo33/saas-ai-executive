@@ -21,7 +21,7 @@ export default function PaymentSuccessPage() {
     // Poll for subscription activation
     const checkActivation = async () => {
       try {
-        const user = await apiClient('/users/me');
+        const user = await apiClient('/users/me') as { subscription_status: string };
         if (user.subscription_status === 'active') {
           setStatus('success');
           setTimeout(() => router.push('/chat'), 3000);
