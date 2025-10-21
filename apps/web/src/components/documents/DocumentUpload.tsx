@@ -328,7 +328,7 @@ export function DocumentUpload() {
           onClick={handleUpload}
           disabled={selectedFiles.length === 0 || isUploading}
           size="lg"
-          variant="primary-glow"
+          variant="default"
           className="min-w-[200px]"
         >
           {isUploading ? t('uploading') : (selectedFiles.length > 0 ? `${t('button')} ${selectedFiles.length} file${selectedFiles.length > 1 ? 's' : ''}` : t('button'))}

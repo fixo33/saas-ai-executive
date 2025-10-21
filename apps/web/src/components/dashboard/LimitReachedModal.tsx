@@ -166,7 +166,7 @@ export function LimitReachedModal({
             <Button
               onClick={handleUpgrade}
               className="flex-1"
-              variant="primary-glow"
+              variant="default"
             >
               {translateOrFallback('usage.limitReached.upgrade', 'usage.limitReached.upgrade')}
             </Button>

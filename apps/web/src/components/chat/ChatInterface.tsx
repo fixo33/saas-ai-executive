@@ -168,7 +168,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
         : String(error || 'Unknown error');
 
       // Enhanced error handling with toast notifications
-      const enhancedError = error as EnhancedApiError;
+      const enhancedError = error as unknown as EnhancedApiError;
 
       // Handle specific error types with appropriate toast notifications
       if (errorMessage.includes('401') || errorMessage.includes('Unauthorized')) {

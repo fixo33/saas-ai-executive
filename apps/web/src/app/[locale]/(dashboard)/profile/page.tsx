@@ -14,7 +14,8 @@ import { StripeCheckoutButton } from '@/components/payment/StripeCheckoutButton'
 import { SubscriptionCard } from '@/components/payment/SubscriptionCard';
 import { useSubscription } from '@/hooks/useSubscription';
 import { updateProfile, type ProfileResponse } from '@/lib/api/user';
-import { getUsageDashboard, type UsageDashboard } from '@/lib/api/usage';
+import { getUsageDashboard } from '@/lib/api/usage';
+import type { UsageDashboard } from '@/types/usage';
 
 export default function ProfilePage() {
   const t = useTranslations('profile');
@@ -199,7 +200,7 @@ export default function ProfilePage() {
             )}
 
             {/* Submit button */}
-            <Button type="submit" disabled={loading} variant="primary-glow">
+            <Button type="submit" disabled={loading} variant="default">
               {loading ? t('actions.saving') : t('actions.save')}
             </Button>
           </form>
@@ -211,11 +212,11 @@ export default function ProfilePage() {
           <SubscriptionCard
             user={{
               subscription_status: profile.subscription_status,
-              subscription_expires_at: profile.subscription_expires_at,
+              subscription_expires_at: profile.subscription_expires_at?.toISOString() || null,
               stripe_customer_id: profile.stripe_customer_id,
             }}
             tenantLimits={{
-              plan_type: usageData.plan_type || 'trial',
+              plan_type: (usageData.plan_type === 'enterprise' ? 'premium' : usageData.plan_type) || 'trial',
               max_documents: usageData.documents?.limit || 0,
               max_messages_per_month: usageData.messages?.limit || 0,
             }}

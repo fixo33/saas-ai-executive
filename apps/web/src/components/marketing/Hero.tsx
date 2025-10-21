@@ -31,7 +31,7 @@ export function Hero() {
 
             {/* CTA Button */}
             <div className="flex flex-col gap-4 sm:flex-row">
-              <Button variant="primary-glow" size="lg" asChild>
+              <Button variant="default" size="lg" asChild>
                 <Link href="/register">
                   {t('cta')}
                 </Link>

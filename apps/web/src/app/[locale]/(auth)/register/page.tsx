@@ -290,7 +290,7 @@ export default function RegisterPage() {
               </Alert>
             )}
 
-            <Button variant="primary-glow" type="submit" className="w-full" disabled={loading}>
+            <Button variant="default" type="submit" className="w-full" disabled={loading}>
               {loading ? t('submitting') : t('submit')}
             </Button>
           </form>

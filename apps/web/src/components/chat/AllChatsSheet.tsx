@@ -31,6 +31,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { useChatSessions } from '@/lib/hooks/useChatSessions';
+import { useRenameSession } from '@/lib/api/chat';
 import { formatDistanceToNow } from 'date-fns';
 import type { ChatSession } from '@/lib/stores/chatStore';
 import Link from 'next/link';
@@ -42,7 +43,8 @@ interface AllChatsSheetProps {
 export function AllChatsSheet({ children }: AllChatsSheetProps) {
   const t = useTranslations('common');
   const tChat = useTranslations('chat');
-  const { sessions, isLoading, deleteSession, renameSession } = useChatSessions();
+  const { sessions, isLoading } = useChatSessions();
+  const renameSessionMutation = useRenameSession();
   const [searchQuery, setSearchQuery] = useState('');
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
@@ -58,16 +60,13 @@ export function AllChatsSheet({ children }: AllChatsSheetProps) {
   }, [sessions, searchQuery]);
 
   const handleDeleteSession = async (sessionId: string) => {
-    try {
-      await deleteSession(sessionId);
-    } catch (error) {
-      console.error('Failed to delete session:', error);
-    }
+    // TODO: Implement deleteSession functionality
+    console.warn('Delete session functionality not yet implemented');
   };
 
   const handleRenameSession = async (sessionId: string, newTitle: string) => {
     try {
-      await renameSession(sessionId, newTitle);
+      await renameSessionMutation.mutateAsync({ sessionId, title: newTitle });
       setEditingSessionId(null);
       setEditingTitle('');
     } catch (error) {

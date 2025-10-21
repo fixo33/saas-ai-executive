@@ -62,7 +62,7 @@ export function MarketingNavbar() {
               </Button>
             </Link>
             <Link href={`/${locale}/register`}>
-              <Button variant="primary-glow" size="sm">
+              <Button variant="default" size="sm">
                 {t('register')}
               </Button>
             </Link>
@@ -106,7 +106,7 @@ export function MarketingNavbar() {
               </Button>
             </Link>
             <Link href={`/${locale}/register`} onClick={closeMenu}>
-              <Button variant="primary-glow" size="lg" className="w-full">
+              <Button variant="default" size="lg" className="w-full">
                 {t('register')}
               </Button>
             </Link>

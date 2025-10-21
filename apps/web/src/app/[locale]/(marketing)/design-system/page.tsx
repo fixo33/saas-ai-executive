@@ -415,16 +415,16 @@ export default function DesignSystemPage() {
               title="Buttons"
               description="Primary interactive elements with multiple variants"
               code={`<Button variant="default">Default</Button>
-<Button variant="primary-glow">Primary Glow</Button>
-<Button variant="glass">Glass</Button>
+<Button variant="default">Primary Glow</Button>
+<Button variant="outline">Glass</Button>
 <Button variant="ghost">Ghost</Button>
 <Button variant="outline">Outline</Button>
 <Button variant="destructive">Destructive</Button>`}
             >
               <div className="flex flex-wrap gap-3">
                 <Button variant="default">Default</Button>
-                <Button variant="primary-glow">Primary Glow</Button>
-                <Button variant="glass">Glass</Button>
+                <Button variant="default">Primary Glow</Button>
+                <Button variant="outline">Glass</Button>
                 <Button variant="ghost">Ghost</Button>
                 <Button variant="outline">Outline</Button>
                 <Button variant="destructive">Destructive</Button>
