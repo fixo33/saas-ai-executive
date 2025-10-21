@@ -61,7 +61,9 @@ jest.mock('date-fns/locale', () => ({
 
 // Mock ReactMarkdown
 jest.mock('react-markdown', () => {
-  return ({ children }: any) => <div data-testid="react-markdown">{children}</div>;
+  const MockReactMarkdown = ({ children }: any) => <div data-testid="react-markdown">{children}</div>;
+  MockReactMarkdown.displayName = 'MockReactMarkdown';
+  return MockReactMarkdown;
 });
 
 describe('MessageList', () => {

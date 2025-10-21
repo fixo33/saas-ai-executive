@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react'
+import Link from 'next/link'
 import { axe } from 'jest-axe'
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../card'
 
@@ -173,9 +174,9 @@ describe('Card Accessibility', () => {
         </CardHeader>
         <CardContent>
           <p>Here are some useful links:</p>
-          <a href="/about">About us</a>
-          <a href="/contact">Contact</a>
-          <a href="/help" aria-describedby="help-desc">Get help</a>
+          <Link href="/about">About us</Link>
+          <Link href="/contact">Contact</Link>
+          <Link href="/help" aria-describedby="help-desc">Get help</Link>
           <div id="help-desc">Find answers to common questions</div>
         </CardContent>
       </Card>

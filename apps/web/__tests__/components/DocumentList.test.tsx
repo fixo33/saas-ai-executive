@@ -9,7 +9,7 @@ jest.mock('@/lib/api/documents', () => ({
 
 import { useDocuments } from '@/lib/api/documents';
 
-const createWrapper = () => {
+const Wrapper = ({ children }: { children: React.ReactNode }) => {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: {
@@ -17,9 +17,7 @@ const createWrapper = () => {
       },
     },
   });
-  return ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  );
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 };
 
 describe('DocumentList', () => {
@@ -34,7 +32,7 @@ describe('DocumentList', () => {
       error: null,
     });
 
-    const { container } = render(<DocumentList />, { wrapper: createWrapper() });
+    const { container } = render(<DocumentList />, { wrapper: Wrapper });
 
     // Should show 3 skeleton loaders
     const skeletons = container.querySelectorAll('.animate-pulse');
@@ -48,7 +46,7 @@ describe('DocumentList', () => {
       error: new Error('Failed to fetch documents'),
     });
 
-    render(<DocumentList />, { wrapper: createWrapper() });
+    render(<DocumentList />, { wrapper: Wrapper });
 
     expect(
       screen.getByText(/Error loading documents: Failed to fetch documents/i)
@@ -62,7 +60,7 @@ describe('DocumentList', () => {
       error: null,
     });
 
-    render(<DocumentList />, { wrapper: createWrapper() });
+    render(<DocumentList />, { wrapper: Wrapper });
 
     expect(screen.getByText('No documents uploaded yet')).toBeInTheDocument();
   });
@@ -99,7 +97,7 @@ describe('DocumentList', () => {
       error: null,
     });
 
-    render(<DocumentList />, { wrapper: createWrapper() });
+    render(<DocumentList />, { wrapper: Wrapper });
 
     expect(screen.getByText('financial-report.pdf')).toBeInTheDocument();
     expect(screen.getByText('budget.xlsx')).toBeInTheDocument();
@@ -148,7 +146,7 @@ describe('DocumentList', () => {
       error: null,
     });
 
-    const { container } = render(<DocumentList />, { wrapper: createWrapper() });
+    const { container } = render(<DocumentList />, { wrapper: Wrapper });
 
     // Should have 3 file icons (one per document)
     const icons = container.querySelectorAll('svg');
@@ -187,7 +185,7 @@ describe('DocumentList', () => {
       error: null,
     });
 
-    render(<DocumentList />, { wrapper: createWrapper() });
+    render(<DocumentList />, { wrapper: Wrapper });
 
     expect(screen.getByText('Pending')).toBeInTheDocument();
     expect(screen.getByText('Completed')).toBeInTheDocument();
@@ -225,7 +223,7 @@ describe('DocumentList', () => {
       error: null,
     });
 
-    render(<DocumentList />, { wrapper: createWrapper() });
+    render(<DocumentList />, { wrapper: Wrapper });
 
     expect(screen.getByText(/1 KB/i)).toBeInTheDocument();
     expect(screen.getByText(/1 MB/i)).toBeInTheDocument();
@@ -252,7 +250,7 @@ describe('DocumentList', () => {
       error: null,
     });
 
-    render(<DocumentList />, { wrapper: createWrapper() });
+    render(<DocumentList />, { wrapper: Wrapper });
 
     // Date should be formatted (checking for common date elements)
     expect(screen.getByText(/document.pdf/i)).toBeInTheDocument();
@@ -265,7 +263,7 @@ describe('DocumentList', () => {
       error: null,
     });
 
-    render(<DocumentList />, { wrapper: createWrapper() });
+    render(<DocumentList />, { wrapper: Wrapper });
 
     // Verify that useDocuments was called (which has refetchInterval: 3000 configured)
     expect(useDocuments).toHaveBeenCalled();

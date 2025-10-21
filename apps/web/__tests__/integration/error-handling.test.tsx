@@ -59,7 +59,6 @@ describe('Error Handling Integration Tests', () => {
         userMessage: 'Authentication required. Please log in.',
       };
 
-      const { useChat } = require('@ai-sdk/react');
       const mockUseChat = {
         error: mockError,
         isLoading: false,
@@ -91,7 +90,6 @@ describe('Error Handling Integration Tests', () => {
         userMessage: 'Connection was lost. Please refresh and try again.',
       };
 
-      const { useChat } = require('@ai-sdk/react');
       const mockUseChat = {
         error: mockError,
         isLoading: false,
@@ -124,7 +122,6 @@ describe('Error Handling Integration Tests', () => {
         userMessage: 'Too many requests. Please wait a moment and try again.',
       };
 
-      const { useChat } = require('@ai-sdk/react');
       const mockUseChat = {
         error: mockError,
         isLoading: false,
@@ -156,7 +153,6 @@ describe('Error Handling Integration Tests', () => {
         userMessage: 'Document processing service unavailable. Please try again later.',
       };
 
-      const { useChat } = require('@ai-sdk/react');
       const mockUseChat = {
         error: mockError,
         isLoading: false,
@@ -189,7 +185,6 @@ describe('Error Handling Integration Tests', () => {
       };
 
       const mockHandleSubmit = jest.fn();
-      const { useChat } = require('@ai-sdk/react');
       const mockUseChat = {
         error: mockError,
         isLoading: false,
@@ -460,7 +455,6 @@ describe('Error Handling Integration Tests', () => {
       };
 
       const mockHandleSubmit = jest.fn();
-      const { useChat } = require('@ai-sdk/react');
       const mockUseChat = {
         error: mockError,
         isLoading: false,
@@ -499,7 +493,6 @@ describe('Error Handling Integration Tests', () => {
         userMessage: 'Authentication required.',
       };
 
-      const { useChat } = require('@ai-sdk/react');
       const mockUseChat = {
         error: mockError,
         isLoading: false,
@@ -530,7 +523,6 @@ describe('Error Handling Integration Tests', () => {
         userMessage: 'Connection was lost. Please refresh and try again.',
       };
 
-      const { useChat } = require('@ai-sdk/react');
       const mockUseChat = {
         error: mockError,
         isLoading: false,

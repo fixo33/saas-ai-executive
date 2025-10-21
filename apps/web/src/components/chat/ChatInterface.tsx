@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useChat } from '@ai-sdk/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Card } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -36,6 +35,8 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
     message: string;
   }>({ open: false, message: '' });
   const [input, setInput] = useState('');
+  const [messages, setMessages] = useState<any[]>([]);
+  const [isStreaming, setIsStreaming] = useState(false);
 
   const { token } = useAuth();
   const { refreshUsage } = useUsageRefresh();
@@ -43,37 +44,32 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
   const { data: historyData, isLoading: historyLoading, error: historyError } = useChatHistory(sessionId);
   const renameSessionMutation = useRenameSession();
 
-  // Track loading state for custom streaming
-  const [isStreaming, setIsStreaming] = useState(false);
+  // Transform chat history to AI SDK Message format and update messages
+  useEffect(() => {
+    if (historyData?.messages) {
+      const transformedMessages = historyData.messages.map(msg => ({
+        id: msg.id,
+        role: msg.role as 'user' | 'assistant' | 'system',
+        parts: [{ type: 'text', text: msg.content }],
+        createdAt: new Date(msg.created_at),
+        ...(msg.citations && { metadata: { citations: msg.citations } })
+      }));
+      setMessages(transformedMessages);
+    }
+  }, [historyData]);
 
-  // Transform chat history to AI SDK Message format
-  const initialMessages = historyData?.messages.map(msg => ({
-    id: msg.id,
-    role: msg.role as 'user' | 'assistant' | 'system',
-    parts: [{ type: 'text', text: msg.content }],
-    createdAt: new Date(msg.created_at),
-    ...(msg.citations && { metadata: { citations: msg.citations } })
-  })) || [];
-
-  // Configure AI SDK to connect with our backend streaming endpoint
-  const chat = useChat({
-    api: '/api/chat/stream',
-    initialMessages: initialMessages,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token && { Authorization: `Bearer ${token}` }),
-    },
-    // Function to generate the request body for each message
-    onFinish: () => {
-      // Clear any streaming errors and refresh usage
-      setStreamingError(null);
-      refreshUsage();
-    },
-    onError: (error) => {
-      console.error('AI SDK Error:', error);
-      setStreamingError(error.message);
-    },
-  });
+  // Custom chat object for compatibility
+  const chat: {
+    messages: any[];
+    setMessages: React.Dispatch<React.SetStateAction<any[]>>;
+    status: 'idle' | 'loading' | 'error';
+    error: string | null;
+  } = {
+    messages,
+    setMessages,
+    status: isStreaming ? 'loading' : 'idle',
+    error: null,
+  };
 
   // Custom function to send messages with our specific format
   const handleSendMessage = async (messageContent: string) => {
@@ -151,23 +147,31 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
       }
     } catch (error) {
       console.error('Streaming error:', error);
-      setStreamingError(error.message);
+      const streamingErrorMessage = typeof error === 'object' && error !== null && 'message' in error
+        ? (error as { message: string }).message
+        : String(error);
+      setStreamingError(streamingErrorMessage);
       setIsStreaming(false);
     }
   };
 
-  const { messages, setMessages, sendMessage, status, error } = chat;
+  const { status, error } = chat;
 
   // Handle errors from the chat
   useEffect(() => {
     if (error) {
       console.error('Chat error:', error);
 
+      // Type guard for error with message property
+      const errorMessage = error && typeof error === 'object' && error !== null && 'message' in error
+        ? (error as { message: string }).message
+        : String(error || 'Unknown error');
+
       // Enhanced error handling with toast notifications
       const enhancedError = error as EnhancedApiError;
 
       // Handle specific error types with appropriate toast notifications
-      if (error.message.includes('401') || error.message.includes('Unauthorized')) {
+      if (errorMessage.includes('401') || errorMessage.includes('Unauthorized')) {
         // TODO: Fix toast API for new version
         // toast({
         //   title: "Authentication Required",
@@ -180,15 +184,15 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
         document.cookie = 'auth_token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
         router.push('/login');
 
-      } else if (error.message.includes('403') || error.message.includes('Forbidden')) {
+      } else if (errorMessage.includes('403') || errorMessage.includes('Forbidden')) {
         // Enhanced subscription error validation for security
         let isSubscriptionError = false;
         let safeErrorMessage = "Access denied. Please check your subscription status.";
 
         try {
           // Try to parse error as JSON for structured error handling
-          const errorData = typeof error.message === 'string' && error.message.includes('{')
-            ? JSON.parse(error.message.substring(error.message.indexOf('{')))
+          const errorData = typeof errorMessage === 'string' && errorMessage.includes('{')
+            ? JSON.parse(errorMessage.substring(errorMessage.indexOf('{')))
             : null;
 
           // Check for subscription-related error codes in structured error
@@ -201,16 +205,16 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
           }
         } catch {
           // Fallback to string-based detection for non-JSON errors
-          isSubscriptionError = error.message.includes('SUBSCRIPTION_REQUIRED') ||
-                               error.message.includes('subscription') ||
-                               error.message.includes('expired') ||
-                               error.message.includes('trial');
+          isSubscriptionError = errorMessage.includes('SUBSCRIPTION_REQUIRED') ||
+                               errorMessage.includes('subscription') ||
+                               errorMessage.includes('expired') ||
+                               errorMessage.includes('trial');
         }
 
         // Log security event for monitoring
         if (isSubscriptionError) {
           console.warn('Subscription access denied:', {
-            error: error.message,
+            error: errorMessage,
             timestamp: new Date().toISOString(),
             sessionId: sessionId.substring(0, 8) + '...' // Log partial session ID for privacy
           });
@@ -234,7 +238,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
           setTimeout(() => router.push('/chat'), 3000);
         }
 
-      } else if (error.message.includes('503') || error.message.includes('Service Unavailable') || enhancedError.errorCode === 'WORKER_UNAVAILABLE') {
+      } else if (errorMessage.includes('503') || errorMessage.includes('Service Unavailable') || enhancedError.errorCode === 'WORKER_UNAVAILABLE') {
         // TODO: Fix toast API for new version
         // toast({
         //   title: "Service Unavailable",
@@ -242,7 +246,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
         //   variant: "destructive",
         // });
 
-      } else if (error.message.includes('429') || enhancedError.errorCode === 'RATE_LIMIT_EXCEEDED') {
+      } else if (errorMessage.includes('429') || enhancedError.errorCode === 'RATE_LIMIT_EXCEEDED') {
         // TODO: Fix toast API for new version
         // toast({
         //   title: "Rate Limited",
@@ -250,7 +254,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
         //   variant: "destructive",
         // });
 
-      } else if (error.message.includes('408') || enhancedError.errorCode === 'STREAM_INTERRUPTED') {
+      } else if (errorMessage.includes('408') || enhancedError.errorCode === 'STREAM_INTERRUPTED') {
         // TODO: Fix toast API for new version
         // toast({
         //   title: "Connection Lost",
@@ -258,7 +262,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
         //   variant: "destructive",
         // });
 
-      } else if (error.message.includes('500') || enhancedError.errorCode === 'INTERNAL_SERVER_ERROR') {
+      } else if (errorMessage.includes('500') || enhancedError.errorCode === 'INTERNAL_SERVER_ERROR') {
         // TODO: Fix toast API for new version
         // toast({
         //   title: "Server Error",
@@ -279,17 +283,17 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
       }
 
       // Set streaming error state for UI updates
-      setStreamingError(enhancedError.userMessage || error.message);
+      setStreamingError(enhancedError.userMessage || errorMessage);
     }
   }, [error, router, sessionId]);
 
   // Handle completion of messages and refresh usage
   useEffect(() => {
-    if (status === 'idle' && messages.length > 0 && !streamingError) {
+    if (!isStreaming && messages.length > 0 && !streamingError) {
       // Chat completed successfully, refresh usage metrics
       refreshUsage();
     }
-  }, [status, messages, streamingError, refreshUsage]);
+  }, [isStreaming, messages, streamingError, refreshUsage]);
 
   // Use our custom streaming state for loading indicator
   const isLoading = isStreaming;
