@@ -43,7 +43,7 @@ function TrialCountdown({ daysRemaining }: { daysRemaining: number }) {
               {t('usage.trial.expiringSoon', { days: daysRemaining })}
             </p>
             <Button
-              variant="primary-glow"
+              variant="default"
               size="sm"
               className="mt-2"
               onClick={() => {/* Handle upgrade */}}
@@ -244,7 +244,7 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
 
           <div className="pt-4 border-t">
             <div className="flex flex-col sm:flex-row gap-3">
-              <Button onClick={handleUpgrade} variant="primary-glow" className="flex-1">
+              <Button onClick={handleUpgrade} variant="default" className="flex-1">
                 {translateOrFallback('usage.planDetails.upgrade', 'Upgrade')}
               </Button>
               <Button onClick={handleContact} variant="ghost" className="flex-1">
