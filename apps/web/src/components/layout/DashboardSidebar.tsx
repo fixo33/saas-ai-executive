@@ -216,7 +216,7 @@ export function DashboardSidebar() {
   const sidebarContent = (
     <TooltipProvider>
       <aside
-        className={`h-screen flex flex-col border-r bg-card/50 backdrop-blur-md transition-all duration-200 ease-in-out ${
+        className={`h-[100vh] flex flex-col border-r bg-card/50 backdrop-blur-md transition-all duration-200 ease-in-out overflow-hidden ${
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         } lg:flex fixed lg:relative z-50 ${
           isCollapsed ? 'lg:w-16' : 'lg:w-[260px]'
@@ -269,49 +269,57 @@ export function DashboardSidebar() {
 
       {/* Recent Chat Sessions - Only show when expanded */}
       {!isCollapsed && (
-        <ScrollArea className="flex-1 px-2">
-          <div className="space-y-1" role="list">
-            {isLoading ? (
-              // Loading skeleton
-              Array.from({ length: 3 }).map((_, index) => (
-                <div key={index} className="p-3 rounded-md bg-card/30">
-                  <div className="h-4 bg-muted rounded animate-pulse mb-2"></div>
-                  <div className="h-3 bg-muted rounded animate-pulse w-20"></div>
-                </div>
-              ))
-            ) : recentSessions.length > 0 ? (
-              recentSessions.map((session: ChatSession) => (
-                <ChatSessionItem
-                  key={session.id}
-                  session={session}
-                  isActive={pathname === `/chat/${session.id}`}
-                  isCollapsed={isCollapsed}
-                />
-              ))
-            ) : (
-              // Empty state
-              <div className="p-4 text-center text-muted">
-                <MessageSquarePlus className="mx-auto h-8 w-8 mb-2 opacity-50" />
-                <p className="text-sm">No conversations yet.</p>
-                <p className="text-xs">Start your first chat!</p>
-              </div>
-            )}
-
-          {/* "See all" button - only show when expanded and there are sessions */}
-          {sessions.length > 10 && (
-            <div className="px-2 pb-2">
-              <AllChatsSheet>
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start text-sm h-8 hover:bg-card/80"
-                >
-                  See all ({sessions.length})
-                </Button>
-              </AllChatsSheet>
-            </div>
-          )}
+        <div className="flex flex-col flex-1 min-h-0 max-h-[calc(100vh-280px)]">
+          <div className="px-4 py-2 flex-shrink-0">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              Recent Chats
+            </h3>
           </div>
-        </ScrollArea>
+          <ScrollArea className="flex-1 px-2">
+            <div className="space-y-1 pb-2" role="list">
+              {isLoading ? (
+                // Loading skeleton
+                Array.from({ length: 3 }).map((_, index) => (
+                  <div key={index} className="p-3 rounded-md bg-card/30">
+                    <div className="h-4 bg-muted rounded animate-pulse mb-2"></div>
+                    <div className="h-3 bg-muted rounded animate-pulse w-20"></div>
+                  </div>
+                ))
+              ) : recentSessions.length > 0 ? (
+                <>
+                  {recentSessions.map((session: ChatSession) => (
+                    <ChatSessionItem
+                      key={session.id}
+                      session={session}
+                      isActive={pathname === `/chat/${session.id}`}
+                      isCollapsed={isCollapsed}
+                    />
+                  ))}
+                  {/* "See all" button - only show when expanded and there are sessions */}
+                  {sessions.length > 10 && (
+                    <div className="px-2 pt-2 border-t">
+                      <AllChatsSheet>
+                        <Button
+                          variant="ghost"
+                          className="w-full justify-start text-sm h-8 hover:bg-card/80"
+                        >
+                          See all ({sessions.length})
+                        </Button>
+                      </AllChatsSheet>
+                    </div>
+                  )}
+                </>
+              ) : (
+                // Empty state
+                <div className="p-4 text-center text-muted">
+                  <MessageSquarePlus className="mx-auto h-8 w-8 mb-2 opacity-50" />
+                  <p className="text-sm">No conversations yet.</p>
+                  <p className="text-xs">Start your first chat!</p>
+                </div>
+              )}
+            </div>
+          </ScrollArea>
+        </div>
       )}
 
       {/* Collapsed state - Show search button */}
@@ -331,8 +339,15 @@ export function DashboardSidebar() {
       )}
 
       {/* Navigation Links */}
-      <nav className="border-t p-2" aria-label="Site navigation">
-        <div className="space-y-1">
+      <nav className="border-t" aria-label="Site navigation">
+        {!isCollapsed && (
+          <div className="px-4 py-2">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+              Menu
+            </h3>
+          </div>
+        )}
+        <div className="p-2 space-y-1">
           {navigationLinks.map((link) => (
             <NavigationLinkItem
               key={link.href}

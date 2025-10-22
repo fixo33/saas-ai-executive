@@ -58,3 +58,5 @@ coverage/
 
 # E2E test artifacts
 *.trace
+
+*screenshot.png

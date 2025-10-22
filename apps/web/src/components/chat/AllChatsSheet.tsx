@@ -95,8 +95,8 @@ export function AllChatsSheet({ children }: AllChatsSheetProps) {
       <SheetTrigger asChild>
         {children}
       </SheetTrigger>
-      <SheetContent side="left" className="w-[400px] p-0 bg-card/50 backdrop-blur-md">
-        <SheetHeader className="p-6 border-b">
+      <SheetContent side="left" className="w-[400px] p-0 bg-card/50 backdrop-blur-md overflow-hidden">
+        <SheetHeader className="p-6 border-b flex-shrink-0">
           <div className="flex items-center justify-between">
             <SheetTitle className="text-lg font-semibold">
               All Conversations
@@ -108,7 +108,7 @@ export function AllChatsSheet({ children }: AllChatsSheetProps) {
         </SheetHeader>
 
         {/* Search Bar */}
-        <div className="p-4 border-b">
+        <div className="p-4 border-b flex-shrink-0">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -121,7 +121,7 @@ export function AllChatsSheet({ children }: AllChatsSheetProps) {
         </div>
 
         {/* Chat Sessions List */}
-        <ScrollArea className="flex-1">
+        <ScrollArea className="flex-1 h-[calc(100vh-200px)]">
           <div className="p-2 space-y-1">
             {isLoading ? (
               // Loading skeleton
