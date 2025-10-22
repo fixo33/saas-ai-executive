@@ -237,7 +237,7 @@ export function UsageDashboard({ usage, onUpgrade, onContact }: UsageDashboardPr
                 {translateOrFallback('usage.planDetails.nextReset', 'Next reset')}:{' '}
               </span>
               <span className="font-medium text-foreground">
-                {usage.usage_reset_date!.toLocaleDateString()}
+                {usage.usage_reset_date!.toLocaleString()}
               </span>
             </div>
           )}

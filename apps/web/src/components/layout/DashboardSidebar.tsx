@@ -275,7 +275,7 @@ export function DashboardSidebar() {
               Recent Chats
             </h3>
           </div>
-          <ScrollArea className="flex-1 px-2 max-h-[calc(100vh-320px)]">
+          <ScrollArea className="flex-1 px-2 max-h-[calc(100vh-420px)]">
             <div className="space-y-1 pb-2" role="list">
               {isLoading ? (
                 // Loading skeleton

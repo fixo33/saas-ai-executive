@@ -125,24 +125,25 @@ export class UsageService {
   async getDashboardUsage(tenantId: string): Promise<UsageDashboard> {
     try {
       // Fetch tenant usage, limits, and subscription info in parallel
-      const [usage, limits, tenant] = await Promise.all([
+      const [usage, limits, user] = await Promise.all([
         this.prisma.tenantUsage.findUnique({
           where: { tenantId },
         }),
         this.prisma.tenantLimits.findUnique({
           where: { tenantId },
         }),
-        this.prisma.tenant.findUnique({
-          where: { id: tenantId },
+        this.prisma.user.findFirst({
+          where: { tenantId },
           select: {
             subscriptionStatus: true,
-            trialEndsAt: true,
+            subscriptionExpiresAt: true,
           },
+          orderBy: { createdAt: 'asc' }, // Get the first user of the tenant
         }),
       ]);
 
-      if (!usage || !limits || !tenant) {
-        throw new Error('Usage, limits, or tenant not found');
+      if (!usage || !limits) {
+        throw new Error('Usage or limits not found for tenant');
       }
 
       // Get current values
@@ -159,9 +160,9 @@ export class UsageService {
 
       // Calculate days until trial expiry
       let daysUntilTrialExpiry: number | null = null;
-      if (tenant.subscriptionStatus === 'trial' && tenant.trialEndsAt) {
+      if (user?.subscriptionStatus === 'trial' && user?.subscriptionExpiresAt) {
         const now = new Date();
-        const trialEnd = new Date(tenant.trialEndsAt);
+        const trialEnd = new Date(user.subscriptionExpiresAt);
         const diffTime = trialEnd.getTime() - now.getTime();
         daysUntilTrialExpiry = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
         if (daysUntilTrialExpiry < 0) daysUntilTrialExpiry = 0;
@@ -174,7 +175,7 @@ export class UsageService {
 
       // Map subscription status
       const subscriptionStatus: 'trial' | 'active' | 'inactive' =
-        tenant.subscriptionStatus as 'trial' | 'active' | 'inactive';
+        (user?.subscriptionStatus as 'trial' | 'active' | 'inactive') || 'trial';
 
       return {
         tenant_id: tenantId,

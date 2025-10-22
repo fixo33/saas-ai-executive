@@ -16,7 +16,7 @@ export interface UsageDashboard {
   subscription_status: 'trial' | 'active' | 'inactive';
   days_until_trial_expiry: number | null;
   // Additional fields from API
-  usage_reset_date?: Date | null;
+  usage_reset_date?: Date | string | null;
 }
 
 export interface UsageAlerts {

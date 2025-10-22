@@ -12,7 +12,7 @@ interface UsageProgressCardProps {
   current: number;
   limit: number;
   percentage: number;
-  resetDate?: Date | null;
+  resetDate?: Date | string | null;
 }
 
 // Progress color coding function
@@ -64,19 +64,22 @@ export function UsageProgressCard({
   const progressVariant = getProgressVariant(percentage);
 
   // Format reset date for premium users
-  const formatResetDate = (date: Date | null) => {
+  const formatResetDate = (date: Date | string | null) => {
     if (!date) return null;
-    return date.toLocaleDateString(undefined, {
+    const dateObj = date instanceof Date ? date : new Date(date);
+    return dateObj.toLocaleDateString(undefined, {
       month: 'short',
       day: 'numeric'
     });
   };
 
   // Calculate days until reset
-  const getDaysUntilReset = (resetDate: Date | null) => {
+  const getDaysUntilReset = (resetDate: Date | string | null) => {
     if (!resetDate) return null;
     const now = new Date();
-    const diffTime = resetDate.getTime() - now.getTime();
+    // Handle both Date objects and ISO string dates from API
+    const resetDateObj = resetDate instanceof Date ? resetDate : new Date(resetDate);
+    const diffTime = resetDateObj.getTime() - now.getTime();
     const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     return diffDays > 0 ? diffDays : 0;
   };
