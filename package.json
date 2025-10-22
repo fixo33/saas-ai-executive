@@ -26,7 +26,8 @@
     "npm": ">=10.0.0"
   },
   "dependencies": {
-    "date-fns": "^3.6.0"
+    "date-fns": "^3.6.0",
+    "jsonwebtoken": "^9.0.2"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.2",

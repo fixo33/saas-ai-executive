@@ -5,7 +5,8 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 
 export interface JwtPayload {
   sub: string;
-  tenant_id: string;
+  tenant_id?: string;  // Optional for backward compatibility
+  tenantId?: string;   // Support both formats
   email: string;
 }
 
@@ -31,17 +32,19 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload): Promise<UserFromJwt> {
-    // CRITICAL SECURITY: Validate tenant_id exists in JWT payload
-    // Without this check, tokens without tenant_id would be accepted, breaking tenant isolation
-    if (!payload.tenant_id) {
+    // CRITICAL SECURITY: Validate tenant identifier exists in JWT payload
+    // Support both tenant_id (snake_case) and tenantId (camelCase) for backward compatibility
+    const tenantIdentifier = payload.tenant_id || payload.tenantId;
+
+    if (!tenantIdentifier) {
       throw new UnauthorizedException(
-        'JWT payload missing required tenant_id claim',
+        'JWT payload missing required tenant identifier (tenant_id or tenantId)',
       );
     }
 
     return {
       userId: payload.sub,
-      tenantId: payload.tenant_id,
+      tenantId: tenantIdentifier,
       email: payload.email,
     };
   }
