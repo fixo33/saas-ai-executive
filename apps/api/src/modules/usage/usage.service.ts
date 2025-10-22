@@ -6,16 +6,21 @@ import {
 import { PrismaService } from '../../prisma/prisma.service';
 
 export interface UsageDashboard {
-  documents_count: number;
-  messages_this_month: number;
-  messages_total: number;
-  limits: {
-    max_documents: number;
-    max_messages_per_month: number;
+  tenant_id: string;
+  plan_type: 'trial' | 'premium' | 'enterprise';
+  documents: {
+    current: number;
+    limit: number;
+    percentage: number;
   };
-  plan_type: string;
-  usage_reset_date: Date;
-  last_message_at?: Date;
+  messages: {
+    current: number;
+    limit: number;
+    percentage: number;
+  };
+  subscription_status: 'trial' | 'active' | 'inactive';
+  days_until_trial_expiry: number | null;
+  usage_reset_date: Date | null;
 }
 
 @Injectable()
@@ -80,7 +85,7 @@ export class UsageService {
     }
   }
 
-  async getCurrentUsage(tenantId: string): Promise<UsageDashboard> {
+  async getCurrentUsage(tenantId: string): Promise<any> {
     try {
       // Fetch tenant usage and limits in parallel
       const [usage, limits] = await Promise.all([
@@ -118,8 +123,82 @@ export class UsageService {
   }
 
   async getDashboardUsage(tenantId: string): Promise<UsageDashboard> {
-    // For now, use the same logic as getCurrentUsage
-    // This can be extended later to include additional dashboard-specific data
-    return this.getCurrentUsage(tenantId);
+    try {
+      // Fetch tenant usage, limits, and subscription info in parallel
+      const [usage, limits, tenant] = await Promise.all([
+        this.prisma.tenantUsage.findUnique({
+          where: { tenantId },
+        }),
+        this.prisma.tenantLimits.findUnique({
+          where: { tenantId },
+        }),
+        this.prisma.tenant.findUnique({
+          where: { id: tenantId },
+          select: {
+            subscriptionStatus: true,
+            trialEndsAt: true,
+          },
+        }),
+      ]);
+
+      if (!usage || !limits || !tenant) {
+        throw new Error('Usage, limits, or tenant not found');
+      }
+
+      // Get current values
+      const documentsCurrent = usage.documentsCount;
+      const messagesCurrent = usage.messagesThisMonth;
+
+      // Get limits
+      const documentsLimit = limits.maxDocuments;
+      const messagesLimit = limits.maxMessagesPerMonth;
+
+      // Calculate percentages
+      const documentsPercentage = documentsLimit > 0 ? documentsCurrent / documentsLimit : 0;
+      const messagesPercentage = messagesLimit > 0 ? messagesCurrent / messagesLimit : 0;
+
+      // Calculate days until trial expiry
+      let daysUntilTrialExpiry: number | null = null;
+      if (tenant.subscriptionStatus === 'trial' && tenant.trialEndsAt) {
+        const now = new Date();
+        const trialEnd = new Date(tenant.trialEndsAt);
+        const diffTime = trialEnd.getTime() - now.getTime();
+        daysUntilTrialExpiry = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        if (daysUntilTrialExpiry < 0) daysUntilTrialExpiry = 0;
+      }
+
+      // Map plan type
+      const planType: 'trial' | 'premium' | 'enterprise' =
+        limits.planType === 'trial' ? 'trial' :
+        limits.planType === 'premium' ? 'premium' : 'enterprise';
+
+      // Map subscription status
+      const subscriptionStatus: 'trial' | 'active' | 'inactive' =
+        tenant.subscriptionStatus as 'trial' | 'active' | 'inactive';
+
+      return {
+        tenant_id: tenantId,
+        plan_type: planType,
+        documents: {
+          current: documentsCurrent,
+          limit: documentsLimit,
+          percentage: documentsPercentage,
+        },
+        messages: {
+          current: messagesCurrent,
+          limit: messagesLimit,
+          percentage: messagesPercentage,
+        },
+        subscription_status: subscriptionStatus,
+        days_until_trial_expiry: daysUntilTrialExpiry,
+        usage_reset_date: usage.usageResetDate,
+      };
+    } catch (error) {
+      this.logger.error(
+        `Failed to get dashboard usage for tenant ${tenantId}`,
+        error,
+      );
+      throw new InternalServerErrorException('Failed to retrieve dashboard usage data');
+    }
   }
 }

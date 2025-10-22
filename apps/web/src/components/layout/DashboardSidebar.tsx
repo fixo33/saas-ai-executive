@@ -173,7 +173,7 @@ export function DashboardSidebar() {
     { href: '/documents', label: 'Documents', icon: FileText },
     { href: '/usage', label: 'Usage & Limits', icon: BarChart3 },
     { href: '/profile', label: 'Profile', icon: User },
-    { href: '/settings', label: 'Settings', icon: Settings, disabled: true },
+    { href: '/settings', label: 'Settings', icon: Settings },
   ], []);
 
   // Memoize active link check
@@ -216,7 +216,7 @@ export function DashboardSidebar() {
   const sidebarContent = (
     <TooltipProvider>
       <aside
-        className={`h-[100vh] flex flex-col border-r bg-card/50 backdrop-blur-md transition-all duration-200 ease-in-out overflow-hidden ${
+        className={`h-[100vh] flex flex-col border-r bg-card/50 backdrop-blur-md transition-all duration-200 ease-in-out overflow-y-auto overflow-x-hidden ${
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         } lg:flex fixed lg:relative z-50 ${
           isCollapsed ? 'lg:w-16' : 'lg:w-[260px]'
@@ -269,13 +269,13 @@ export function DashboardSidebar() {
 
       {/* Recent Chat Sessions - Only show when expanded */}
       {!isCollapsed && (
-        <div className="flex flex-col flex-1 min-h-0 max-h-[calc(100vh-280px)]">
+        <div className="flex flex-col flex-1 min-h-0">
           <div className="px-4 py-2 flex-shrink-0">
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
               Recent Chats
             </h3>
           </div>
-          <ScrollArea className="flex-1 px-2">
+          <ScrollArea className="flex-1 px-2 max-h-[calc(100vh-320px)]">
             <div className="space-y-1 pb-2" role="list">
               {isLoading ? (
                 // Loading skeleton
@@ -339,11 +339,11 @@ export function DashboardSidebar() {
       )}
 
       {/* Navigation Links */}
-      <nav className="border-t" aria-label="Site navigation">
+      <nav className="border-t" aria-label="Main menu">
         {!isCollapsed && (
           <div className="px-4 py-2">
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              Menu
+              Navigation
             </h3>
           </div>
         )}

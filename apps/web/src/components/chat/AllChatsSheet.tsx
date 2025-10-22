@@ -48,6 +48,8 @@ export function AllChatsSheet({ children }: AllChatsSheetProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [editingSessionId, setEditingSessionId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
+  const [pageSize] = useState(20);
+  const [currentPage, setCurrentPage] = useState(1);
 
   // Filter sessions based on search query
   const filteredSessions = useMemo(() => {
@@ -58,6 +60,20 @@ export function AllChatsSheet({ children }: AllChatsSheetProps) {
       session.title.toLowerCase().includes(query)
     );
   }, [sessions, searchQuery]);
+
+  // Paginate sessions
+  const paginatedSessions = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    return filteredSessions.slice(startIndex, endIndex);
+  }, [filteredSessions, currentPage, pageSize]);
+
+  const totalPages = Math.ceil(filteredSessions.length / pageSize);
+
+  // Reset to page 1 when search changes
+  useMemo(() => {
+    setCurrentPage(1);
+  }, [searchQuery]);
 
   const handleDeleteSession = async (sessionId: string) => {
     // TODO: Implement deleteSession functionality
@@ -121,7 +137,7 @@ export function AllChatsSheet({ children }: AllChatsSheetProps) {
         </div>
 
         {/* Chat Sessions List */}
-        <ScrollArea className="flex-1 h-[calc(100vh-200px)]">
+        <ScrollArea className="flex-1 h-[calc(100vh-280px)]">
           <div className="p-2 space-y-1">
             {isLoading ? (
               // Loading skeleton
@@ -131,8 +147,8 @@ export function AllChatsSheet({ children }: AllChatsSheetProps) {
                   <div className="h-3 bg-muted rounded animate-pulse w-20"></div>
                 </div>
               ))
-            ) : filteredSessions.length > 0 ? (
-              filteredSessions.map((session: ChatSession) => (
+            ) : paginatedSessions.length > 0 ? (
+              paginatedSessions.map((session: ChatSession) => (
                 <div
                   key={session.id}
                   className="group relative p-3 rounded-md hover:bg-card/80 transition-colors duration-200"
@@ -251,6 +267,61 @@ export function AllChatsSheet({ children }: AllChatsSheetProps) {
             )}
           </div>
         </ScrollArea>
+
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="border-t p-4 flex-shrink-0">
+            <div className="flex items-center justify-between">
+              <div className="text-sm text-muted-foreground">
+                Showing {((currentPage - 1) * pageSize) + 1} to {Math.min(currentPage * pageSize, filteredSessions.length)} of {filteredSessions.length} conversations
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </Button>
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+                    let pageNum;
+                    if (totalPages <= 5) {
+                      pageNum = i + 1;
+                    } else if (currentPage <= 3) {
+                      pageNum = i + 1;
+                    } else if (currentPage >= totalPages - 2) {
+                      pageNum = totalPages - 4 + i;
+                    } else {
+                      pageNum = currentPage - 2 + i;
+                    }
+
+                    return (
+                      <Button
+                        key={pageNum}
+                        variant={currentPage === pageNum ? "default" : "outline"}
+                        size="sm"
+                        className="w-8 h-8 p-0"
+                        onClick={() => setCurrentPage(pageNum)}
+                      >
+                        {pageNum}
+                      </Button>
+                    );
+                  })}
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCurrentPage(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
       </SheetContent>
     </Sheet>
   );
