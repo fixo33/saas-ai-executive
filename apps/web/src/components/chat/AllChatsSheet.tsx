@@ -54,7 +54,7 @@ export function AllChatsSheet({ children }: AllChatsSheetProps) {
     if (!searchQuery.trim()) return sessions;
 
     const query = searchQuery.toLowerCase();
-    return sessions.filter(session =>
+    return sessions.filter((session: ChatSession) =>
       session.title.toLowerCase().includes(query)
     );
   }, [sessions, searchQuery]);

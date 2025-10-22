@@ -40,6 +40,12 @@ export class DocumentsController {
     return this.documentsService.findAll(user.tenantId, query);
   }
 
+  @Get('count')
+  @HttpCode(HttpStatus.OK)
+  async getDocumentCount(@CurrentUser() user: UserFromJwt) {
+    return this.documentsService.count(user.tenantId);
+  }
+
   @Post('upload')
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(DocumentLimitGuard)

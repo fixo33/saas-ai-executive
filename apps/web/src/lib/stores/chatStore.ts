@@ -5,6 +5,8 @@ export interface ChatSession {
   id: string;
   tenant_id: string;
   title: string;
+  message_count?: number;
+  last_message_preview?: string | null;
   created_at: string;
   updated_at: string;
 }

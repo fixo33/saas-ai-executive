@@ -81,6 +81,19 @@ export class DocumentsService {
     }
   }
 
+  async count(tenantId: string): Promise<{ count: number }> {
+    try {
+      const count = await this.prisma.document.count({
+        where: { tenantId },
+      });
+
+      return { count };
+    } catch (error) {
+      this.logger.error('Error counting documents', error);
+      throw new InternalServerErrorException('Failed to count documents');
+    }
+  }
+
   async uploadDocument(file: Express.Multer.File, tenantId: string) {
     try {
       // 1. Validate file type and size
