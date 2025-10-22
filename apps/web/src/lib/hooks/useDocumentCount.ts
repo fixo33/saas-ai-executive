@@ -39,7 +39,7 @@ export function useDocumentCount() {
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch('/api/documents/count', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/documents/count`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',

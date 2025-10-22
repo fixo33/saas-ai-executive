@@ -1,6 +1,7 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useChatStore } from '@/lib/stores/chatStore';
+import { env } from '@/lib/env';
 import type { ChatSession } from '@/lib/stores/chatStore';
 
 
@@ -10,7 +11,7 @@ export function useChatSessions() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['chat-sessions'],
     queryFn: async () => {
-      const response = await fetch('/api/chat/sessions', {
+      const response = await fetch(`${env.apiUrl}/chat/sessions`, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem('auth_token')}`,
           'Content-Type': 'application/json',

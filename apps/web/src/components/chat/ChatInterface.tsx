@@ -74,7 +74,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
   // Custom function to send messages with our specific format
   const handleSendMessage = async (messageContent: string) => {
     try {
-      const response = await fetch('/api/chat/stream', {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/chat/stream`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
