@@ -98,7 +98,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
 
       if (reader) {
         let assistantMessage = '';
-        let assistantMessageId = `assistant-${Date.now()}`;
+        const assistantMessageId = `assistant-${Date.now()}`;
 
         while (true) {
           const { done, value } = await reader.read();

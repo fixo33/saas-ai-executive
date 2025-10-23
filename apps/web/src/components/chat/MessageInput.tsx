@@ -56,7 +56,7 @@ export function MessageInput({
     setCursorPosition(newCursorPosition);
 
     // Find @ symbol before cursor
-    let atPosition = -1;
+    const atPosition = -1;
     for (let i = newCursorPosition - 1; i >= 0; i--) {
       // if (newValue[i] === '@') {
       //   atPosition = i;

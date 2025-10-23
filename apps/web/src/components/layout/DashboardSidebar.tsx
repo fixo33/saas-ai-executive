@@ -12,7 +12,8 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
-  Search
+  Search,
+  Bot
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -27,6 +28,7 @@ import type { ChatSession } from '@/lib/stores/chatStore';
 import { useNavigation } from '@/lib/hooks/useNavigation';
 import { useResponsiveSidebar } from '@/lib/hooks/useResponsiveSidebar';
 import { AllChatsSheet } from '@/components/chat/AllChatsSheet';
+import { useAuth } from '@/lib/contexts/auth-context';
 
 // Memoize chat session item to prevent unnecessary re-renders
 const ChatSessionItem = memo(({
@@ -141,6 +143,7 @@ export function DashboardSidebar() {
   const pathname = usePathname();
   const { sessions, isLoading } = useChatSessions();
   const { isSidebarOpen, closeSidebar, isCollapsed, toggleCollapse } = useNavigation();
+  const { user } = useAuth();
 
   // Handle responsive sidebar behavior
   useResponsiveSidebar();
@@ -186,30 +189,31 @@ export function DashboardSidebar() {
     };
   }, [pathname]);
 
-  // Memoize mock user data
-  const mockUser = useMemo(() => ({
-    name: 'John Doe',
-    plan: 'Trial' as const,
-  }), []);
+  // Memoize user data from auth context
+  const userData = useMemo(() => ({
+    name: user?.name || 'Guest User',
+    plan: user?.subscription_status || 'trial' as const,
+  }), [user]);
 
   // Memoize user initials
   const userInitials = useMemo(() => {
-    return mockUser.name
+    return userData.name
       .split(' ')
       .map(word => word[0])
       .join('')
       .toUpperCase()
       .slice(0, 2);
-  }, [mockUser.name]);
+  }, [userData.name]);
 
   // Memoize sessions to limit to 10 most recent
   const recentSessions = useMemo(() => {
     return sessions.slice(0, 10);
   }, [sessions]);
 
+  const { logout } = useAuth();
+
   const handleLogout = () => {
-    // TODO: Implement logout logic
-    localStorage.removeItem('auth_token');
+    logout();
     window.location.href = '/login';
   };
 
@@ -224,19 +228,30 @@ export function DashboardSidebar() {
         role="navigation"
         aria-label="Main navigation"
       >
-      {/* Toggle Button - Always first */}
+      {/* Header Section */}
       {!isCollapsed ? (
-        // Expanded state - toggle button in top-right corner
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={toggleCollapse}
-          className="hidden lg:flex absolute top-4 right-2 h-8 w-8 p-0 hover:bg-card/80"
-          aria-label="Toggle sidebar"
-          aria-expanded={false}
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
+        // Expanded state - header with logo and toggle button
+        <div className="flex items-center justify-between p-4 border-b">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center justify-center w-8 h-8 bg-primary/10 rounded-lg">
+              <Bot className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-lg font-semibold text-primary">AI Asistente</h1>
+              <p className="text-xs text-muted-foreground">Tu ayudante virtual</p>
+            </div>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={toggleCollapse}
+            className="h-8 w-8 p-0 hover:bg-card/80"
+            aria-label="Toggle sidebar"
+            aria-expanded={false}
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </Button>
+        </div>
       ) : (
         // Collapsed state - toggle button centered at top
         <div className="flex justify-center py-4">
@@ -253,19 +268,21 @@ export function DashboardSidebar() {
         </div>
       )}
 
-      {/* New Chat Button - Always second */}
-      <div className={`${isCollapsed ? 'px-2 pb-2' : 'p-4'}`}>
-        <Link href="/chat">
-          <Button
-            className="w-full justify-center"
-            size="lg"
-            aria-label="Start new chat"
-          >
-            <MessageSquarePlus className={`${isCollapsed ? '' : 'mr-2'} h-4 w-4`} />
-            {!isCollapsed && 'New Chat'}
-          </Button>
-        </Link>
-      </div>
+      {/* New Chat Button - Only show when expanded */}
+      {!isCollapsed && (
+        <div className="p-4">
+          <Link href="/chat">
+            <Button
+              className="w-full justify-center"
+              size="lg"
+              aria-label="Start new chat"
+            >
+              <MessageSquarePlus className="mr-2 h-4 w-4" />
+              New Chat
+            </Button>
+          </Link>
+        </div>
+      )}
 
       {/* Recent Chat Sessions - Only show when expanded */}
       {!isCollapsed && (
@@ -322,9 +339,19 @@ export function DashboardSidebar() {
         </div>
       )}
 
-      {/* Collapsed state - Show search button */}
+      {/* Collapsed state - Show new chat and search buttons */}
       {isCollapsed && (
         <div className="flex-1 flex flex-col items-center py-4 space-y-2">
+          <Link href="/chat">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0 hover:bg-card/80"
+              aria-label="Start new chat"
+            >
+              <MessageSquarePlus className="h-4 w-4" />
+            </Button>
+          </Link>
           <AllChatsSheet>
             <Button
               variant="ghost"
@@ -377,10 +404,10 @@ export function DashboardSidebar() {
                 {!isCollapsed && (
                   <div className="flex-1 text-left">
                     <div className="text-sm font-medium text-primary">
-                      {mockUser.name.length > 20 ? `${mockUser.name.substring(0, 20)}...` : mockUser.name}
+                      {userData.name.length > 20 ? `${userData.name.substring(0, 20)}...` : userData.name}
                     </div>
                     <Badge variant="secondary" className="text-xs">
-                      {mockUser.plan}
+                      {userData.plan}
                     </Badge>
                   </div>
                 )}

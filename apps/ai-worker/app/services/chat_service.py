@@ -510,7 +510,7 @@ class ChatService:
                 role=role,
                 content=content,
                 citations=json.dumps(citations) if citations else None,
-                created_at=datetime.now(datetime.UTC)
+                created_at=datetime.utcnow()
             )
 
             db_session.add(chat_message)
