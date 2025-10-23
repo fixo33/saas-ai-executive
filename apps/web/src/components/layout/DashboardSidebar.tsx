@@ -230,17 +230,8 @@ export function DashboardSidebar() {
       >
       {/* Header Section */}
       {!isCollapsed ? (
-        // Expanded state - header with logo and toggle button
+        // Expanded state - header with collapse button on left and search button on right
         <div className="flex items-center justify-between p-4 border-b">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-8 h-8 bg-primary/10 rounded-lg">
-              <Bot className="h-5 w-5 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-lg font-semibold text-primary">AI Asistente</h1>
-              <p className="text-xs text-muted-foreground">Tu ayudante virtual</p>
-            </div>
-          </div>
           <Button
             variant="ghost"
             size="sm"
@@ -251,6 +242,25 @@ export function DashboardSidebar() {
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center justify-center w-8 h-8 bg-primary/10 rounded-lg">
+              <Bot className="h-5 w-5 text-primary" />
+            </div>
+            <div>
+              <h1 className="text-lg font-semibold text-primary">AI Asistente</h1>
+              <p className="text-xs text-muted-foreground">Tu ayudante virtual</p>
+            </div>
+          </div>
+          <AllChatsSheet>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0 hover:bg-card/80"
+              aria-label="Search conversations"
+            >
+              <Search className="h-4 w-4" />
+            </Button>
+          </AllChatsSheet>
         </div>
       ) : (
         // Collapsed state - toggle button centered at top
@@ -339,7 +349,7 @@ export function DashboardSidebar() {
         </div>
       )}
 
-      {/* Collapsed state - Show new chat and search buttons */}
+      {/* Collapsed state - Show new chat button */}
       {isCollapsed && (
         <div className="flex-1 flex flex-col items-center py-4 space-y-2">
           <Link href="/chat">
@@ -352,16 +362,6 @@ export function DashboardSidebar() {
               <MessageSquarePlus className="h-4 w-4" />
             </Button>
           </Link>
-          <AllChatsSheet>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 w-8 p-0 hover:bg-card/80"
-              aria-label="Search conversations"
-            >
-              <Search className="h-4 w-4" />
-            </Button>
-          </AllChatsSheet>
         </div>
       )}
 

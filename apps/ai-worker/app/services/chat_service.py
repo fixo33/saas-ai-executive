@@ -13,7 +13,7 @@ This service orchestrates the complete RAG pipeline:
 import logging
 import json
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Dict, List, Any, Optional, AsyncIterator
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -510,7 +510,7 @@ class ChatService:
                 role=role,
                 content=content,
                 citations=json.dumps(citations) if citations else None,
-                created_at=datetime.utcnow()
+                created_at=datetime.now(timezone.utc)
             )
 
             db_session.add(chat_message)

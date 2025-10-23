@@ -126,12 +126,12 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
                     const newMessages = [...prev];
                     const lastMessage = newMessages[newMessages.length - 1];
                     if (lastMessage && lastMessage.role === 'assistant') {
-                      lastMessage.content = assistantMessage;
+                      lastMessage.parts = [{ type: 'text', text: assistantMessage }];
                     } else {
                       newMessages.push({
                         id: assistantMessageId,
                         role: 'assistant',
-                        content: assistantMessage,
+                        parts: [{ type: 'text', text: assistantMessage }],
                         createdAt: new Date(),
                       });
                     }

@@ -97,7 +97,11 @@ export function MessageList({ messages, isLoading, className }: MessageListProps
                   {message.role === 'user' ? 'Tú' : 'Asistente IA'}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  {format(new Date(Date.now()), 'HH:mm', { locale: es })}
+                  {format(
+                    message.createdAt || new Date(Date.now()),
+                    'HH:mm',
+                    { locale: es }
+                  )}
                 </span>
               </div>
 
@@ -105,9 +109,20 @@ export function MessageList({ messages, isLoading, className }: MessageListProps
                 "text-sm leading-relaxed",
                 message.role === 'user' ? 'text-foreground' : 'text-foreground'
               )}>
-                {/* TODO: Update to use new UIMessage parts structure and ReactMarkdown API */}
+                {/* Extract text content from UIMessage parts structure */}
                 <div className="whitespace-pre-wrap text-sm">
-                  {message.role === 'assistant' ? 'Response loading...' : 'User message'}
+                  {message.parts?.length > 0
+                    ? message.parts.map((part, index) =>
+                        part.type === 'text' ? (
+                          <ReactMarkdown key={index} className="prose prose-sm max-w-none">
+                            {part.text}
+                          </ReactMarkdown>
+                        ) : null
+                      )
+                    : message.content || (
+                        message.role === 'assistant' ? 'Response loading...' : 'User message'
+                      )
+                  }
                 </div>
               </div>
 

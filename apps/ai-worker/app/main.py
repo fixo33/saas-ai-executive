@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from datetime import datetime
+from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 import uuid
 import json
@@ -26,7 +26,7 @@ async def log_requests(request: Request, call_next):
     # Add correlation ID to request state for use in endpoints
     request.state.correlation_id = correlation_id
 
-    start_time = datetime.utcnow()
+    start_time = datetime.now(timezone.utc)
 
     # Log incoming request
     logger.info(
@@ -36,7 +36,7 @@ async def log_requests(request: Request, call_next):
 
     try:
         response = await call_next(request)
-        process_time = (datetime.utcnow() - start_time).total_seconds()
+        process_time = (datetime.now(timezone.utc) - start_time).total_seconds()
 
         # Log response
         logger.info(
@@ -51,7 +51,7 @@ async def log_requests(request: Request, call_next):
         return response
 
     except Exception as e:
-        process_time = (datetime.utcnow() - start_time).total_seconds()
+        process_time = (datetime.now(timezone.utc) - start_time).total_seconds()
         logger.error(
             f"[{correlation_id}] {request.method} {request.url.path} - "
             f"Error: {str(e)} - "
@@ -122,7 +122,7 @@ app.include_router(generation.router)
 @app.get("/health")
 async def health_check():
     """Health check endpoint"""
-    return {"status": "ok", "timestamp": datetime.utcnow().isoformat()}
+    return {"status": "ok", "timestamp": datetime.now(timezone.utc).isoformat()}
 
 
 if __name__ == "__main__":

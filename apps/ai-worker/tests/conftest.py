@@ -9,7 +9,7 @@ from sqlalchemy.orm import sessionmaker, Session
 from app.models import Base, Document, DocumentChunk, Tenant
 from app.database import get_db
 from app.main import app
-from datetime import datetime
+from datetime import datetime, timezone
 import uuid
 
 
@@ -56,12 +56,12 @@ def test_tenant(db_session):
     # Check if tenant already exists
     tenant = db_session.query(Tenant).filter(Tenant.id == "test-tenant-id").first()
     if not tenant:
-        from datetime import datetime
+        from datetime import datetime, timezone
         tenant = Tenant(
             id="test-tenant-id",
             company_name="Test Company",
-            created_at=datetime.utcnow(),
-            updated_at=datetime.utcnow()
+            created_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc)
         )
         db_session.add(tenant)
         db_session.commit()
@@ -75,7 +75,7 @@ def test_tenant(db_session):
 @pytest.fixture(scope="function")
 def test_document(db_session, test_tenant):
     """Create a test document in the database"""
-    from datetime import datetime
+    from datetime import datetime, timezone
     document = Document(
         id=str(uuid.uuid4()),  # Convert UUID to string
         tenant_id=test_tenant.id,
@@ -85,8 +85,8 @@ def test_document(db_session, test_tenant):
         file_size_bytes=1024,
         processing_status="pending",
         metadata_={},
-        upload_date=datetime.utcnow(),
-        updated_at=datetime.utcnow()
+        upload_date=datetime.now(timezone.utc),
+        updated_at=datetime.now(timezone.utc)
     )
     db_session.add(document)
     db_session.commit()

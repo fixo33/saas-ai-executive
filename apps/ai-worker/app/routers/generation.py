@@ -87,7 +87,7 @@ def create_error_response(
     status_code: int = status.HTTP_500_INTERNAL_SERVER_ERROR
 ) -> HTTPException:
     """Create standardized error response with correlation ID"""
-    from datetime import datetime
+    from datetime import datetime, timezone
 
     return HTTPException(
         status_code=status_code,
@@ -95,7 +95,7 @@ def create_error_response(
             "error": {
                 "code": error_code,
                 "message": message,
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
                 "request_id": correlation_id
             }
         }

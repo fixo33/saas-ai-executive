@@ -69,7 +69,7 @@ async def main():
         print(f"Created test tenant: {test_tenant_id}")
 
         # Test 7: Create test document using SQLAlchemy model
-        from datetime import datetime
+        from datetime import datetime, timezone
         test_doc = Document(
             tenant_id=test_tenant_id,
             filename="test.pdf",
@@ -77,8 +77,8 @@ async def main():
             file_path="/uploads/test.pdf",
             file_size_bytes=1024,
             processing_status="pending",
-            upload_date=datetime.utcnow(),
-            updated_at=datetime.utcnow()
+            upload_date=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc)
         )
         db.add(test_doc)
         db.commit()
@@ -96,8 +96,8 @@ async def main():
             content="This is a test document chunk for vector similarity search.",
             embedding=mock_embedding,
             metadata_={"source": "test"},
-            created_at=datetime.utcnow(),
-            updated_at=datetime.utcnow()
+            created_at=datetime.now(timezone.utc),
+            updated_at=datetime.now(timezone.utc)
         )
         db.add(test_chunk)
         db.commit()

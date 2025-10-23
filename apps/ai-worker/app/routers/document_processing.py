@@ -6,7 +6,7 @@ Provides POST /ai/process-document endpoint for PDF text extraction and chunking
 
 import logging
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -34,7 +34,7 @@ def create_error_response(
             "error": {
                 "code": error_code,
                 "message": message,
-                "timestamp": datetime.utcnow().isoformat(),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
                 "request_id": correlation_id,
                 **({"document_id": document_id} if document_id else {})
             }
