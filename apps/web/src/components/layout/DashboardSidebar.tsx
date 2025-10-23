@@ -175,8 +175,6 @@ export function DashboardSidebar() {
   const navigationLinks = useMemo(() => [
     { href: '/documents', label: 'Documents', icon: FileText },
     { href: '/usage', label: 'Usage & Limits', icon: BarChart3 },
-    { href: '/profile', label: 'Profile', icon: User },
-    { href: '/settings', label: 'Settings', icon: Settings },
   ], []);
 
   // Memoize active link check
@@ -425,6 +423,18 @@ export function DashboardSidebar() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem asChild>
+              <Link href="/profile" className="flex items-center">
+                <User className="mr-2 h-4 w-4" />
+                Profile
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/settings" className="flex items-center">
+                <Settings className="mr-2 h-4 w-4" />
+                Settings
+              </Link>
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={handleLogout}>
               <LogOut className="mr-2 h-4 w-4" />
               Logout

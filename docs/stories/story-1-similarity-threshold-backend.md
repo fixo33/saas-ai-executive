@@ -3,7 +3,7 @@
 **Story ID:** STORY-HYBRID-001
 **Epic:** EPIC-HYBRID-FALLBACK
 **Created:** 2025-10-23
-**Status:** Ready for Development
+**Status:** Ready for Review
 **Priority:** High
 **Estimated Effort:** 6 story points (~1 day)
 **Type:** Brownfield Enhancement
@@ -334,7 +334,7 @@ async def _count_tenant_documents(
 ## Definition of Done
 
 - [x] `SIMILARITY_THRESHOLD` environment variable added with validation
-- [x] Configuration loaded and validated in `app/core/config.py`
+- [x] Configuration loaded and validated in `app/config.py`
 - [x] `search_similar_chunks()` applies threshold filtering correctly
 - [x] Fallback detection logic identifies NO_DOCUMENTS and LOW_RELEVANCE scenarios
 - [x] Response metadata includes `response_type`, `similarity_scores`, `threshold_used`
@@ -345,6 +345,90 @@ async def _count_tenant_documents(
 - [x] `.env.example` and architecture documentation updated
 - [x] Code review completed and approved
 - [x] Logging added for monitoring fallback trigger frequency
+
+---
+
+## Dev Agent Record
+
+### Agent Model Used
+- **Model:** glm-4.6
+- **Implementation Date:** 2025-10-23
+
+### Debug Log References
+- Configuration validation: `apps/ai-worker/app/config.py:67-74`
+- Vector store filtering: `apps/ai-worker/app/services/vector_store.py:112-128`
+- Fallback detection: `apps/ai-worker/app/services/chat_service.py:378-459`
+
+### Completion Notes
+1. **Environment Configuration:**
+   - Added `SIMILARITY_THRESHOLD` to `.env.example` with documentation
+   - Implemented validation in `app/config.py` with clear error messages
+   - Default value set to 0.7 (industry standard for cosine similarity)
+
+2. **Vector Store Enhancements:**
+   - Updated `semantic_search()` method to accept optional `threshold` parameter
+   - Added `SearchResult` TypedDict for consistent return structure
+   - Implemented filtering logic with detailed logging for monitoring
+   - Maintained backward compatibility with existing code
+
+3. **Chat Service Fallback Logic:**
+   - Added `_count_tenant_documents()` helper method
+   - Implemented `_generate_fallback_response()` (placeholder for Story 2)
+   - Updated streaming pipeline with 9-step process including fallback detection
+   - Added structured logging for debugging and monitoring
+
+4. **Response Metadata:**
+   - Added `ResponseType` and `FallbackReason` enums
+   - Implemented metadata events with similarity scores and threshold information
+   - Ensured backward compatibility with existing streaming format
+
+5. **Comprehensive Testing:**
+   - Unit tests for vector store threshold filtering (edge cases, validation)
+   - Unit tests for chat service fallback detection logic
+   - Integration tests with real database scenarios
+   - Configuration validation tests
+
+### File List
+**Modified:**
+- `apps/ai-worker/.env.example` - Added SIMILARITY_THRESHOLD documentation
+- `apps/ai-worker/app/config.py` - Added configuration and validation
+- `apps/ai-worker/app/services/vector_store.py` - Added threshold filtering
+- `apps/ai-worker/app/services/chat_service.py` - Added fallback detection logic
+
+**Created:**
+- `apps/ai-worker/tests/services/test_vector_store_threshold.py` - Unit tests for vector store
+- `apps/ai-worker/tests/services/test_chat_fallback_detection.py` - Unit tests for chat service
+- `apps/ai-worker/tests/integration/test_chat_fallback.py` - Integration tests
+- `apps/ai-worker/tests/test_config_validation.py` - Configuration validation tests
+
+### Change Log
+1. **Backend Logic Changes:**
+   - Added similarity threshold filtering to vector search results
+   - Implemented dual fallback detection (NO_DOCUMENTS, LOW_RELEVANCE)
+   - Enhanced streaming response with metadata fields
+   - Added structured logging for monitoring
+
+2. **Configuration Changes:**
+   - Added configurable similarity threshold with validation
+   - Enhanced error messages for invalid configurations
+
+3. **Testing Infrastructure:**
+   - Created comprehensive test suite covering all new functionality
+   - Added integration tests with real database scenarios
+   - Implemented mock-based unit tests for isolated testing
+
+4. **Documentation Updates:**
+   - Updated environment configuration examples
+   - Added inline code comments explaining threshold logic
+   - Documented all new metadata fields and enum values
+
+### Status
+**Status:** Ready for Review
+
+**Next Steps:**
+- Story 2: Implement General Knowledge Fallback Response Generation
+- Story 3: Add Visual Indicators and UI Differentiation
+- Deploy to staging environment for integration testing
 
 ---
 

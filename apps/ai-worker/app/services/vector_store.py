@@ -6,12 +6,19 @@ It performs cosine similarity search on document chunks filtered by tenant_id.
 """
 
 import logging
-from typing import List, Tuple, Optional
+from typing import List, Tuple, Optional, TypedDict
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from sqlalchemy.sql import text
 from pgvector.sqlalchemy import Vector
 from app.models import DocumentChunk, Document
+
+
+class SearchResult(TypedDict):
+    """Search result with similarity score"""
+    chunk: DocumentChunk
+    document_name: str
+    similarity_score: float
 
 # Configure logging
 logger = logging.getLogger(__name__)
@@ -34,18 +41,20 @@ class VectorStore:
         self,
         query_embedding: List[float],
         tenant_id: str,
-        top_k: int = 5
-    ) -> List[Tuple[DocumentChunk, str, float]]:
+        top_k: int = 5,
+        threshold: Optional[float] = None
+    ) -> List[SearchResult]:
         """
-        Perform semantic search using cosine similarity
+        Perform semantic search using cosine similarity with optional threshold filtering
 
         Args:
             query_embedding: 3072-dimensional embedding vector
             tenant_id: Tenant UUID for filtering results
             top_k: Number of results to return (default: 5, max: 20)
+            threshold: Optional minimum similarity score (0.0-1.0) for filtering results
 
         Returns:
-            List of tuples: (DocumentChunk, document_name, similarity_score)
+            List of SearchResult dictionaries with similarity scores above threshold
 
         Raises:
             ValueError: If tenant_id is invalid or top_k is out of range
@@ -61,9 +70,12 @@ class VectorStore:
         if top_k <= 0 or top_k > 20:
             raise ValueError("top_k must be between 1 and 20")
 
+        if threshold is not None and not 0.0 <= threshold <= 1.0:
+            raise ValueError("threshold must be between 0.0 and 1.0")
+
         logger.info(
             f"Performing semantic search for tenant_id: {tenant_id}, "
-            f"top_k: {top_k}, embedding dimensions: {len(query_embedding)}"
+            f"top_k: {top_k}, threshold: {threshold}, embedding dimensions: {len(query_embedding)}"
         )
 
         try:
@@ -88,14 +100,32 @@ class VectorStore:
             result = await self.db_session.execute(stmt)
             rows = result.all()
 
-            # Convert to list of tuples
+            # Convert to list of SearchResult dictionaries with threshold filtering
             search_results = []
+            filtered_count = 0
+
             for row in rows:
                 chunk = row.DocumentChunk
                 document_name = row.document_name
                 similarity_score = float(row.similarity_score)
 
-                search_results.append((chunk, document_name, similarity_score))
+                # Apply threshold filtering if provided
+                if threshold is not None and similarity_score < threshold:
+                    filtered_count += 1
+                    continue
+
+                search_results.append({
+                    'chunk': chunk,
+                    'document_name': document_name,
+                    'similarity_score': similarity_score
+                })
+
+            # Log filtering results
+            if threshold is not None and filtered_count > 0:
+                logger.info(
+                    f"Threshold filtering removed {filtered_count} results below {threshold} "
+                    f"for tenant: {tenant_id}, {len(search_results)} results remaining"
+                )
 
             logger.info(
                 f"Semantic search completed: found {len(search_results)} results "

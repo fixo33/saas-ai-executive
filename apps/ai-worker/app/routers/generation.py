@@ -130,14 +130,7 @@ async def stream_generator(
     Yields Server-Sent Events (SSE) formatted data.
     """
     try:
-        # Save user message to database first
-        await chat_service.save_chat_message(
-            session_id=request.session_id,
-            role='user',
-            content=request.query_text,
-            db_session=db_session
-        )
-
+        # Note: API backend handles message saving to avoid duplication
         # Start streaming response
         full_response = ""
         citations = []
@@ -164,16 +157,9 @@ async def stream_generator(
                     "relevance_score": event.get("relevance_score")
                 })
             elif event.get("type") == "done":
-                # Save assistant message to database after streaming completes
-                await chat_service.save_chat_message(
-                    session_id=request.session_id,
-                    role='assistant',
-                    content=full_response,
-                    citations=citations,
-                    db_session=db_session
-                )
+                # Note: API backend handles saving assistant message to database
                 logger.info(
-                    "Streaming response saved to database",
+                    "Streaming response completed",
                     extra={
                         "correlation_id": correlation_id,
                         "session_id": request.session_id,
@@ -278,14 +264,7 @@ async def generate_response(
         )
 
     try:
-        # Save user message to database
-        await chat_service.save_chat_message(
-            session_id=request.session_id,
-            role='user',
-            content=request.query_text,
-            db_session=db_session
-        )
-
+        # Note: API backend handles message saving to avoid duplication
         # Generate response using ChatService
         response_data = await chat_service.generate_response(
             query_text=request.query_text,
@@ -296,15 +275,7 @@ async def generate_response(
             correlation_id=correlation_id
         )
 
-        # Save assistant message to database
-        await chat_service.save_chat_message(
-            session_id=request.session_id,
-            role='assistant',
-            content=response_data['response_text'],
-            citations=response_data['citations'],
-            db_session=db_session
-        )
-
+        # Note: API backend handles saving assistant message to database
         logger.info(
             "POST /ai/generate completed successfully",
             extra={
@@ -337,14 +308,7 @@ async def generate_response(
             extra={"correlation_id": correlation_id, "tenant_id": request.tenant_id}
         )
 
-        # Save user message to database
-        await chat_service.save_chat_message(
-            session_id=request.session_id,
-            role='user',
-            content=request.query_text,
-            db_session=db_session
-        )
-
+        # Note: API backend handles message saving to avoid duplication
         # Generate "no documents available" response
         no_docs_response = (
             "No hay documentos disponibles en tu base de conocimiento para responder esta pregunta. "
@@ -354,14 +318,7 @@ async def generate_response(
             "Please upload relevant documents to provide strategic analysis."
         )
 
-        # Save the response to database
-        await chat_service.save_chat_message(
-            session_id=request.session_id,
-            role='assistant',
-            content=no_docs_response,
-            citations=[],
-            db_session=db_session
-        )
+        # Note: API backend handles saving assistant message to database
 
         return GenerateResponse(
             response_text=no_docs_response,

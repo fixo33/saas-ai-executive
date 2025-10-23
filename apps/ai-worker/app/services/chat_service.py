@@ -15,12 +15,26 @@ import json
 import uuid
 from datetime import datetime, timezone
 from typing import Dict, List, Any, Optional, AsyncIterator
+from enum import Enum
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.embedding_service import EmbeddingService
 from app.services.vector_store import VectorStore
 from app.services.llm_service import LLMService, LLMGenerationError
 from app.prompts.strategic_response import StrategicResponsePrompt
+from app.config import config
+
+
+class ResponseType(str, Enum):
+    """Response type enumeration"""
+    RAG_ANSWER = "RAG_ANSWER"
+    GENERAL_KNOWLEDGE = "GENERAL_KNOWLEDGE"
+
+
+class FallbackReason(str, Enum):
+    """Fallback reason enumeration"""
+    NO_DOCUMENTS = "NO_DOCUMENTS"
+    LOW_RELEVANCE = "LOW_RELEVANCE"
 
 logger = logging.getLogger(__name__)
 
@@ -64,6 +78,68 @@ class ChatService:
         self.prompt_template = prompt_template
 
         logger.info("ChatService initialized with all dependencies")
+
+    async def _count_tenant_documents(
+        self,
+        tenant_id: str,
+        db_session: AsyncSession
+    ) -> int:
+        """
+        Count total documents available for tenant.
+
+        Args:
+            tenant_id: Tenant UUID
+            db_session: Database session
+
+        Returns:
+            Number of documents for the tenant
+        """
+        try:
+            return await self.vector_store.get_tenant_document_count(tenant_id)
+        except Exception as e:
+            logger.error(
+                f"Failed to count documents for tenant {tenant_id}: {str(e)}"
+            )
+            return 0
+
+    async def _generate_fallback_response(
+        self,
+        query: str,
+        language: str,
+        fallback_reason: FallbackReason
+    ) -> AsyncIterator[Dict[str, Any]]:
+        """
+        Generate fallback response when RAG cannot be used.
+
+        Note: This method will be implemented in Story 2 (General Knowledge Fallback)
+        For now, it raises NotImplementedError with a clear message.
+        """
+        # TODO: Implement in Story 2: General Knowledge Fallback Response Generation
+        fallback_message = (
+            "No se encontraron documentos relevantes para responder tu pregunta. "
+            "Por favor, intenta con otra consulta o carga más documentos en tu base de conocimiento."
+            if language == 'es' else
+            "No relevant documents were found to answer your question. "
+            "Please try another query or load more documents into your knowledge base."
+        )
+
+        # Yield metadata first
+        yield {
+            'type': 'metadata',
+            'response_type': ResponseType.GENERAL_KNOWLEDGE,
+            'fallback_reason': fallback_reason.value,
+            'similarity_scores': [],
+            'threshold_used': config.SIMILARITY_THRESHOLD
+        }
+
+        # Yield fallback message
+        yield {
+            'type': 'content',
+            'content': fallback_message
+        }
+
+        # Yield done signal
+        yield {'type': 'done'}
 
     async def generate_response(
         self,
@@ -299,69 +375,113 @@ class ChatService:
         citations = []
 
         try:
-            # Step 1: Generate query embedding
+            # Step 1: Check if tenant has any documents
             logger.info(
-                "Step 1: Generating query embedding for streaming",
+                "Step 1: Checking tenant document availability",
+                extra={"correlation_id": correlation_id}
+            )
+            total_docs = await self._count_tenant_documents(tenant_id, db_session)
+
+            if total_docs == 0:
+                # Trigger fallback: NO_DOCUMENTS
+                logger.info(
+                    f"Tenant {tenant_id} has no documents, triggering fallback",
+                    extra={"correlation_id": correlation_id, "tenant_id": tenant_id}
+                )
+                async for event in self._generate_fallback_response(
+                    query=query_text,
+                    language=language,
+                    fallback_reason=FallbackReason.NO_DOCUMENTS
+                ):
+                    yield event
+                return
+
+            # Step 2: Generate query embedding
+            logger.info(
+                "Step 2: Generating query embedding for streaming",
                 extra={"correlation_id": correlation_id}
             )
             query_embedding = await self.embedding_service.generate_embedding(query_text)
 
-            # Step 2: Retrieve top 5 chunks using semantic search
+            # Step 3: Search with threshold filtering
             logger.info(
-                "Step 2: Retrieving relevant document chunks for streaming",
-                extra={"correlation_id": correlation_id}
+                "Step 3: Retrieving relevant document chunks with threshold filtering",
+                extra={
+                    "correlation_id": correlation_id,
+                    "threshold": config.SIMILARITY_THRESHOLD
+                }
             )
             search_results = await self.vector_store.semantic_search(
                 query_embedding=query_embedding,
                 tenant_id=tenant_id,
-                top_k=5
+                top_k=5,
+                threshold=config.SIMILARITY_THRESHOLD
             )
 
+            # Step 4: Check if we have results after filtering
             if not search_results:
-                logger.warning(
-                    "No documents found for tenant during streaming",
-                    extra={"correlation_id": correlation_id, "tenant_id": tenant_id}
+                # Trigger fallback: LOW_RELEVANCE
+                logger.info(
+                    f"No results above threshold {config.SIMILARITY_THRESHOLD} for tenant {tenant_id}, triggering fallback",
+                    extra={
+                        "correlation_id": correlation_id,
+                        "tenant_id": tenant_id,
+                        "threshold": config.SIMILARITY_THRESHOLD
+                    }
                 )
-                # For streaming, we'll still yield a response but indicate no documents
-                yield {
-                    "type": "content",
-                    "delta": "No se encontraron documentos relevantes para responder tu pregunta. Por favor, intenta con otra consulta o carga más documentos en tu base de conocimiento." if language == 'es' else "No relevant documents were found to answer your question. Please try another query or load more documents into your knowledge base."
-                }
-                yield {"type": "done"}
+                async for event in self._generate_fallback_response(
+                    query=query_text,
+                    language=language,
+                    fallback_reason=FallbackReason.LOW_RELEVANCE
+                ):
+                    yield event
                 return
+
+            # Step 5: RAG mode - extract similarity scores for metadata
+            similarity_scores = [result['similarity_score'] for result in search_results]
+
+            # Step 6: Include metadata for RAG response
+            yield {
+                'type': 'metadata',
+                'response_type': ResponseType.RAG_ANSWER,
+                'similarity_scores': similarity_scores,
+                'threshold_used': config.SIMILARITY_THRESHOLD,
+                'fallback_reason': None
+            }
+
+            logger.info(
+                f"Proceeding with RAG mode using {len(search_results)} chunks above threshold",
+                extra={
+                    "correlation_id": correlation_id,
+                    "chunk_count": len(search_results),
+                    "avg_similarity": sum(similarity_scores) / len(similarity_scores)
+                }
+            )
 
             # Convert search results to chunk dicts for prompt template
             retrieved_chunks = []
-            for chunk, document_name, similarity_score in search_results:
+            for result in search_results:
+                chunk = result['chunk']
                 chunk_dict = {
                     "chunk_id": chunk.id,
                     "document_id": chunk.document_id,
-                    "document_name": document_name,
+                    "document_name": result['document_name'],
                     "content": chunk.content,
-                    "similarity_score": similarity_score,
+                    "similarity_score": result['similarity_score'],
                     "metadata": chunk.metadata_
                 }
                 retrieved_chunks.append(chunk_dict)
 
+            # Step 7: Format context using StrategicResponsePrompt.format_context()
             logger.info(
-                f"Retrieved {len(retrieved_chunks)} document chunks for streaming",
-                extra={
-                    "correlation_id": correlation_id,
-                    "chunk_count": len(retrieved_chunks),
-                    "avg_similarity": sum(c["similarity_score"] for c in retrieved_chunks) / len(retrieved_chunks)
-                }
-            )
-
-            # Step 3: Format context using StrategicResponsePrompt.format_context()
-            logger.info(
-                "Step 3: Formatting context for streaming prompt",
+                "Step 7: Formatting context for streaming prompt",
                 extra={"correlation_id": correlation_id}
             )
             formatted_context = self.prompt_template.format_context(retrieved_chunks, language)
 
-            # Step 4: Construct prompt using StrategicResponsePrompt.render()
+            # Step 8: Construct prompt using StrategicResponsePrompt.render()
             logger.info(
-                "Step 4: Constructing streaming prompt with context and query",
+                "Step 8: Constructing streaming prompt with context and query",
                 extra={"correlation_id": correlation_id}
             )
             prompt_messages = self.prompt_template.render(
@@ -370,9 +490,9 @@ class ChatService:
                 language=language
             )
 
-            # Step 5: Call LLMService.generate_completion_stream (streaming mode)
+            # Step 9: Call LLMService.generate_completion_stream (streaming mode)
             logger.info(
-                "Step 5: Starting LLM streaming completion",
+                "Step 9: Starting LLM streaming completion",
                 extra={"correlation_id": correlation_id}
             )
 
