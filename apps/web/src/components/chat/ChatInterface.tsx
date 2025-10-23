@@ -12,6 +12,7 @@ import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
 import { GroupSelector } from './GroupSelector';
 import { useChatHistory, useRenameSession } from '@/lib/api/chat';
+import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useUsageRefresh } from '@/lib/hooks/useUsageRefresh';
 import { useChatStore } from '@/lib/stores/chatStore';
@@ -43,6 +44,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
   const { selectedGroupIds } = useChatStore();
   const { data: historyData, isLoading: historyLoading, error: historyError } = useChatHistory(sessionId);
   const renameSessionMutation = useRenameSession();
+  const queryClient = useQueryClient();
 
   // Transform chat history to AI SDK Message format and update messages
   useEffect(() => {
@@ -114,6 +116,8 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
                 // Stream finished
                 setIsStreaming(false);
                 refreshUsage();
+                // Refresh chat history to get the saved messages from backend
+                queryClient.invalidateQueries({ queryKey: ['chat', 'messages', sessionId] });
                 return;
               }
 
@@ -332,17 +336,9 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
     setStreamingError(null);
     setIsStreaming(true);
 
-    // Add user message to the chat
-    const userMessage = {
-      id: `user-${Date.now()}`,
-      role: 'user' as const,
-      parts: [{ type: 'text' as const, text: input }],
-      createdAt: new Date(),
-    };
-
-    setMessages(prev => [...prev, userMessage]);
-
     // Send message using our custom streaming function
+    // Note: Don't add user message to local state - backend saves it
+    // and we'll get it back in the next history refresh
     await handleSendMessage(input);
 
     setIsStreaming(false);
