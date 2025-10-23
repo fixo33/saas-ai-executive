@@ -336,9 +336,18 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
     setStreamingError(null);
     setIsStreaming(true);
 
+    // Add user message immediately for better UX (optimistic UI)
+    const userMessage = {
+      id: `user-${Date.now()}`,
+      role: 'user' as const,
+      parts: [{ type: 'text' as const, text: input }],
+      createdAt: new Date(),
+      _optimistic: true, // Mark as optimistic message
+    };
+
+    setMessages(prev => [...prev, userMessage]);
+
     // Send message using our custom streaming function
-    // Note: Don't add user message to local state - backend saves it
-    // and we'll get it back in the next history refresh
     await handleSendMessage(input);
 
     setIsStreaming(false);

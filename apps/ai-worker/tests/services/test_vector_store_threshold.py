@@ -37,11 +37,17 @@ def sample_document_chunk():
 @pytest.fixture
 def sample_search_results(sample_document_chunk):
     """Create sample search results with varying similarity scores"""
+    class MockRow:
+        def __init__(self, chunk, doc_name, similarity):
+            self.DocumentChunk = chunk
+            self.document_name = doc_name
+            self.similarity_score = similarity
+
     return [
-        (sample_document_chunk, "doc1.pdf", 0.85),  # Above threshold
-        (sample_document_chunk, "doc2.pdf", 0.72),  # Above threshold
-        (sample_document_chunk, "doc3.pdf", 0.65),  # Below threshold
-        (sample_document_chunk, "doc4.pdf", 0.50),  # Below threshold
+        MockRow(sample_document_chunk, "doc1.pdf", 0.85),  # Above threshold
+        MockRow(sample_document_chunk, "doc2.pdf", 0.72),  # Above threshold
+        MockRow(sample_document_chunk, "doc3.pdf", 0.65),  # Below threshold
+        MockRow(sample_document_chunk, "doc4.pdf", 0.50),  # Below threshold
     ]
 
 
