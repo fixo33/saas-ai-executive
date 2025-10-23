@@ -349,7 +349,7 @@ export function DashboardSidebar() {
         </div>
       )}
 
-      {/* Collapsed state - Show new chat button */}
+      {/* Collapsed state - Show new chat and search buttons */}
       {isCollapsed && (
         <div className="flex-1 flex flex-col items-center py-4 space-y-2">
           <Link href="/chat">
@@ -362,6 +362,16 @@ export function DashboardSidebar() {
               <MessageSquarePlus className="h-4 w-4" />
             </Button>
           </Link>
+          <AllChatsSheet>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 w-8 p-0 hover:bg-card/80"
+              aria-label="Search conversations"
+            >
+              <Search className="h-4 w-4" />
+            </Button>
+          </AllChatsSheet>
         </div>
       )}
 

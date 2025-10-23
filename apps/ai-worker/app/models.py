@@ -146,7 +146,7 @@ class DocumentChunk(Base):
     )
     chunk_index = Column(Integer, nullable=False)
     content = Column(Text, nullable=False)
-    embedding = Column(BYTEA)  # Using BYTEA to match Prisma schema
+    embedding = Column(Vector(3072))  # Vector type for pgvector similarity search
     metadata_ = Column("metadata", JSONB, nullable=False, server_default=text("'{}'::jsonb"))
     created_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("NOW()"))
     updated_at = Column(TIMESTAMP(timezone=True), nullable=False, server_default=text("NOW()"), onupdate=text("NOW()"))
