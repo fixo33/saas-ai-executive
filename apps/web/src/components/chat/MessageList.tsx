@@ -114,9 +114,11 @@ export function MessageList({ messages, isLoading, className }: MessageListProps
                   {message.parts?.length > 0
                     ? message.parts.map((part, index) =>
                         part.type === 'text' ? (
-                          <ReactMarkdown key={index} className="prose prose-sm max-w-none">
-                            {part.text}
-                          </ReactMarkdown>
+                          <div key={index} className="prose prose-sm max-w-none">
+                            <ReactMarkdown>
+                              {part.text}
+                            </ReactMarkdown>
+                          </div>
                         ) : null
                       )
                     : message.content || (

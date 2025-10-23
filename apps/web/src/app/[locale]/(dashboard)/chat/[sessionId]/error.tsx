@@ -16,7 +16,6 @@ export default function Error({
 }) {
   const router = useRouter();
   const locale = useLocale();
-  const t = useTranslations('error');
 
   useEffect(() => {
     console.error('Chat session error:', error);
