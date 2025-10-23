@@ -192,6 +192,7 @@ export class DocumentsService {
       // 5. Call AI Worker to process the document
       await this.aiWorkerClient.processDocument(
         documentId,
+        document.tenantId,
         absoluteFilePath,
         document.fileType,
         correlationId,

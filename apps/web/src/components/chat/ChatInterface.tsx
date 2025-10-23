@@ -49,14 +49,37 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
   // Transform chat history to AI SDK Message format and update messages
   useEffect(() => {
     if (historyData?.messages) {
-      const transformedMessages = historyData.messages.map(msg => ({
+      const transformedDbMessages = historyData.messages.map(msg => ({
         id: msg.id,
         role: msg.role as 'user' | 'assistant' | 'system',
         parts: [{ type: 'text', text: msg.content }],
         createdAt: new Date(msg.created_at),
         ...(msg.citations && { metadata: { citations: msg.citations } })
       }));
-      setMessages(transformedMessages);
+
+      // Merge with existing optimistic messages to prevent flickering
+      setMessages(prev => {
+        const mergedMessages = [...transformedDbMessages];
+
+        // Keep any optimistic user messages that aren't in the DB yet
+        const optimisticUserMessages = prev.filter(msg =>
+          msg._optimistic &&
+          msg.role === 'user' &&
+          !transformedDbMessages.some(dbMsg => dbMsg.role === 'user' && dbMsg.parts[0].text === msg.parts[0].text)
+        );
+
+        // Add optimistic messages at the end if they don't exist in DB
+        optimisticUserMessages.forEach(optimisticMsg => {
+          if (!mergedMessages.some(dbMsg =>
+            dbMsg.role === optimisticMsg.role &&
+            dbMsg.parts[0].text === optimisticMsg.parts[0].text
+          )) {
+            mergedMessages.push(optimisticMsg);
+          }
+        });
+
+        return mergedMessages;
+      });
     }
   }, [historyData]);
 
@@ -116,8 +139,12 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
                 // Stream finished
                 setIsStreaming(false);
                 refreshUsage();
-                // Refresh chat history to get the saved messages from backend
-                queryClient.invalidateQueries({ queryKey: ['chat', 'messages', sessionId] });
+
+                // Wait a moment for backend to save, then refresh
+                setTimeout(() => {
+                  queryClient.invalidateQueries({ queryKey: ['chat', 'messages', sessionId] });
+                }, 500);
+
                 return;
               }
 
@@ -137,6 +164,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
                         role: 'assistant',
                         parts: [{ type: 'text', text: assistantMessage }],
                         createdAt: new Date(),
+                        _optimistic: true, // Mark as optimistic until synced
                       });
                     }
                     return newMessages;

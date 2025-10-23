@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useTranslations, useLocale } from 'next-intl';
@@ -24,6 +24,11 @@ export default function LoginPage() {
 
   const { login } = useAuth();
   const router = useRouter();
+
+  // Set page title for accessibility
+  useEffect(() => {
+    document.title = `${t('title')} - SaaS AI Executive`;
+  }, [t]);
 
   const validateEmail = (email: string): boolean => {
     if (!email) {
@@ -74,19 +79,19 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-4">
+    <main className="min-h-screen flex items-center justify-center bg-background px-4" role="main">
       <div className="absolute top-4 right-4">
         <LanguageSelector />
       </div>
-      <Card variant="glass" className="w-full max-w-md p-8 shadow-2xl shadow-black/30">
+      <Card variant="glass" className="w-full max-w-md p-8 shadow-2xl shadow-black/30" role="region" aria-labelledby="login-title">
         <CardHeader className="px-0">
-          <h1 className="text-3xl font-bold text-foreground text-center mb-2">{t('title')}</h1>
+          <h1 id="login-title" className="text-3xl font-bold text-foreground text-center mb-2">{t('title')}</h1>
           <p className="text-muted-foreground text-center">
             {t('subtitle')}
           </p>
         </CardHeader>
         <CardContent className="px-0">
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
             <div className="space-y-2">
               <Label htmlFor="email">{t('email')}</Label>
               <Input
@@ -102,8 +107,16 @@ export default function LoginPage() {
                 onBlur={() => validateEmail(email)}
                 disabled={loading}
                 className={emailError ? 'border-red-500' : ''}
+                aria-describedby={emailError ? 'email-error' : undefined}
+                aria-invalid={emailError ? 'true' : 'false'}
+                autoComplete="email"
+                required
               />
-              {emailError && <p className="text-red-500 text-sm">{emailError}</p>}
+              {emailError && (
+                <p id="email-error" className="text-red-500 text-sm" role="alert">
+                  {emailError}
+                </p>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -121,30 +134,53 @@ export default function LoginPage() {
                 onBlur={() => validatePassword(password)}
                 disabled={loading}
                 className={passwordError ? 'border-red-500' : ''}
+                aria-describedby={passwordError ? 'password-error' : undefined}
+                aria-invalid={passwordError ? 'true' : 'false'}
+                autoComplete="current-password"
+                required
               />
-              {passwordError && <p className="text-red-500 text-sm">{passwordError}</p>}
+              {passwordError && (
+                <p id="password-error" className="text-red-500 text-sm" role="alert">
+                  {passwordError}
+                </p>
+              )}
             </div>
 
             {error && (
-              <Alert variant="destructive">
+              <Alert variant="destructive" role="alert" aria-live="polite">
                 <p className="text-sm">{error}</p>
               </Alert>
             )}
 
-            <Button variant="default" type="submit" className="w-full" disabled={loading}>
+            <Button
+              variant="default"
+              type="submit"
+              className="w-full"
+              disabled={loading}
+              aria-describedby={loading ? 'submitting-status' : undefined}
+            >
               {loading ? t('submitting') : t('submit')}
             </Button>
+            {loading && (
+              <span id="submitting-status" className="sr-only">
+                {t('submitting')}
+              </span>
+            )}
           </form>
         </CardContent>
         <CardFooter className="flex justify-center px-0">
           <p className="text-sm text-muted-foreground">
             {t('noAccount')}{' '}
-            <Link href={`/${locale}/register`} className="text-primary hover:underline">
+            <Link
+              href={`/${locale}/register`}
+              className="text-primary hover:underline"
+              aria-label={`${t('register')} ${t('noAccount')}`}
+            >
               {t('register')}
             </Link>
           </p>
         </CardFooter>
       </Card>
-    </div>
+    </main>
   );
 }

@@ -16,9 +16,10 @@ const RETRY_DELAYS = [1000, 2000, 4000]; // 1s, 2s, 4s (milliseconds)
 const MAX_RETRIES = 3;
 
 export interface ProcessDocumentRequest {
-  documentId: string;
-  filePath: string;
-  fileType: string;
+  document_id: string;
+  tenant_id: string;
+  file_path: string;
+  file_type: string;
 }
 
 export interface ProcessDocumentResponse {
@@ -43,6 +44,7 @@ export class AiWorkerClient {
 
   async processDocument(
     documentId: string,
+    tenantId: string,
     filePath: string,
     fileType: string,
     correlationId?: string,
@@ -56,9 +58,10 @@ export class AiWorkerClient {
     );
 
     const payload: ProcessDocumentRequest = {
-      documentId,
-      filePath,
-      fileType,
+      document_id: documentId,
+      tenant_id: tenantId,
+      file_path: filePath,
+      file_type: fileType,
     };
 
     // Retry logic with exponential backoff
