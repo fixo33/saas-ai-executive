@@ -10,6 +10,22 @@ const QUERY_TIMEOUT = 15_000; // 15 seconds for chat queries
 const RETRY_DELAYS = [1000, 2000, 4000]; // 1s, 2s, 4s (milliseconds)
 const MAX_RETRIES = 3;
 
+/**
+ * Response type enum - distinguishes RAG from general knowledge responses
+ */
+export enum ResponseType {
+  RAG_ANSWER = 'RAG_ANSWER',
+  GENERAL_KNOWLEDGE = 'GENERAL_KNOWLEDGE',
+}
+
+/**
+ * Fallback reason enum - why fallback mode was triggered
+ */
+export enum FallbackReason {
+  NO_DOCUMENTS = 'NO_DOCUMENTS',
+  LOW_RELEVANCE = 'LOW_RELEVANCE',
+}
+
 export interface StreamGenerateRequest {
   query_text: string;
   tenant_id: string;
@@ -20,8 +36,12 @@ export interface StreamGenerateRequest {
 }
 
 export interface StreamEvent {
-  type: string;
+  type: 'content' | 'citation' | 'metadata' | 'done' | 'error';
+
+  // Content events
   delta?: string;
+
+  // Citation events (only for RAG responses)
   document_id?: string;
   document_name?: string;
   group_id?: string; // 🆕 Epic 7: Group information
@@ -29,9 +49,19 @@ export interface StreamEvent {
   group_color?: string; // 🆕 Epic 7: Group color
   chunk_content?: string;
   relevance_score?: number;
+
+  // Metadata events (NEW in Story 2)
+  response_type?: ResponseType;
+  fallback_reason?: FallbackReason;
+  similarity_scores?: number[];
+  threshold_used?: number;
+
+  // Done events
+  citations_count?: number;
+
+  // Error events
   code?: string;
   message?: string;
-  citations_count?: number;
 }
 
 @Injectable()

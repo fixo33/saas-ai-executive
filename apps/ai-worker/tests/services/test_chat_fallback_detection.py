@@ -101,9 +101,16 @@ class TestChatFallbackDetection:
 
     @pytest.mark.asyncio
     async def test_fallback_response_no_documents(
-        self, chat_service
+        self, chat_service, mock_llm_service
     ):
         """Test fallback response generation for NO_DOCUMENTS scenario."""
+        # Mock LLM streaming response
+        async def mock_stream():
+            yield 'Paris'
+            yield ' is the capital of France.'
+
+        mock_llm_service.generate_completion_stream.return_value = mock_stream()
+
         events = []
         async for event in chat_service._generate_fallback_response(
             query="What is the capital of France?",
@@ -112,8 +119,8 @@ class TestChatFallbackDetection:
         ):
             events.append(event)
 
-        # Should yield exactly 3 events: metadata, content, done
-        assert len(events) == 3
+        # Should yield exactly 4 events: metadata, content chunks, done
+        assert len(events) == 4
 
         # Check metadata event
         metadata_event = events[0]
@@ -122,20 +129,29 @@ class TestChatFallbackDetection:
         assert metadata_event['fallback_reason'] == FallbackReason.NO_DOCUMENTS.value
         assert metadata_event['similarity_scores'] == []
 
-        # Check content event
-        content_event = events[1]
-        assert content_event['type'] == 'content'
-        assert 'No relevant documents were found' in content_event['content']
+        # Check content events (should have 2 chunks)
+        content_events = [e for e in events if e['type'] == 'content']
+        assert len(content_events) == 2
+        assert content_events[0]['delta'] == 'Paris'
+        assert content_events[1]['delta'] == ' is the capital of France.'
 
         # Check done event
-        done_event = events[2]
+        done_event = events[-1]
         assert done_event['type'] == 'done'
+        assert done_event['citations_count'] == 0
 
     @pytest.mark.asyncio
     async def test_fallback_response_low_relevance(
-        self, chat_service
+        self, chat_service, mock_llm_service
     ):
         """Test fallback response generation for LOW_RELEVANCE scenario."""
+        # Mock LLM streaming response in Spanish
+        async def mock_stream():
+            yield 'Para hornear un pastel, '
+            yield 'necesitas harina, azúcar y huevos.'
+
+        mock_llm_service.generate_completion_stream.return_value = mock_stream()
+
         events = []
         async for event in chat_service._generate_fallback_response(
             query="How do I bake a cake?",
@@ -148,9 +164,16 @@ class TestChatFallbackDetection:
         metadata_event = events[0]
         assert metadata_event['fallback_reason'] == FallbackReason.LOW_RELEVANCE.value
 
-        # Check content is in Spanish
-        content_event = events[1]
-        assert 'No se encontraron documentos relevantes' in content_event['content']
+        # Check content is in Spanish and uses delta format
+        content_events = [e for e in events if e['type'] == 'content']
+        assert len(content_events) == 2
+        assert content_events[0]['delta'] == 'Para hornear un pastel, '
+        assert content_events[1]['delta'] == 'necesitas harina, azúcar y huevos.'
+
+        # Check done event
+        done_event = events[-1]
+        assert done_event['type'] == 'done'
+        assert done_event['citations_count'] == 0
 
     @pytest.mark.asyncio
     async def test_streaming_response_triggers_no_documents_fallback(

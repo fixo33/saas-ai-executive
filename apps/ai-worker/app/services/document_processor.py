@@ -303,7 +303,7 @@ class DocumentProcessor:
             logger.error(f"Failed to store chunks: {str(e)}", exc_info=True)
             raise DocumentProcessingError(f"Failed to store chunks: {str(e)}")
 
-    def process_document(
+    async def process_document(
         self,
         document_id: str,
         tenant_id: str,
@@ -354,7 +354,7 @@ class DocumentProcessor:
             chunk_texts = [chunk.page_content for chunk in chunks]
 
             try:
-                embeddings = self.embedding_service.generate_embeddings(chunk_texts)
+                embeddings = await self.embedding_service.generate_embeddings(chunk_texts)
             except openai.OpenAIError as e:
                 logger.error(f"Embedding generation failed: {str(e)}")
                 self.update_processing_status(document_id, "failed", "Embedding generation failed")

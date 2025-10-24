@@ -146,7 +146,7 @@ async def process_document(
         processor = DocumentProcessor(db)
 
         # Process the document
-        result = processor.process_document(
+        result = await processor.process_document(
             document_id=request.document_id,
             tenant_id=request.tenant_id,
             file_path=request.file_path,

@@ -60,3 +60,5 @@ coverage/
 *.trace
 
 *screenshot.png
+
+apps/api/uploads

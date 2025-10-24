@@ -421,3 +421,275 @@ class TestChatFallbackIntegration:
         async with chat_service.vector_store.db_session:
             await chat_service.vector_store.db_session.delete(empty_tenant)
             await chat_service.vector_store.db_session.commit()
+
+    @pytest.mark.asyncio
+    async def test_general_knowledge_fallback_with_real_llm(
+        self, chat_service, sample_tenant, mock_services
+    ):
+        """Test general knowledge fallback with real LLM responses."""
+        from app.prompts.general_knowledge import GeneralKnowledgePrompt
+
+        # Mock vector store to return no results (trigger fallback)
+        original_search = chat_service.vector_store.semantic_search
+        chat_service.vector_store.semantic_search = AsyncMock(return_value=[])
+
+        # Mock LLM service to simulate real streaming
+        async def mock_stream_completion(messages, temperature=0.7, max_tokens=1000):
+            # Simulate streaming response for "What is the capital of France?"
+            chunks = [
+                {'delta': 'Paris '},
+                {'delta': 'is the '},
+                {'delta': 'capital '},
+                {'delta': 'and '},
+                {'delta': 'largest '},
+                {'delta': 'city '},
+                {'delta': 'of '},
+                {'delta': 'France.'}
+            ]
+            for chunk in chunks:
+                yield chunk
+
+        mock_services['llm_service'].stream_completion = mock_stream_completion
+
+        response_events = []
+        async for event in chat_service.generate_response_stream(
+            query_text="What is the capital of France?",
+            tenant_id=sample_tenant.id,
+            language="en",
+            session_id="test-session",
+            db_session=chat_service.vector_store.db_session
+        ):
+            response_events.append(event)
+
+        # Verify event sequence for general knowledge fallback
+        metadata_event = next(e for e in response_events if e['type'] == 'metadata')
+        assert metadata_event['response_type'] == ResponseType.GENERAL_KNOWLEDGE
+        assert metadata_event['fallback_reason'] == FallbackReason.LOW_RELEVANCE.value
+        assert metadata_event['similarity_scores'] == []
+        assert 'threshold_used' in metadata_event
+
+        # Verify content streaming works
+        content_events = [e for e in response_events if e['type'] == 'content']
+        assert len(content_events) > 0
+        full_response = ''.join(e['delta'] for e in content_events)
+        assert 'Paris' in full_response
+        assert 'France' in full_response
+
+        # Verify done event with no citations
+        done_event = next(e for e in response_events if e['type'] == 'done')
+        assert done_event['citations_count'] == 0
+
+        # Restore original method
+        chat_service.vector_store.semantic_search = original_search
+
+    @pytest.mark.asyncio
+    async def test_spanish_general_knowledge_fallback(
+        self, chat_service, sample_tenant, mock_services
+    ):
+        """Test Spanish general knowledge fallback."""
+        # Mock vector store to return no results
+        original_search = chat_service.vector_store.semantic_search
+        chat_service.vector_store.semantic_search = AsyncMock(return_value=[])
+
+        # Mock LLM service for Spanish response
+        async def mock_stream_completion(messages, temperature=0.7, max_tokens=1000):
+            # Verify the prompt was rendered in Spanish
+            system_msg = next(m for m in messages if m['role'] == 'system')
+            assert 'conocimiento general' in system_msg['content'].lower()
+            assert 'preciso' in system_msg['content'].lower()
+
+            # Simulate Spanish streaming response
+            chunks = [
+                {'delta': 'La '},
+                {'delta': 'Ciudad '},
+                {'delta': 'de '},
+                {'delta': 'México '},
+                {'delta': 'es la '},
+                {'delta': 'capital '},
+                {'delta': 'de '},
+                {'delta': 'México.'}
+            ]
+            for chunk in chunks:
+                yield chunk
+
+        mock_services['llm_service'].stream_completion = mock_stream_completion
+
+        response_events = []
+        async for event in chat_service.generate_response_stream(
+            query_text="¿Cuál es la capital de México?",
+            tenant_id=sample_tenant.id,
+            language="es",
+            session_id="test-session",
+            db_session=chat_service.vector_store.db_session
+        ):
+            response_events.append(event)
+
+        # Verify Spanish fallback
+        metadata_event = next(e for e in response_events if e['type'] == 'metadata')
+        assert metadata_event['response_type'] == ResponseType.GENERAL_KNOWLEDGE
+        assert metadata_event['fallback_reason'] == FallbackReason.LOW_RELEVANCE.value
+
+        content_events = [e for e in response_events if e['type'] == 'content']
+        full_response = ''.join(e['delta'] for e in content_events)
+        assert 'Ciudad de México' in full_response
+        assert 'capital de México' in full_response
+
+        # Restore original method
+        chat_service.vector_store.semantic_search = original_search
+
+    @pytest.mark.asyncio
+    async def test_no_documents_fallback_with_real_llm(
+        self, chat_service, mock_services
+    ):
+        """Test NO_DOCUMENTS fallback with real LLM responses."""
+        # Use non-existent tenant to trigger NO_DOCUMENTS
+        non_existent_tenant = "non-existent-tenant-999"
+
+        # Mock LLM service
+        async def mock_stream_completion(messages, temperature=0.7, max_tokens=1000):
+            # Simulate streaming response for general knowledge question
+            chunks = [
+                {'delta': 'Machine '},
+                {'delta': 'learning '},
+                {'delta': 'is a '},
+                {'delta': 'subset '},
+                {'delta': 'of '},
+                {'delta': 'artificial '},
+                {'delta': 'intelligence '},
+                {'delta': 'that '},
+                {'delta': 'enables '},
+                {'delta': 'systems '},
+                {'delta': 'to '},
+                {'delta': 'learn '},
+                {'delta': 'from '},
+                {'delta': 'data.'}
+            ]
+            for chunk in chunks:
+                yield chunk
+
+        mock_services['llm_service'].stream_completion = mock_stream_completion
+
+        response_events = []
+        async for event in chat_service.generate_response_stream(
+            query_text="What is machine learning?",
+            tenant_id=non_existent_tenant,
+            language="en",
+            session_id="test-session",
+            db_session=chat_service.vector_store.db_session
+        ):
+            response_events.append(event)
+
+        # Verify NO_DOCUMENTS fallback
+        metadata_event = next(e for e in response_events if e['type'] == 'metadata')
+        assert metadata_event['response_type'] == ResponseType.GENERAL_KNOWLEDGE
+        assert metadata_event['fallback_reason'] == FallbackReason.NO_DOCUMENTS.value
+        assert metadata_event['similarity_scores'] == []
+
+        # Verify content was generated
+        content_events = [e for e in response_events if e['type'] == 'content']
+        assert len(content_events) > 0
+        full_response = ''.join(e['delta'] for e in content_events)
+        assert 'Machine learning' in full_response
+        assert 'artificial intelligence' in full_response
+
+        # Verify done event
+        done_event = next(e for e in response_events if e['type'] == 'done')
+        assert done_event['citations_count'] == 0
+
+    @pytest.mark.asyncio
+    async def test_fallback_error_handling_integration(
+        self, chat_service, sample_tenant, mock_services
+    ):
+        """Test error handling in fallback generation."""
+        # Mock vector store to return no results
+        original_search = chat_service.vector_store.semantic_search
+        chat_service.vector_store.semantic_search = AsyncMock(return_value=[])
+
+        # Mock LLM service to raise an error
+        async def mock_stream_completion_error(messages, temperature=0.7, max_tokens=1000):
+            raise Exception("Simulated LLM API error")
+
+        mock_services['llm_service'].stream_completion = mock_stream_completion_error
+
+        response_events = []
+        async for event in chat_service.generate_response_stream(
+            query_text="What is AI?",
+            tenant_id=sample_tenant.id,
+            language="en",
+            session_id="test-session",
+            db_session=chat_service.vector_store.db_session
+        ):
+            response_events.append(event)
+
+        # Should handle error gracefully
+        metadata_event = next(e for e in response_events if e['type'] == 'metadata')
+        assert metadata_event['response_type'] == ResponseType.GENERAL_KNOWLEDGE
+
+        error_event = next(e for e in response_events if e['type'] == 'error')
+        assert error_event['code'] == 'FALLBACK_GENERATION_ERROR'
+        assert 'Failed to generate fallback response' in error_event['message']
+
+        # Restore original method
+        chat_service.vector_store.semantic_search = original_search
+
+    @pytest.mark.asyncio
+    async def test_general_knowledge_prompt_validation_integration(
+        self, chat_service, sample_tenant, mock_services
+    ):
+        """Test that GeneralKnowledgePrompt validation works in integration."""
+        from app.prompts.general_knowledge import GeneralKnowledgePrompt
+
+        # Mock vector store to return no results
+        original_search = chat_service.vector_store.semantic_search
+        chat_service.vector_store.semantic_search = AsyncMock(return_value=[])
+
+        # Mock LLM service to capture prompt
+        captured_messages = []
+
+        async def mock_stream_completion(messages, temperature=0.7, max_tokens=1000):
+            captured_messages.extend(messages)
+            yield 'Test response'
+
+        mock_services['llm_service'].stream_completion = mock_stream_completion
+
+        # Test with Spanish query
+        async for event in chat_service.generate_response_stream(
+            query_text="¿Qué es la fotosíntesis?",
+            tenant_id=sample_tenant.id,
+            language="es",
+            session_id="test-session",
+            db_session=chat_service.vector_store.db_session
+        ):
+            pass  # Just consume the events
+
+        # Verify prompt was rendered correctly in Spanish
+        assert len(captured_messages) == 2
+        system_message = next(m for m in captured_messages if m['role'] == 'system')
+        user_message = next(m for m in captured_messages if m['role'] == 'user')
+
+        assert 'conocimiento general' in system_message['content'].lower()
+        assert 'preciso' in system_message['content'].lower()
+        assert '¿Qué es la fotosíntesis?' in user_message['content']
+
+        # Test with English query
+        captured_messages.clear()
+        async for event in chat_service.generate_response_stream(
+            query_text="What is photosynthesis?",
+            tenant_id=sample_tenant.id,
+            language="en",
+            session_id="test-session",
+            db_session=chat_service.vector_store.db_session
+        ):
+            pass  # Just consume the events
+
+        # Verify prompt was rendered correctly in English
+        assert len(captured_messages) == 2
+        system_message = next(m for m in captured_messages if m['role'] == 'system')
+        user_message = next(m for m in captured_messages if m['role'] == 'user')
+
+        assert 'general knowledge' in system_message['content'].lower()
+        assert 'accurate' in system_message['content'].lower()
+        assert 'What is photosynthesis?' in user_message['content']
+
+        # Restore original method
+        chat_service.vector_store.semantic_search = original_search

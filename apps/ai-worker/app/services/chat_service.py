@@ -109,37 +109,83 @@ class ChatService:
         fallback_reason: FallbackReason
     ) -> AsyncIterator[Dict[str, Any]]:
         """
-        Generate fallback response when RAG cannot be used.
+        Generate response using general knowledge fallback mode.
 
-        Note: This method will be implemented in Story 2 (General Knowledge Fallback)
-        For now, it raises NotImplementedError with a clear message.
+        Used when RAG system cannot find relevant documents to answer the query.
+
+        Args:
+            query: User's question
+            language: Response language ('en' or 'es')
+            fallback_reason: Reason fallback was triggered
+
+        Yields:
+            SSE events in same format as RAG responses (content, metadata, done)
         """
-        # TODO: Implement in Story 2: General Knowledge Fallback Response Generation
-        fallback_message = (
-            "No se encontraron documentos relevantes para responder tu pregunta. "
-            "Por favor, intenta con otra consulta o carga más documentos en tu base de conocimiento."
-            if language == 'es' else
-            "No relevant documents were found to answer your question. "
-            "Please try another query or load more documents into your knowledge base."
+        from app.prompts.general_knowledge import GeneralKnowledgePrompt
+
+        logger.info(
+            f"Generating fallback response",
+            extra={
+                "fallback_reason": fallback_reason.value,
+                "language": language,
+                "query_length": len(query)
+            }
         )
 
-        # Yield metadata first
-        yield {
-            'type': 'metadata',
-            'response_type': ResponseType.GENERAL_KNOWLEDGE,
-            'fallback_reason': fallback_reason.value,
-            'similarity_scores': [],
-            'threshold_used': config.SIMILARITY_THRESHOLD
-        }
+        try:
+            # Step 1: Render general knowledge prompt
+            messages = GeneralKnowledgePrompt.render(query=query, language=language)
 
-        # Yield fallback message
-        yield {
-            'type': 'content',
-            'content': fallback_message
-        }
+            # Step 2: Yield metadata event (before content)
+            yield {
+                'type': 'metadata',
+                'response_type': ResponseType.GENERAL_KNOWLEDGE,
+                'fallback_reason': fallback_reason.value,
+                'similarity_scores': [],  # Empty for fallback mode
+                'threshold_used': config.SIMILARITY_THRESHOLD
+            }
 
-        # Yield done signal
-        yield {'type': 'done'}
+            # Step 3: Stream LLM response
+            full_content = ""
+            async for content_delta in self.llm_service.generate_completion_stream(
+                messages=messages,
+                temperature=0.7,  # Slightly higher temperature for general knowledge
+                correlation_id=f"fallback_{fallback_reason.value}"
+            ):
+                if content_delta:
+                    full_content += content_delta
+                    yield {
+                        'type': 'content',
+                        'delta': content_delta
+                    }
+
+            # Step 4: Yield done event (no citations for fallback)
+            yield {
+                'type': 'done',
+                'citations_count': 0
+            }
+
+            logger.info(
+                f"Fallback response generated successfully",
+                extra={
+                    "fallback_reason": fallback_reason.value,
+                    "response_length": len(full_content)
+                }
+            )
+
+        except Exception as e:
+            logger.error(
+                f"Error generating fallback response: {str(e)}",
+                extra={
+                    "fallback_reason": fallback_reason.value,
+                    "error_type": type(e).__name__
+                }
+            )
+            yield {
+                'type': 'error',
+                'code': 'FALLBACK_GENERATION_ERROR',
+                'message': 'Failed to generate fallback response'
+            }
 
     async def generate_response(
         self,
