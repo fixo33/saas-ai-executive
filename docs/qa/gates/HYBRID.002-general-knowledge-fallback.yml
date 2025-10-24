@@ -1,0 +1,50 @@
+schema: 1
+story: 'HYBRID.002'
+story_title: 'Implement General Knowledge Fallback Response Generation (Backend)'
+gate: CONCERNS
+status_reason: 'Core functionality well-implemented with excellent unit tests, but integration tests have fixture issues preventing end-to-end validation.'
+reviewer: 'Quinn (Test Architect)'
+updated: '2025-10-24T15:50:00Z'
+
+waiver: { active: false }
+
+top_issues:
+  - id: 'INT-001'
+    severity: medium
+    finding: 'Integration tests failing due to async fixture coroutine issues'
+    suggested_action: 'Fix async fixture decorators in test_chat_fallback.py to properly yield fixtures'
+    refs: ['tests/integration/test_chat_fallback.py:18-30']
+  - id: 'COV-001'
+    severity: low
+    finding: 'Missing edge case tests for error scenarios in fallback generation'
+    suggested_action: 'Add tests for timeout handling and malformed LLM responses'
+    refs: ['apps/ai-worker/app/services/chat_service.py:105-188']
+
+risk_summary:
+  totals: { critical: 0, high: 0, medium: 1, low: 1 }
+  recommendations:
+    must_fix: ['Fix integration test async fixtures']
+    monitor: ['Consider additional error scenario testing']
+
+evidence:
+  tests_reviewed: 33
+  risks_identified: 2
+  trace:
+    ac_covered: [1, 2, 3, 4, 5, 6, 7, 8, 9, 11]
+    ac_gaps: [10]
+
+nfr_validation:
+  security: { status: PASS, notes: 'No new security concerns identified' }
+  performance: { status: PASS, notes: 'Fallback responses may improve performance by avoiding vector search' }
+  reliability: { status: PASS, notes: 'Good error handling and logging implemented' }
+  maintainability: { status: PASS, notes: 'Clean code following existing patterns' }
+
+recommendations:
+  immediate:
+    - action: 'Fix integration test async fixture decorators'
+      refs: ['tests/integration/test_chat_fallback.py:18-30']
+  future:
+    - action: 'Add performance monitoring for fallback vs RAG response times'
+      refs: ['apps/ai-worker/app/services/chat_service.py:105-188']
+    - action: 'Consider adding circuit breaker for LLM service failures'
+      refs: ['apps/ai-worker/app/services/chat_service.py:176-188']
