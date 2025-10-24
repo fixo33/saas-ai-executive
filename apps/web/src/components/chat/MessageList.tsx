@@ -9,17 +9,21 @@ import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { UIMessage } from 'ai';
 import { cn } from '@/lib/utils';
+import { ResponseType, FallbackReason } from '@saas-ai-executive/shared';
 import { Citation } from '@/types/models';
 import { CitationCard } from './CitationCard';
 import { DocumentViewerModal } from './DocumentViewerModal';
+import { ResponseTypeBadge } from './ResponseTypeBadge';
+import { FallbackDisclaimer } from './FallbackDisclaimer';
 
 interface MessageListProps {
   messages: UIMessage[];
   isLoading: boolean;
   className?: string;
+  language?: 'en' | 'es';
 }
 
-export function MessageList({ messages, isLoading, className }: MessageListProps) {
+export function MessageList({ messages, isLoading, className, language = 'es' }: MessageListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
@@ -92,17 +96,24 @@ export function MessageList({ messages, isLoading, className }: MessageListProps
             </Avatar>
 
             <div className="flex-1 space-y-1">
-              <div className="flex items-baseline gap-2">
+              {/* Header with role, time and response type badge */}
+              <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-medium text-muted-foreground">
                   {message.role === 'user' ? 'Tú' : 'Asistente IA'}
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {format(
-                    message.createdAt || new Date(Date.now()),
+                    (message as any).createdAt || new Date(Date.now()),
                     'HH:mm',
                     { locale: es }
                   )}
                 </span>
+                {/* Response type badge for assistant messages */}
+                {message.role === 'assistant' && (
+                  <ResponseTypeBadge
+                    responseType={(message.metadata as any)?.response_type || ResponseType.RAG_ANSWER}
+                  />
+                )}
               </div>
 
               <div className={cn(
@@ -121,14 +132,54 @@ export function MessageList({ messages, isLoading, className }: MessageListProps
                           </div>
                         ) : null
                       )
-                    : message.content || (
+                    : (message as any).content || (
                         message.role === 'assistant' ? 'Response loading...' : 'User message'
                       )
                   }
                 </div>
               </div>
 
-              </div>
+              {/* Fallback disclaimer for general knowledge responses */}
+              {message.role === 'assistant' &&
+               (message.metadata as any)?.response_type === ResponseType.GENERAL_KNOWLEDGE && (
+                <FallbackDisclaimer
+                  language={language}
+                  fallbackReason={(message.metadata as any)?.fallback_reason}
+                />
+              )}
+
+              {/* Citations for RAG responses */}
+              {message.role === 'assistant' &&
+               (message.metadata as any)?.response_type !== ResponseType.GENERAL_KNOWLEDGE &&
+               (message.metadata as any)?.citations &&
+               (message.metadata as any).citations.length > 0 && (
+                <div className="mt-3 space-y-2">
+                  <p className="text-xs text-muted-foreground font-medium">
+                    Fuentes basadas en tus documentos:
+                  </p>
+                  <div className="grid gap-2">
+                    {(message.metadata as any).citations.map((citation: Citation, index: number) => (
+                      <CitationCard
+                        key={`${citation.document_id}-${index}`}
+                        citation={citation}
+                        index={index + 1}
+                        onClick={() => handleCitationClick(citation)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Optional: Display similarity scores for development */}
+              {message.role === 'assistant' &&
+               (message.metadata as any)?.response_type !== ResponseType.GENERAL_KNOWLEDGE &&
+               (message.metadata as any)?.similarity_scores &&
+               process.env.NODE_ENV === 'development' && (
+                <div className="mt-2 text-xs text-gray-500">
+                  Similarity scores: {(message.metadata as any).similarity_scores.map((s: number) => s.toFixed(3)).join(', ')}
+                </div>
+              )}
+            </div>
           </div>
         ))}
 

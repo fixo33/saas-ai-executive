@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from './api-client';
-import { ChatSession, ChatSessionWithStats, ChatMessage, Citation } from '@saas-ai-executive/shared';
+import { ChatSession, ChatSessionWithStats, ChatMessage, Citation, ResponseType, FallbackReason } from '@saas-ai-executive/shared';
 
 // Response types that match the backend API responses
 export interface GetSessionsResponse {
@@ -33,6 +33,10 @@ export interface ChatHistoryResponse {
     content: string;
     citations?: Citation[];
     created_at: string;
+    response_type?: ResponseType;
+    fallback_reason?: FallbackReason;
+    similarity_scores?: number[];
+    threshold_used?: number;
   }>;
 }
 

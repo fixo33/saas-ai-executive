@@ -54,7 +54,13 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
         role: msg.role as 'user' | 'assistant' | 'system',
         parts: [{ type: 'text', text: msg.content }],
         createdAt: new Date(msg.created_at),
-        ...(msg.citations && { metadata: { citations: msg.citations } })
+        metadata: {
+          ...(msg.citations && { citations: msg.citations }),
+          ...(msg.response_type && { response_type: msg.response_type }),
+          ...(msg.fallback_reason && { fallback_reason: msg.fallback_reason }),
+          ...(msg.similarity_scores && { similarity_scores: msg.similarity_scores }),
+          ...(msg.threshold_used && { threshold_used: msg.threshold_used }),
+        }
       }));
 
       // Merge with existing optimistic messages to prevent flickering
@@ -124,6 +130,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
       if (reader) {
         let assistantMessage = '';
         const assistantMessageId = `assistant-${Date.now()}`;
+        let metadata: any = {};
 
         while (true) {
           const { done, value } = await reader.read();
@@ -158,14 +165,57 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
                     const lastMessage = newMessages[newMessages.length - 1];
                     if (lastMessage && lastMessage.role === 'assistant') {
                       lastMessage.parts = [{ type: 'text', text: assistantMessage }];
+                      // Update metadata if available
+                      if (Object.keys(metadata).length > 0) {
+                        lastMessage.metadata = { ...lastMessage.metadata, ...metadata };
+                      }
                     } else {
                       newMessages.push({
                         id: assistantMessageId,
                         role: 'assistant',
                         parts: [{ type: 'text', text: assistantMessage }],
                         createdAt: new Date(),
+                        metadata: Object.keys(metadata).length > 0 ? { ...metadata } : undefined,
                         _optimistic: true, // Mark as optimistic until synced
                       });
+                    }
+                    return newMessages;
+                  });
+                } else if (parsed.type === 'metadata') {
+                  // Handle metadata events including response_type
+                  metadata = {
+                    response_type: parsed.response_type,
+                    fallback_reason: parsed.fallback_reason,
+                    similarity_scores: parsed.similarity_scores,
+                    threshold_used: parsed.threshold_used,
+                    citations: parsed.citations
+                  };
+
+                  // Update existing message with metadata
+                  setMessages(prev => {
+                    const newMessages = [...prev];
+                    const lastMessage = newMessages[newMessages.length - 1];
+                    if (lastMessage && lastMessage.role === 'assistant') {
+                      lastMessage.metadata = { ...lastMessage.metadata, ...metadata };
+                    }
+                    return newMessages;
+                  });
+                } else if (parsed.type === 'citation') {
+                  // Handle individual citation events (if backend sends them separately)
+                  if (!metadata.citations) {
+                    metadata.citations = [];
+                  }
+                  metadata.citations.push(parsed.citation);
+
+                  // Update message with new citation
+                  setMessages(prev => {
+                    const newMessages = [...prev];
+                    const lastMessage = newMessages[newMessages.length - 1];
+                    if (lastMessage && lastMessage.role === 'assistant') {
+                      lastMessage.metadata = {
+                        ...lastMessage.metadata,
+                        citations: [...(lastMessage.metadata?.citations || []), parsed.citation]
+                      };
                     }
                     return newMessages;
                   });
@@ -505,6 +555,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
           messages={messages}
           isLoading={isLoading}
           className="h-full"
+          language={locale as 'en' | 'es'}
         />
       </div>
 

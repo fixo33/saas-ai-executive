@@ -1,5 +1,15 @@
 export type MessageRole = 'user' | 'assistant' | 'system';
 
+export enum ResponseType {
+  RAG_ANSWER = 'RAG_ANSWER',
+  GENERAL_KNOWLEDGE = 'GENERAL_KNOWLEDGE',
+}
+
+export enum FallbackReason {
+  NO_DOCUMENTS = 'NO_DOCUMENTS',
+  LOW_RELEVANCE = 'LOW_RELEVANCE',
+}
+
 export interface Citation {
   document_id: string;
   document_name: string;
@@ -17,6 +27,12 @@ export interface ChatMessage {
   content: string;
   citations: Citation[] | null; // Only for assistant messages
   created_at: Date;
+
+  // NEW: Hybrid fallback metadata
+  response_type?: ResponseType; // Optional for backward compatibility
+  fallback_reason?: FallbackReason;
+  similarity_scores?: number[];
+  threshold_used?: number;
 }
 
 export interface ChatSession {
@@ -43,4 +59,10 @@ export interface StreamingMessage {
   role: MessageRole;
   content: string; // Incrementally updated
   citations?: Citation[];
+
+  // NEW: Hybrid fallback metadata for streaming
+  response_type?: ResponseType; // Optional for backward compatibility
+  fallback_reason?: FallbackReason;
+  similarity_scores?: number[];
+  threshold_used?: number;
 }
