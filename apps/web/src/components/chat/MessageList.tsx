@@ -112,6 +112,7 @@ export function MessageList({ messages, isLoading, className, language = 'es' }:
                 {message.role === 'assistant' && (
                   <ResponseTypeBadge
                     responseType={(message.metadata as any)?.response_type || ResponseType.RAG_ANSWER}
+                    language={language}
                   />
                 )}
               </div>

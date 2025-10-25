@@ -7,23 +7,24 @@ import { cn } from '@/lib/utils';
 
 interface ResponseTypeBadgeProps {
   responseType: ResponseType;
+  language?: 'en' | 'es';
   className?: string;
 }
 
-export function ResponseTypeBadge({ responseType, className = '' }: ResponseTypeBadgeProps) {
+export function ResponseTypeBadge({ responseType, language = 'es', className = '' }: ResponseTypeBadgeProps) {
   const isRAG = responseType === ResponseType.RAG_ANSWER;
 
   const config = isRAG
     ? {
         icon: FileText,
-        text: 'De tus documentos',
+        text: language === 'en' ? 'From your documents' : 'De tus documentos',
         bgColor: 'bg-blue-50 dark:bg-blue-900/20',
         textColor: 'text-blue-700 dark:text-blue-300',
         borderColor: 'border-blue-200 dark:border-blue-800',
       }
     : {
         icon: Sparkles,
-        text: 'Conocimiento general',
+        text: language === 'en' ? 'General knowledge' : 'Conocimiento general',
         bgColor: 'bg-amber-50 dark:bg-amber-900/20',
         textColor: 'text-amber-700 dark:text-amber-300',
         borderColor: 'border-amber-200 dark:border-amber-800',

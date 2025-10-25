@@ -3,15 +3,26 @@ import { ResponseTypeBadge } from '@/components/chat/ResponseTypeBadge';
 import { ResponseType } from '@saas-ai-executive/shared';
 
 describe('ResponseTypeBadge', () => {
-  it('renders RAG badge correctly', () => {
-    render(<ResponseTypeBadge responseType={ResponseType.RAG_ANSWER} />);
+  it('renders RAG badge correctly in Spanish', () => {
+    render(<ResponseTypeBadge responseType={ResponseType.RAG_ANSWER} language="es" />);
     expect(screen.getByText('De tus documentos')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'De tus documentos');
   });
 
-  it('renders General Knowledge badge correctly', () => {
-    render(<ResponseTypeBadge responseType={ResponseType.GENERAL_KNOWLEDGE} />);
+  it('renders RAG badge correctly in English', () => {
+    render(<ResponseTypeBadge responseType={ResponseType.RAG_ANSWER} language="en" />);
+    expect(screen.getByText('From your documents')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveAttribute('aria-label', 'From your documents');
+  });
+
+  it('renders General Knowledge badge correctly in Spanish', () => {
+    render(<ResponseTypeBadge responseType={ResponseType.GENERAL_KNOWLEDGE} language="es" />);
     expect(screen.getByText('Conocimiento general')).toBeInTheDocument();
+  });
+
+  it('renders General Knowledge badge correctly in English', () => {
+    render(<ResponseTypeBadge responseType={ResponseType.GENERAL_KNOWLEDGE} language="en" />);
+    expect(screen.getByText('General knowledge')).toBeInTheDocument();
   });
 
   it('applies correct styling for RAG badge', () => {

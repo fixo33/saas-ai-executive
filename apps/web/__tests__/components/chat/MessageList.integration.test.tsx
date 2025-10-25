@@ -63,9 +63,9 @@ describe('MessageList Integration', () => {
   };
 
   it('renders RAG message with badge and citations', () => {
-    render(<MessageList messages={[mockRAGMessage]} isLoading={false} language="en" />);
+    render(<MessageList messages={[mockRAGMessage]} isLoading={false} language="es" />);
 
-    // Badge
+    // Badge (Spanish by default)
     expect(screen.getByText('De tus documentos')).toBeInTheDocument();
 
     // Content
@@ -80,10 +80,20 @@ describe('MessageList Integration', () => {
     expect(screen.queryByRole('note')).not.toBeInTheDocument();
   });
 
-  it('renders fallback message with badge and disclaimer', () => {
-    render(<MessageList messages={[mockFallbackMessage]} isLoading={false} language="en" />);
+  it('renders RAG message with English badge', () => {
+    render(<MessageList messages={[mockRAGMessage]} isLoading={false} language="en" />);
 
-    // Badge
+    // Badge (English)
+    expect(screen.getByText('From your documents')).toBeInTheDocument();
+
+    // Content
+    expect(screen.getByText('This is a RAG response based on your documents.')).toBeInTheDocument();
+  });
+
+  it('renders fallback message with badge and disclaimer', () => {
+    render(<MessageList messages={[mockFallbackMessage]} isLoading={false} language="es" />);
+
+    // Badge (Spanish by default)
     expect(screen.getByText('Conocimiento general')).toBeInTheDocument();
 
     // Content
@@ -91,11 +101,25 @@ describe('MessageList Integration', () => {
 
     // Disclaimer
     expect(screen.getByRole('note')).toBeInTheDocument();
-    expect(screen.getByText(/don't contain information about this topic/i)).toBeInTheDocument();
+    expect(screen.getByText(/no contienen información sobre este tema/i)).toBeInTheDocument();
 
     // No citations
     expect(screen.queryByText('Fuentes basadas en tus documentos:')).not.toBeInTheDocument();
     expect(screen.queryByTestId('citation-card')).not.toBeInTheDocument();
+  });
+
+  it('renders fallback message with English badge and disclaimer', () => {
+    render(<MessageList messages={[mockFallbackMessage]} isLoading={false} language="en" />);
+
+    // Badge (English)
+    expect(screen.getByText('General knowledge')).toBeInTheDocument();
+
+    // Content
+    expect(screen.getByText('This is a general knowledge response.')).toBeInTheDocument();
+
+    // Disclaimer (English)
+    expect(screen.getByRole('note')).toBeInTheDocument();
+    expect(screen.getByText(/don't contain information about this topic/i)).toBeInTheDocument();
   });
 
   it('renders Spanish fallback message correctly', () => {
@@ -122,9 +146,9 @@ describe('MessageList Integration', () => {
       metadata: {}, // No response_type
     };
 
-    render(<MessageList messages={[messageWithoutType]} isLoading={false} language="en" />);
+    render(<MessageList messages={[messageWithoutType]} isLoading={false} language="es" />);
 
-    // Should show RAG badge
+    // Should show RAG badge (Spanish by default)
     expect(screen.getByText('De tus documentos')).toBeInTheDocument();
   });
 
