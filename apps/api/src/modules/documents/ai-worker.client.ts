@@ -11,7 +11,7 @@ import { firstValueFrom } from 'rxjs';
 import { AxiosError } from 'axios';
 
 // Retry configuration constants
-const PROCESSING_TIMEOUT = 60_000; // 60 seconds for document processing
+const PROCESSING_TIMEOUT = 300_000; // 5 minutes for document processing (increased from 60s)
 const RETRY_DELAYS = [1000, 2000, 4000]; // 1s, 2s, 4s (milliseconds)
 const MAX_RETRIES = 3;
 
@@ -38,7 +38,7 @@ export class AiWorkerClient {
   ) {
     this.aiWorkerUrl = this.configService.get<string>(
       'AI_WORKER_URL',
-      'http://localhost:8001',
+      'http://localhost:8009',
     );
   }
 

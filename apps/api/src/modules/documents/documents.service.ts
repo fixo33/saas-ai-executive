@@ -189,8 +189,9 @@ export class DocumentsService {
       // 4. Generate correlation ID for tracking
       const correlationId = `doc_process_${documentId.substring(0, 8)}`;
 
-      // 5. Call AI Worker to process the document
-      await this.aiWorkerClient.processDocument(
+      // 5. Call AI Worker to process the document asynchronously
+      // Don't await to avoid blocking the API response
+      this.processDocumentAsync(
         documentId,
         document.tenantId,
         absoluteFilePath,
@@ -199,7 +200,7 @@ export class DocumentsService {
       );
 
       this.logger.log(
-        `AI processing initiated successfully for documentId: ${documentId}`,
+        `AI processing initiated asynchronously for documentId: ${documentId}`,
         { correlationId },
       );
     } catch (error) {
@@ -259,6 +260,79 @@ export class DocumentsService {
       // Re-throw the original error
       throw error;
     }
+  }
+
+  /**
+   * Process document asynchronously without blocking the main thread
+   */
+  private async processDocumentAsync(
+    documentId: string,
+    tenantId: string,
+    filePath: string,
+    fileType: string,
+    correlationId: string,
+  ): Promise<void> {
+    try {
+      await this.aiWorkerClient.processDocument(
+        documentId,
+        tenantId,
+        filePath,
+        fileType,
+        correlationId,
+      );
+
+      this.logger.log(
+        `Async document processing completed successfully for documentId: ${documentId}`,
+        { correlationId },
+      );
+    } catch (error) {
+      this.logger.error(
+        `Async document processing failed for documentId: ${documentId}`,
+        {
+          correlationId,
+          documentId,
+          tenantId,
+          error: error instanceof Error ? error.message : 'Unknown error',
+        },
+      );
+
+      // Update document status to failed
+      try {
+        await this.prisma.document.update({
+          where: { id: documentId },
+          data: {
+            processingStatus: 'failed',
+            errorMessage: this.formatErrorMessage(error),
+            updatedAt: new Date(),
+          },
+        });
+
+        this.logger.error(
+          `Document ${documentId} processing failed and status updated`,
+          { documentId, tenantId },
+        );
+      } catch (updateError) {
+        this.logger.error(
+          `Failed to update document status for failed processing`,
+          {
+            documentId,
+            tenantId,
+            error: updateError instanceof Error ? updateError.message : 'Unknown error',
+          },
+        );
+      }
+    }
+  }
+
+  /**
+   * Format error message for database storage
+   */
+  private formatErrorMessage(error: unknown): string {
+    if (error instanceof Error) {
+      // Limit error message length to avoid database constraints
+      return error.message.substring(0, 500);
+    }
+    return 'Unknown processing error';
   }
 
   validateFileType(file: Express.Multer.File): void {

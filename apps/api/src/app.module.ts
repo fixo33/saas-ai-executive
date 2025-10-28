@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { ValidationPipe } from '@nestjs/common';
+import { HttpModule } from '@nestjs/axios';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { HealthController } from './health/health.controller';
@@ -45,6 +46,10 @@ import { envValidationSchema } from './config/env.validation';
         limit: 10, // Max 10 streaming requests per time window
       },
     ]),
+    HttpModule.register({
+      timeout: 300000, // 5 minutes
+      maxRedirects: 5,
+    }),
     PrismaModule,
     SchedulesModule,
     AuthModule,
