@@ -9,6 +9,7 @@ This module handles:
 
 import os
 import logging
+from datetime import datetime
 from typing import List, Dict, Any
 from langchain_community.document_loaders import PyPDFLoader
 from langchain.text_splitter import RecursiveCharacterTextSplitter
@@ -282,7 +283,8 @@ class DocumentProcessor:
                     "tenant_id": tenant_id,
                     "chunk_index": idx,
                     "content": chunk.page_content,
-                    "metadata_": chunk_metadata
+                    "metadata_": chunk_metadata,
+                    "updated_at": datetime.utcnow()  # Explicitly set updated_at to prevent NOT NULL constraint violation
                 }
 
                 # Add embedding if available
