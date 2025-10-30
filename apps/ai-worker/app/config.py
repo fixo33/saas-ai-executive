@@ -32,7 +32,7 @@ class Config:
         self.FRONTEND_URL: str = os.getenv('FRONTEND_URL', 'http://localhost:3000')
 
         # LLM Settings
-        self.LLM_MODEL: str = os.getenv('LLM_MODEL', 'gpt-5')
+        self.LLM_MODEL: str = os.getenv('LLM_MODEL', 'gpt-4o')
         self.LLM_TEMPERATURE: float = float(os.getenv('LLM_TEMPERATURE', '0.7'))
         self.LLM_MAX_TOKENS: int = int(os.getenv('LLM_MAX_TOKENS', '2000'))
         self.LLM_TIMEOUT: int = int(os.getenv('LLM_TIMEOUT', '30'))

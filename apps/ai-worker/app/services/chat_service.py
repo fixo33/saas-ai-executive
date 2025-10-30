@@ -134,7 +134,7 @@ class ChatService:
 
         try:
             # Step 1: Render general knowledge prompt
-            messages = GeneralKnowledgePrompt.render(query=query, language=language)
+            prompt_messages = GeneralKnowledgePrompt.render(query=query, language=language)
 
             # Step 2: Yield metadata event (before content)
             yield {
@@ -148,8 +148,7 @@ class ChatService:
             # Step 3: Stream LLM response
             full_content = ""
             async for content_delta in self.llm_service.generate_completion_stream(
-                messages=messages,
-                temperature=0.7,  # Slightly higher temperature for general knowledge
+                messages=prompt_messages["messages"],
                 correlation_id=f"fallback_{fallback_reason.value}"
             ):
                 if content_delta:
@@ -181,10 +180,17 @@ class ChatService:
                     "error_type": type(e).__name__
                 }
             )
+            # Provide more specific error messages based on error type
+            error_message = 'Lo siento, estoy teniendo dificultades para responder en este momento. Por favor, intenta de nuevo.'
+            if "400" in str(e):
+                error_message = 'No pude procesar tu solicitud. Por favor, intenta con una pregunta diferente.'
+            elif "timeout" in str(e).lower():
+                error_message = 'La respuesta está tomando demasiado tiempo. Por favor, intenta con una pregunta más breve.'
+
             yield {
                 'type': 'error',
                 'code': 'FALLBACK_GENERATION_ERROR',
-                'message': 'Failed to generate fallback response'
+                'message': error_message
             }
 
     async def generate_response(

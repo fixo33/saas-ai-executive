@@ -19,7 +19,7 @@ This is the **DEFINITIVE** technology selection for the entire project. All deve
 | **ORM (TypeScript)** | Prisma | 5.x | Database access layer | Type-safe queries, migration management, excellent Next.js/NestJS integration, auto-generated types |
 | **AI/ML Language** | Python | 3.11+ | AI worker service | LangChain ecosystem requirement, best-in-class AI/ML libraries, OpenAI SDK native support |
 | **AI/ML Framework** | LangChain | 0.1.x (Python) | RAG pipeline orchestration | Document loaders, text splitters, vector store integration, proven RAG patterns, active ecosystem |
-| **LLM Provider** | OpenAI | GPT-5 (Sept 2025) | Strategic reasoning generation | Latest model with superior reasoning, Spanish language proficiency, function calling for structured outputs |
+| **LLM Provider** | OpenAI | GPT-4o | Strategic reasoning generation | Latest model with superior reasoning, Spanish language proficiency, function calling for structured outputs |
 | **Embedding Model** | OpenAI Embeddings | text-embedding-3-large | Document vectorization | 3072 dimensions for high precision, strong multilingual support (Spanish), production-ready |
 | **Database** | PostgreSQL | 15+ | Primary relational database | ACID compliance, JSON support, mature ecosystem, pgvector extension for vector storage |
 | **Vector Extension** | pgvector | 0.5.x | Vector similarity search | Native PostgreSQL extension, cosine similarity operators, eliminates separate vector DB complexity |

@@ -106,7 +106,7 @@ Recuerda: Proporciona información precisa y concisa. Si no estás seguro, recon
             }
         )
 
-        return messages
+        return {"messages": messages}
 
     @classmethod
     def get_fallback_disclaimer(cls, language: str = "en") -> str:
