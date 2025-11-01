@@ -262,7 +262,7 @@ class LLMService:
     async def generate_completion_stream(
         self,
         messages: List[Dict[str, str]],
-        temperature: Optional[float] = None,
+        temperature: Optional[float] = 0.0,
         correlation_id: Optional[str] = None
     ) -> AsyncIterator[str]:
         """
