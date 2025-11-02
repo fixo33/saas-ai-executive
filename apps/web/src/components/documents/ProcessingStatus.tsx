@@ -37,23 +37,56 @@ const getStatusVariant = (status: SharedProcessingStatus) => {
   }
 };
 
+const getStatusClasses = (status: SharedProcessingStatus) => {
+  switch (status) {
+    case 'pending':
+      return 'bg-orange-100 text-orange-800 border-orange-200';
+    case 'processing':
+      return 'bg-blue-100 text-blue-800 border-blue-200 animate-pulse';
+    case 'completed':
+      return 'bg-green-100 text-green-800 border-green-200';
+    case 'failed':
+      return 'bg-red-100 text-red-800 border-red-200';
+  }
+};
+
 export function ProcessingStatus({ status, errorMessage }: ProcessingStatusProps) {
   const t = useTranslations('documents.status');
   const variant = getStatusVariant(status);
   const icon = getStatusIcon(status);
   const label = t(status);
+  const statusClasses = getStatusClasses(status);
 
   const statusBadge = (
     <Badge
       variant={variant}
       className={cn(
-        'flex items-center gap-1'
+        'flex items-center gap-1 transition-all duration-300',
+        statusClasses
       )}
     >
       {icon}
       <span>{label}</span>
     </Badge>
   );
+
+  // For processing status, add tooltip indicating real-time monitoring
+  if (status === 'processing') {
+    return (
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            {statusBadge}
+          </TooltipTrigger>
+          <TooltipContent>
+            <p className="text-sm max-w-xs">
+              Processing in progress. Status is being checked automatically every 2 seconds.
+            </p>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    );
+  }
 
   if (status === 'failed' && errorMessage) {
     return (

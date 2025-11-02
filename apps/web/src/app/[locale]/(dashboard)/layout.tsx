@@ -1,18 +1,17 @@
 'use client';
 
 import { DashboardSidebar } from '@/components/layout/DashboardSidebar';
-import { DashboardNavbar } from '@/components/layout/DashboardNavbar';
 import { useNavigation } from '@/lib/hooks/useNavigation';
 
 /**
  * Dashboard Layout - Main layout for authenticated dashboard pages
  *
- * Story 7.3 Implementation:
- * - Integrated DashboardSidebar with shared navigation store
- * - Integrated DashboardNavbar with chat-first navigation
+ * Implementation:
+ * - Integrated DashboardSidebar with shared navigation store and all user actions
  * - Responsive layout with mobile sidebar toggle
- * - Proper spacing for fixed navbar (pt-16) and sidebar (pl-0 mobile / pl-260px desktop)
+ * - Sidebar now contains all navigation: Profile, Settings, Logout, Documents, Usage & Limits
  * - Mobile backdrop overlay for sidebar
+ * - No navbar - sidebar is the primary navigation for dashboard
  */
 export default function DashboardLayout({
   children,
@@ -23,16 +22,13 @@ export default function DashboardLayout({
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      {/* Sidebar (Stories 7.1 + 7.2 integration) */}
+      {/* Sidebar - Main navigation for dashboard */}
       <DashboardSidebar />
 
       {/* Main content area */}
       <div className="flex flex-1 flex-col">
-        {/* Top navbar (Story 7.2) */}
-        <DashboardNavbar />
-
-        {/* Content area with proper spacing */}
-        <main className="flex-1 overflow-y-auto pt-16">
+        {/* Content area - no navbar, full height usage */}
+        <main className="flex-1 overflow-y-auto">
           {children}
         </main>
       </div>

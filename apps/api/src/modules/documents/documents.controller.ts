@@ -15,7 +15,9 @@ import {
   ValidationPipe,
   NotFoundException,
   ForbiddenException,
+  Res,
 } from '@nestjs/common';
+import { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { DocumentsService } from './documents.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -36,8 +38,14 @@ export class DocumentsController {
   async getDocuments(
     @CurrentUser() user: UserFromJwt,
     @Query() query: GetDocumentsDto,
+    @Res({ passthrough: true }) response: Response,
   ) {
-    return this.documentsService.findAll(user.tenantId, query);
+    const result = await this.documentsService.findAll(user.tenantId, query);
+
+    // Add header to guide client polling frequency (2 seconds for processing documents)
+    response.set('X-Polling-Recommended-Interval', '2000');
+
+    return result;
   }
 
   @Get('count')

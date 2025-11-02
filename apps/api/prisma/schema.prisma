@@ -123,6 +123,7 @@ model Document {
   groupMemberships  DocumentGroupMembership[]
 
   @@index([tenantId])
+  @@index([tenantId, processingStatus]) // Optimized for polling queries
   @@map("documents")
 }
 

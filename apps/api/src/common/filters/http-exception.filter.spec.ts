@@ -1,7 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { HttpExceptionFilter } from './http-exception.filter';
 import { ConfigService } from '@nestjs/config';
-import { ArgumentsHost, HttpException } from '@nestjs/common';
+import { ArgumentsHost, HttpException, HttpStatus } from '@nestjs/common';
 import { Request, Response } from 'express';
 
 describe('HttpExceptionFilter', () => {
@@ -105,11 +105,10 @@ describe('HttpExceptionFilter', () => {
 
   describe('HTTP exception handling', () => {
     it('should handle validation errors correctly', () => {
-      const exception = new (class extends HttpException {
-        constructor() {
-          super({ message: 'Validation failed' }, 400);
-        }
-      })();
+      const exception = new HttpException(
+        { message: 'Validation failed' },
+        HttpStatus.BAD_REQUEST,
+      );
 
       filter.catch(exception, mockArgumentsHost);
 
@@ -127,10 +126,10 @@ describe('HttpExceptionFilter', () => {
     });
 
     it('should handle unauthorized errors correctly', () => {
-      const exception = {
-        getStatus: () => 401,
-        getResponse: () => ({ message: 'Unauthorized' }),
-      } as any;
+      const exception = new HttpException(
+        { message: 'Unauthorized' },
+        HttpStatus.UNAUTHORIZED,
+      );
 
       filter.catch(exception, mockArgumentsHost);
 
@@ -146,10 +145,10 @@ describe('HttpExceptionFilter', () => {
     });
 
     it('should handle rate limit errors correctly', () => {
-      const exception = {
-        getStatus: () => 429,
-        getResponse: () => ({ message: 'Too many requests' }),
-      } as any;
+      const exception = new HttpException(
+        { message: 'Too many requests' },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
 
       filter.catch(exception, mockArgumentsHost);
 
@@ -166,10 +165,10 @@ describe('HttpExceptionFilter', () => {
     });
 
     it('should handle worker unavailability errors correctly', () => {
-      const exception = {
-        getStatus: () => 503,
-        getResponse: () => ({ message: 'Worker service unavailable' }),
-      } as any;
+      const exception = new HttpException(
+        { message: 'Worker service unavailable' },
+        HttpStatus.SERVICE_UNAVAILABLE,
+      );
 
       filter.catch(exception, mockArgumentsHost);
 
@@ -186,10 +185,10 @@ describe('HttpExceptionFilter', () => {
     });
 
     it('should handle OpenAI rate limit errors correctly', () => {
-      const exception = {
-        getStatus: () => 500,
-        getResponse: () => ({ message: 'OpenAI rate limit exceeded' }),
-      } as any;
+      const exception = new HttpException(
+        { message: 'OpenAI rate limit exceeded' },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
 
       filter.catch(exception, mockArgumentsHost);
 
@@ -206,10 +205,10 @@ describe('HttpExceptionFilter', () => {
     });
 
     it('should handle timeout errors correctly', () => {
-      const exception = {
-        getStatus: () => 500,
-        getResponse: () => ({ message: 'Request timeout occurred' }),
-      } as any;
+      const exception = new HttpException(
+        { message: 'Request timeout occurred' },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
 
       filter.catch(exception, mockArgumentsHost);
 
@@ -225,10 +224,10 @@ describe('HttpExceptionFilter', () => {
     });
 
     it('should handle generic internal server errors', () => {
-      const exception = {
-        getStatus: () => 500,
-        getResponse: () => ({ message: 'Internal server error' }),
-      } as any;
+      const exception = new HttpException(
+        { message: 'Internal server error' },
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
 
       filter.catch(exception, mockArgumentsHost);
 
@@ -289,13 +288,13 @@ describe('HttpExceptionFilter', () => {
     });
 
     it('should handle exception with details', () => {
-      const exception = {
-        getStatus: () => 422,
-        getResponse: () => ({
+      const exception = new HttpException(
+        {
           message: 'Validation failed',
           details: { field: 'email', issue: 'Invalid format' },
-        }),
-      } as any;
+        },
+        HttpStatus.UNPROCESSABLE_ENTITY,
+      );
 
       filter.catch(exception, mockArgumentsHost);
 
@@ -306,6 +305,44 @@ describe('HttpExceptionFilter', () => {
             code: 'UNPROCESSABLE_ENTITY',
             message: 'Unable to process the provided data.',
             details: { field: 'email', issue: 'Invalid format' },
+          }),
+        }),
+      );
+    });
+
+    it('should preserve "Invalid credentials" message for unauthorized errors', () => {
+      const exception = new HttpException(
+        { message: 'Invalid credentials' },
+        HttpStatus.UNAUTHORIZED,
+      );
+
+      filter.catch(exception, mockArgumentsHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({
+            code: 'UNAUTHORIZED',
+            message: 'Invalid credentials', // Should preserve original message
+          }),
+        }),
+      );
+    });
+
+    it('should use fallback message for other unauthorized errors', () => {
+      const exception = new HttpException(
+        { message: 'Token expired' },
+        HttpStatus.UNAUTHORIZED,
+      );
+
+      filter.catch(exception, mockArgumentsHost);
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          error: expect.objectContaining({
+            code: 'UNAUTHORIZED',
+            message: 'Authentication required. Please log in.', // Should use fallback
           }),
         }),
       );

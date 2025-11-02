@@ -118,8 +118,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       case HttpStatus.FORBIDDEN:
         // Check if it's a subscription-related error
         if (
-          exception.message.includes('subscription') ||
-          exception.message.includes('expired')
+          exception.message.toLowerCase().includes('subscription') ||
+          exception.message.toLowerCase().includes('expired')
         ) {
           return 'SUBSCRIPTION_REQUIRED';
         }
@@ -137,8 +137,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
       case HttpStatus.SERVICE_UNAVAILABLE:
         // Check if it's a worker availability issue
         if (
-          exception.message.includes('worker') ||
-          exception.message.includes('processing')
+          exception.message.toLowerCase().includes('worker') ||
+          exception.message.toLowerCase().includes('processing')
         ) {
           return 'WORKER_UNAVAILABLE';
         }
@@ -149,12 +149,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
       default:
         // Check for specific OpenAI-related errors
         if (
-          exception.message.includes('OpenAI') ||
-          exception.message.includes('rate limit')
+          exception.message.toLowerCase().includes('openai') ||
+          exception.message.toLowerCase().includes('rate limit')
         ) {
           return 'OPENAI_RATE_LIMIT';
         }
-        if (exception.message.includes('timeout')) {
+        if (exception.message.toLowerCase().includes('timeout')) {
           return 'SERVICE_TIMEOUT';
         }
         return 'INTERNAL_SERVER_ERROR';

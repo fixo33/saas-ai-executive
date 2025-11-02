@@ -6,6 +6,7 @@ import { SubscriptionService } from '../subscription/subscription.service';
 import {
   ConflictException,
   InternalServerErrorException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 
@@ -27,6 +28,9 @@ describe('AuthService', () => {
       create: jest.fn(),
     },
     tenantUsage: {
+      create: jest.fn(),
+    },
+    session: {
       create: jest.fn(),
     },
     $transaction: jest.fn(),
@@ -316,6 +320,166 @@ describe('AuthService', () => {
       );
 
       expect(result.user.language_preference).toBe('es');
+    });
+  });
+
+  describe('login', () => {
+    const loginDto = {
+      email: 'test@example.com',
+      password: 'Test123!',
+    };
+
+    const mockUser = {
+      id: 'user-123',
+      tenantId: 'tenant-123',
+      email: 'test@example.com',
+      passwordHash: 'hashedPassword',
+      name: 'Test User',
+      subscriptionStatus: 'active',
+      subscriptionExpiresAt: new Date(),
+      languagePreference: 'en',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    it('should throw UnauthorizedException with "Invalid credentials" for non-existent user', async () => {
+      // Arrange
+      mockPrismaService.user.findUnique.mockResolvedValue(null);
+
+      // Act & Assert
+      await expect(service.login(loginDto)).rejects.toThrow(
+        UnauthorizedException
+      );
+
+      const error = await service.login(loginDto).catch(e => e);
+      expect(error.message).toBe('Invalid credentials');
+    });
+
+    it('should throw UnauthorizedException with "Invalid credentials" for incorrect password', async () => {
+      // Arrange
+      mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
+      jest.spyOn(bcrypt, 'compare').mockResolvedValue(false);
+
+      // Act & Assert
+      await expect(service.login(loginDto)).rejects.toThrow(
+        UnauthorizedException
+      );
+
+      const error = await service.login(loginDto).catch(e => e);
+      expect(error.message).toBe('Invalid credentials');
+    });
+
+    it('should log security warnings for failed login attempts', async () => {
+      // Arrange
+      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+      mockPrismaService.user.findUnique.mockResolvedValue(null);
+
+      // Act
+      await service.login(loginDto).catch(() => {}); // Ignore expected error
+
+      // Assert
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining('[SECURITY] Failed login attempt for non-existent user: test@example.com')
+      );
+
+      consoleSpy.mockRestore();
+    });
+
+    it('should log security warnings for incorrect password attempts', async () => {
+      // Arrange
+      const consoleSpy = jest.spyOn(console, 'warn').mockImplementation();
+      mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
+      jest.spyOn(bcrypt, 'compare').mockResolvedValue(false);
+
+      // Act
+      await service.login(loginDto).catch(() => {}); // Ignore expected error
+
+      // Assert
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining('[SECURITY] Failed login attempt for user: test@example.com (user_id: user-123) - incorrect password')
+      );
+
+      consoleSpy.mockRestore();
+    });
+
+    it('should log successful login attempts', async () => {
+      // Arrange
+      const consoleSpy = jest.spyOn(console, 'log').mockImplementation();
+      mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
+      jest.spyOn(bcrypt, 'compare').mockResolvedValue(true);
+      mockJwtService.sign.mockReturnValue('jwt-token');
+      jest.spyOn(bcrypt, 'hash').mockResolvedValue('hashed-token');
+
+      mockPrismaService.$transaction.mockImplementation(async (callback) => {
+        return await callback(mockPrismaService);
+      });
+      mockPrismaService.session.create.mockResolvedValue({ id: 'session-123' });
+
+      // Act
+      await service.login(loginDto);
+
+      // Assert
+      expect(consoleSpy).toHaveBeenCalledWith(
+        expect.stringContaining('[SECURITY] Successful login for user: test@example.com (user_id: user-123)')
+      );
+
+      consoleSpy.mockRestore();
+    });
+
+    it('should return sanitized user object and token on successful login', async () => {
+      // Arrange
+      mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
+      jest.spyOn(bcrypt, 'compare').mockResolvedValue(true);
+      mockJwtService.sign.mockReturnValue('jwt-token');
+      jest.spyOn(bcrypt, 'hash').mockResolvedValue('hashed-token');
+
+      mockPrismaService.$transaction.mockImplementation(async (callback) => {
+        return await callback(mockPrismaService);
+      });
+      mockPrismaService.session.create.mockResolvedValue({ id: 'session-123' });
+
+      // Act
+      const result = await service.login(loginDto);
+
+      // Assert
+      expect(result.user.email).toBe('test@example.com');
+      expect(result.user.name).toBe('Test User');
+      expect(result.user).not.toHaveProperty('passwordHash');
+      expect(result.access_token).toBe('jwt-token');
+    });
+
+    it('should create session record on successful login', async () => {
+      // Arrange
+      mockPrismaService.user.findUnique.mockResolvedValue(mockUser);
+      jest.spyOn(bcrypt, 'compare').mockResolvedValue(true);
+      mockJwtService.sign.mockReturnValue('jwt-token');
+      jest.spyOn(bcrypt, 'hash').mockResolvedValue('hashed-token');
+
+      mockPrismaService.$transaction.mockImplementation(async (callback) => {
+        return await callback(mockPrismaService);
+      });
+
+      // Act
+      await service.login(loginDto);
+
+      // Assert
+      expect(mockPrismaService.session.create).toHaveBeenCalledWith({
+        data: {
+          userId: 'user-123',
+          tokenHash: 'hashed-token',
+          expiresAt: expect.any(Date),
+        },
+      });
+    });
+
+    it('should handle unexpected errors during login', async () => {
+      // Arrange
+      mockPrismaService.user.findUnique.mockRejectedValue(new Error('Database error'));
+
+      // Act & Assert
+      await expect(service.login(loginDto)).rejects.toThrow(
+        InternalServerErrorException
+      );
     });
   });
 });

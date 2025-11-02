@@ -264,6 +264,10 @@ export class DocumentsService {
 
   /**
    * Process document asynchronously without blocking the main thread
+   * Updates status to 'completed' when AI Worker processing succeeds
+   *
+   * MONITORING: This method includes comprehensive logging for debugging
+   * and performance tracking of document processing operations.
    */
   private async processDocumentAsync(
     documentId: string,
@@ -272,8 +276,22 @@ export class DocumentsService {
     fileType: string,
     correlationId: string,
   ): Promise<void> {
+    const startTime = Date.now();
+
+    // PERFORMANCE MONITORING: Log processing start time
+    this.logger.log(
+      `Starting async document processing for documentId: ${documentId}`,
+      {
+        correlationId,
+        documentId,
+        tenantId,
+        fileType,
+        processingStartTime: new Date().toISOString(),
+      }
+    );
+
     try {
-      await this.aiWorkerClient.processDocument(
+      const response = await this.aiWorkerClient.processDocument(
         documentId,
         tenantId,
         filePath,
@@ -281,19 +299,62 @@ export class DocumentsService {
         correlationId,
       );
 
+      const processingDuration = Date.now() - startTime;
+
+      // CRITICAL: Update document status to 'completed' when AI Worker succeeds
+      await this.prisma.document.update({
+        where: { id: documentId },
+        data: {
+          processingStatus: 'completed',
+          errorMessage: null, // Clear any previous error message
+          updatedAt: new Date(),
+        },
+      });
+
+      // MONITORING: Log successful completion with performance metrics
       this.logger.log(
-        `Async document processing completed successfully for documentId: ${documentId}`,
-        { correlationId },
-      );
-    } catch (error) {
-      this.logger.error(
-        `Async document processing failed for documentId: ${documentId}`,
+        `Async document processing completed successfully for documentId: ${documentId}, status updated to 'completed', jobId: ${response.jobId}`,
         {
           correlationId,
           documentId,
           tenantId,
-          error: error instanceof Error ? error.message : 'Unknown error',
-        },
+          jobId: response.jobId,
+          processingDurationMs: processingDuration,
+          processingEndTime: new Date().toISOString(),
+        }
+      );
+
+      // PERFORMANCE METRICS: Track processing duration for monitoring
+      if (processingDuration > 30000) { // Log if processing takes longer than 30 seconds
+        this.logger.warn(
+          `Document processing took longer than expected: ${processingDuration}ms for documentId: ${documentId}`,
+          {
+            correlationId,
+            documentId,
+            tenantId,
+            processingDurationMs: processingDuration,
+          }
+        );
+      }
+    } catch (error) {
+      const processingDuration = Date.now() - startTime;
+
+      // MONITORING: Comprehensive error logging with context
+      this.logger.error(
+        `Async document processing failed for documentId: ${documentId} after ${processingDuration}ms`,
+        {
+          correlationId,
+          documentId,
+          tenantId,
+          processingDurationMs: processingDuration,
+          error: {
+            message: error instanceof Error ? error.message : 'Unknown error',
+            stack: error instanceof Error ? error.stack : undefined,
+            name: error instanceof Error ? error.name : 'Unknown',
+          },
+          fileType,
+          filePath,
+        }
       );
 
       // Update document status to failed
@@ -308,17 +369,25 @@ export class DocumentsService {
         });
 
         this.logger.error(
-          `Document ${documentId} processing failed and status updated`,
-          { documentId, tenantId },
-        );
-      } catch (updateError) {
-        this.logger.error(
-          `Failed to update document status for failed processing`,
+          `Document ${documentId} processing failed and status updated in database`,
           {
             documentId,
             tenantId,
-            error: updateError instanceof Error ? updateError.message : 'Unknown error',
-          },
+            totalProcessingTimeMs: processingDuration,
+            failureTime: new Date().toISOString(),
+          }
+        );
+      } catch (updateError) {
+        // CRITICAL: Log database update failures separately
+        this.logger.error(
+          `CRITICAL: Failed to update document status for failed processing - this is a data consistency issue`,
+          {
+            documentId,
+            tenantId,
+            originalError: error instanceof Error ? error.message : 'Unknown error',
+            databaseError: updateError instanceof Error ? updateError.message : 'Unknown error',
+            processingDurationMs: processingDuration,
+          }
         );
       }
     }

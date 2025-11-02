@@ -5,6 +5,7 @@ import { useTranslations, useFormatter } from 'next-intl';
 import { useDocuments, useDeleteDocument } from '@/lib/api/documents';
 import { useRemoveDocumentFromGroup } from '@/lib/api/document-groups';
 import { useDocumentGroupsStore } from '@/lib/stores/documentGroupsStore';
+import { useDocumentStatusPolling } from '@/lib/hooks/useDocumentStatusPolling';
 import { ProcessingStatus } from './ProcessingStatus';
 import { AssignToGroupModal } from './AssignToGroupModal';
 import { Card } from '@/components/ui/card';
@@ -13,7 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { formatFileSize, getFileIcon } from '@/lib/utils/file-helpers';
-import { Trash2, X, FolderPlus } from 'lucide-react';
+import { Trash2, X, FolderPlus, RefreshCw } from 'lucide-react';
 import { Document, DocumentGroup } from '@saas-ai-executive/shared';
 
 interface DocumentListProps {
@@ -27,6 +28,9 @@ export function DocumentList({ selectedGroupId }: DocumentListProps) {
   const deleteDocument = useDeleteDocument();
   const removeDocumentFromGroup = useRemoveDocumentFromGroup();
   const { selectedGroupId: storeSelectedGroupId } = useDocumentGroupsStore();
+
+  // Monitor document processing status for polling behavior
+  const { shouldPoll, processingCount } = useDocumentStatusPolling(data?.documents);
 
   // State for multi-select
   const [selectedDocumentIds, setSelectedDocumentIds] = useState<string[]>([]);
@@ -124,6 +128,18 @@ export function DocumentList({ selectedGroupId }: DocumentListProps) {
 
   return (
     <>
+      {/* Polling status indicator */}
+      {shouldPoll && (
+        <Card variant="glass" className="p-3 mb-4 bg-blue-50 border-blue-200">
+          <div className="flex items-center gap-2 text-sm text-blue-700">
+            <RefreshCw className="w-4 h-4 animate-spin" />
+            <span>
+              Checking status for {processingCount} processing document{processingCount !== 1 ? 's' : ''}...
+            </span>
+          </div>
+        </Card>
+      )}
+
       {/* Multi-select toolbar */}
       {someSelected && (
         <Card variant="glass" className="p-3 mb-4">
