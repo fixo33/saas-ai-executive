@@ -7,7 +7,6 @@ import { DocumentList } from '@/components/documents/DocumentList';
 import { GroupFilterSidebar } from '@/components/documents/GroupFilterSidebar';
 import { DocumentGroupManager } from '@/components/documents/DocumentGroupManager';
 import { DeleteGroupModal } from '@/components/documents/DeleteGroupModal';
-import { LanguageSelector } from '@/components/layout/LanguageSelector';
 import { useDocumentGroupsStore } from '@/lib/stores/documentGroupsStore';
 import { DocumentGroup } from '@/lib/stores/documentGroupsStore';
 import { Button } from '@/components/ui/button';

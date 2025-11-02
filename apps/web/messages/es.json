@@ -378,5 +378,49 @@
         "description": "Has alcanzado el límite de envíos. Intenta de nuevo en {minutes} minutos."
       }
     }
+  },
+  "settings": {
+    "title": "Configuración",
+    "description": "Gestiona la configuración de tu cuenta y preferencias",
+    "profile": {
+      "title": "Configuración de Perfil",
+      "description": "Actualiza tu información personal y detalles de la cuenta",
+      "fullName": "Nombre Completo",
+      "email": "Correo Electrónico",
+      "company": "Empresa",
+      "saveChanges": "Guardar Cambios de Perfil"
+    },
+    "appearance": {
+      "title": "Apariencia",
+      "description": "Personaliza el aspecto de tu panel",
+      "language": "Idioma",
+      "english": "English",
+      "spanish": "Español"
+    },
+    "security": {
+      "title": "Seguridad",
+      "description": "Gestiona la seguridad de tu cuenta y autenticación",
+      "changePassword": "Cambiar Contraseña",
+      "changePasswordDesc": "Actualiza la contraseña de tu cuenta",
+      "changeButton": "Cambiar",
+      "twoFactor": "Autenticación de Dos Factores",
+      "twoFactorDesc": "Añade una capa extra de seguridad a tu cuenta",
+      "comingSoon": "Próximamente"
+    },
+    "dataPrivacy": {
+      "title": "Datos y Privacidad",
+      "description": "Gestiona tu información y configuración de privacidad",
+      "exportData": "Exportar Datos",
+      "exportDataDesc": "Descarga todos tus documentos y historial de chat",
+      "exportButton": "Exportar",
+      "deleteAccount": "Eliminar Cuenta",
+      "deleteAccountDesc": "Elimina permanentemente tu cuenta y todos los datos",
+      "deleteButton": "Eliminar"
+    }
+  },
+  "errors": {
+    "loadingConversation": "Error al cargar la conversación",
+    "tryAgain": "Intentar de nuevo",
+    "returnToChat": "Volver al chat"
   }
 }

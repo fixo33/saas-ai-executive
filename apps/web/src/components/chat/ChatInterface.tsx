@@ -14,6 +14,7 @@ import { GroupSelector } from './GroupSelector';
 import { useChatHistory, useRenameSession } from '@/lib/api/chat';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/lib/hooks/useAuth';
+import { useAuth as useAuthContext } from '@/lib/contexts/auth-context';
 import { useUsageRefresh } from '@/lib/hooks/useUsageRefresh';
 import { useChatStore } from '@/lib/stores/chatStore';
 import { cn } from '@/lib/utils';
@@ -29,6 +30,8 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations('chat');
+  const { user } = useAuthContext();
+  const language = user?.language_preference || locale;
   const [hasRenamedSession, setHasRenamedSession] = useState(false);
   const [streamingError, setStreamingError] = useState<string | null>(null);
   const [subscriptionErrorModal, setSubscriptionErrorModal] = useState<{
@@ -115,7 +118,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
           session_id: sessionId,
           content: messageContent,
           group_ids: selectedGroupIds.length > 0 ? selectedGroupIds : undefined,
-          language: locale,
+          language: language,
         }),
       });
 
@@ -555,7 +558,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
           messages={messages}
           isLoading={isLoading}
           className="h-full"
-          language={locale as 'en' | 'es'}
+          language={language as 'en' | 'es'}
         />
       </div>
 
@@ -567,7 +570,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
           onSubmit={handleFormSubmit}
           disabled={isLoading}
           placeholder={
-            locale === 'es'
+            language === 'es'
               ? "Haz una pregunta estratégica sobre tu negocio..."
               : "Ask a strategic question about your business..."
           }

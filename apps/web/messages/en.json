@@ -378,5 +378,49 @@
         "description": "You've reached the maximum number of submissions. Please try again in {minutes} minutes."
       }
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Manage your account settings and preferences",
+    "profile": {
+      "title": "Profile Settings",
+      "description": "Update your personal information and account details",
+      "fullName": "Full Name",
+      "email": "Email Address",
+      "company": "Company",
+      "saveChanges": "Save Profile Changes"
+    },
+    "appearance": {
+      "title": "Appearance",
+      "description": "Customize the look and feel of your dashboard",
+      "language": "Language",
+      "english": "English",
+      "spanish": "Español"
+    },
+    "security": {
+      "title": "Security",
+      "description": "Manage your account security and authentication",
+      "changePassword": "Change Password",
+      "changePasswordDesc": "Update your account password",
+      "changeButton": "Change",
+      "twoFactor": "Two-Factor Authentication",
+      "twoFactorDesc": "Add an extra layer of security to your account",
+      "comingSoon": "Coming Soon"
+    },
+    "dataPrivacy": {
+      "title": "Data & Privacy",
+      "description": "Manage your data and privacy settings",
+      "exportData": "Export Data",
+      "exportDataDesc": "Download all your documents and chat history",
+      "exportButton": "Export",
+      "deleteAccount": "Delete Account",
+      "deleteAccountDesc": "Permanently delete your account and all data",
+      "deleteButton": "Delete"
+    }
+  },
+  "errors": {
+    "loadingConversation": "Error loading conversation",
+    "tryAgain": "Try again",
+    "returnToChat": "Return to chat"
   }
 }

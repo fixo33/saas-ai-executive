@@ -14,7 +14,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LanguageSelectorCompact } from './LanguageSelectorCompact';
 import { useNavigation } from '@/lib/hooks/useNavigation';
 
 /**
@@ -99,9 +98,8 @@ export function DashboardNavbar() {
           )}
         </div>
 
-        {/* Right: Language selector + User avatar dropdown */}
+        {/* Right: User avatar dropdown */}
         <div className="flex items-center gap-3">
-          <LanguageSelectorCompact />
 
           {/* User dropdown */}
           <DropdownMenu>

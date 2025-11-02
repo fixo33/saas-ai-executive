@@ -6,7 +6,6 @@ import { useAuth } from '@/lib/contexts/auth-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { LanguageSelector } from '@/components/layout/LanguageSelector';
 import { UsageDashboard } from '@/components/dashboard/UsageDashboard';
 import { useUsage } from '@/lib/hooks/useUsage';
 import type { UsageDashboard as UsageDashboardType } from '@/types/usage';
@@ -90,12 +89,9 @@ export default function UsagePage() {
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-3xl font-bold text-foreground">{t('usage.title', { defaultValue: 'Usage & Limits' })}</h1>
-          <div className="flex items-center gap-4">
-            <LanguageSelector key="language-selector" />
-            <Button key="logout-button" onClick={handleLogout} variant="outline">
-              {t('nav.logout')}
-            </Button>
-          </div>
+          <Button key="logout-button" onClick={handleLogout} variant="outline">
+            {t('nav.logout')}
+          </Button>
         </div>
 
         {/* Welcome Card */}

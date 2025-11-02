@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { UpdateUserDto } from './dto/update-user.dto';
+import { UpdateLanguagePreferenceDto } from './dto/update-language-preference.dto';
 
 @Injectable()
 export class UsersService {
@@ -57,6 +58,47 @@ export class UsersService {
     const updatedUser = await this.prisma.user.update({
       where: { id: userId },
       data: { name: updateUserDto.name },
+      include: {
+        tenant: {
+          select: {
+            companyName: true,
+          },
+        },
+      },
+    });
+
+    // Return sanitized user with company_name
+    return {
+      id: updatedUser.id,
+      email: updatedUser.email,
+      name: updatedUser.name,
+      tenant_id: updatedUser.tenantId,
+      company_name: updatedUser.tenant.companyName,
+      subscription_status: updatedUser.subscriptionStatus,
+      subscription_expires_at: updatedUser.subscriptionExpiresAt,
+      language_preference: updatedUser.languagePreference,
+      created_at: updatedUser.createdAt,
+    };
+  }
+
+  async updateLanguagePreference(
+    userId: string,
+    tenantId: string,
+    updateLanguagePreferenceDto: UpdateLanguagePreferenceDto,
+  ) {
+    // Verify user exists and belongs to tenant
+    const existingUser = await this.prisma.user.findFirst({
+      where: { id: userId, tenantId },
+    });
+
+    if (!existingUser) {
+      throw new NotFoundException('User not found');
+    }
+
+    // Update language preference
+    const updatedUser = await this.prisma.user.update({
+      where: { id: userId },
+      data: { languagePreference: updateLanguagePreferenceDto.language },
       include: {
         tenant: {
           select: {
