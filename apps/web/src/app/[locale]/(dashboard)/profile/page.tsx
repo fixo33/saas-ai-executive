@@ -212,7 +212,11 @@ export default function ProfilePage() {
           <SubscriptionCard
             user={{
               subscription_status: profile.subscription_status,
-              subscription_expires_at: profile.subscription_expires_at?.toISOString() || null,
+              subscription_expires_at: profile.subscription_expires_at
+                ? (profile.subscription_expires_at instanceof Date
+                    ? profile.subscription_expires_at.toISOString()
+                    : profile.subscription_expires_at)
+                : null,
               stripe_customer_id: profile.stripe_customer_id,
             }}
             tenantLimits={{
