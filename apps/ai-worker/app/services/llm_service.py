@@ -129,7 +129,7 @@ class LLMService:
                     model=self.model,
                     messages=messages,
                     temperature=temperature or self.temperature,
-                    max_tokens=self.max_tokens,
+                    max_completion_tokens=self.max_tokens,
                     timeout=self.timeout
                 )
 
@@ -262,7 +262,7 @@ class LLMService:
     async def generate_completion_stream(
         self,
         messages: List[Dict[str, str]],
-        temperature: Optional[float] = 0.0,
+        temperature: Optional[float] = None,
         correlation_id: Optional[str] = None
     ) -> AsyncIterator[str]:
         """
@@ -301,7 +301,7 @@ class LLMService:
                 model=self.model,
                 messages=messages,
                 temperature=temperature or self.temperature,
-                max_tokens=self.max_tokens,
+                max_completion_tokens=self.max_tokens,
                 timeout=self.timeout,
                 stream=True  # Enable streaming
             )
