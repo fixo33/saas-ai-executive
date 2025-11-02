@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/lib/contexts/auth-context';
+import { apiClient } from '@/lib/api/api-client';
 import {
   User,
   Bell,
@@ -27,25 +28,19 @@ export function SettingsPageClient() {
     if (!user) return;
 
     try {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/users/${user.id}/language-preference`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ language: newLanguage })
-        }
-      );
+      const response = await apiClient(`/users/${user.id}/language-preference`, {
+        method: 'POST',
+        body: JSON.stringify({ language: newLanguage })
+      });
 
-      if (response.ok) {
+      if (response) {
         setLanguage(newLanguage);
         // Update user in localStorage to reflect the change immediately
         const updatedUser = { ...user, language_preference: newLanguage };
         localStorage.setItem('user', JSON.stringify(updatedUser));
-      } else {
-        console.error('Error updating language preference');
       }
     } catch (error) {
-      console.error('Error:', error);
+      console.error('Error updating language preference:', error);
     }
   };
 

@@ -81,14 +81,41 @@ export async function apiClient<T>(
   });
 
   if (!response.ok) {
+    let errorData: ApiError;
+    let errorMessage: string;
+    let errorCode: string;
+
     try {
-      const errorData = await response.json() as ApiError;
-      const errorCode = errorData.error?.code || 'UNKNOWN_ERROR';
-      const errorMessage = errorData.error?.message || 'API request failed';
+      // First try to parse as JSON
+      const responseText = await response.text();
+
+      // Try to parse the response text as JSON
+      try {
+        errorData = JSON.parse(responseText) as ApiError;
+        errorCode = errorData.error?.code || 'UNKNOWN_ERROR';
+        errorMessage = errorData.error?.message || 'API request failed';
+      } catch (jsonError) {
+        // If JSON parsing fails, check if it's a plain text error
+        if (responseText.toLowerCase().includes('invalid credentials')) {
+          errorMessage = 'Invalid credentials';
+          errorCode = 'UNAUTHORIZED';
+        } else {
+          errorMessage = 'API request failed';
+          errorCode = 'UNKNOWN_ERROR';
+        }
+        errorData = {
+          error: {
+            code: errorCode,
+            message: errorMessage,
+            timestamp: new Date().toISOString(),
+            request_id: correlationId,
+          }
+        };
+      }
 
       // For authentication errors, prefer backend message if it's specific and security-conscious
       let userMessage: string;
-      if (errorCode === 'UNAUTHORIZED' && errorMessage === 'Invalid credentials') {
+      if (errorCode === 'UNAUTHORIZED' && errorMessage?.trim() === 'Invalid credentials') {
         userMessage = errorMessage; // Use the specific backend message
       } else {
         userMessage = ERROR_MESSAGES[errorCode] || errorMessage;
@@ -109,6 +136,7 @@ export async function apiClient<T>(
         message: errorMessage,
         userMessage,
         endpoint,
+        originalResponse: responseText,
       });
 
       // Send critical errors to Sentry if configured
@@ -125,19 +153,19 @@ export async function apiClient<T>(
       }
 
       throw enhancedError;
-    } catch (parseError) {
-      // If we can't parse the error response, create a generic error
+    } catch (error) {
+      // Final fallback
       const genericError = new Error('API request failed') as EnhancedApiError;
       genericError.statusCode = response.status;
       genericError.errorCode = 'UNKNOWN_ERROR';
       genericError.correlationId = correlationId;
       genericError.userMessage = 'API request failed';
 
-      console.error('API Error (parse failed):', {
+      console.error('API Error (fallback):', {
         status: response.status,
         correlationId,
         endpoint,
-        parseError,
+        error,
       });
 
       throw genericError;
