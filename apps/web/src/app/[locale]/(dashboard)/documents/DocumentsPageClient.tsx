@@ -77,9 +77,6 @@ export function DocumentsPageClient({ t }: DocumentsPageClientProps) {
                     {t('description')}
                   </p>
                 </div>
-                <div className="ml-6">
-                  <LanguageSelector />
-                </div>
               </div>
             </div>
           </div>

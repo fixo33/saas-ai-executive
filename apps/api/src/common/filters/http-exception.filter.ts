@@ -165,6 +165,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
     errorCode: string,
     defaultMessage: string,
   ): string {
+    // For authentication errors, preserve security-conscious messages
+    if (errorCode === 'UNAUTHORIZED' && defaultMessage === 'Invalid credentials') {
+      return defaultMessage; // Keep "Invalid credentials" as it's secure and user-friendly
+    }
+
     // In a real implementation, you would use i18n to get localized messages
     // For now, return user-friendly English messages based on error codes
     const errorMessages: Record<string, string> = {

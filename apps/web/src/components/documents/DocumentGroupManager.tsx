@@ -189,7 +189,7 @@ export function DocumentGroupManager({
               onClick={onClose}
               aria-label="Close dialog"
             >
-              <X className="h-4 w-4" />
+              
             </Button>
           </DialogClose>
         </DialogHeader>

@@ -5,7 +5,7 @@ const API_BASE_URL = env.apiUrl;
 // Error code to user-friendly message mapping
 const ERROR_MESSAGES: Record<string, string> = {
   'VALIDATION_ERROR': 'Invalid input provided. Please check your data and try again.',
-  'UNAUTHORIZED': 'Authentication required. Please log in.',
+  'UNAUTHORIZED': 'Authentication required. Please log in.', // Fallback only if backend message is not specific
   'FORBIDDEN': 'You do not have permission to perform this action.',
   'NOT_FOUND': 'The requested resource was not found.',
   'RATE_LIMIT_EXCEEDED': 'Too many requests. Please wait a moment and try again.',
@@ -85,7 +85,14 @@ export async function apiClient<T>(
       const errorData = await response.json() as ApiError;
       const errorCode = errorData.error?.code || 'UNKNOWN_ERROR';
       const errorMessage = errorData.error?.message || 'API request failed';
-      const userMessage = ERROR_MESSAGES[errorCode] || errorMessage;
+
+      // For authentication errors, prefer backend message if it's specific and security-conscious
+      let userMessage: string;
+      if (errorCode === 'UNAUTHORIZED' && errorMessage === 'Invalid credentials') {
+        userMessage = errorMessage; // Use the specific backend message
+      } else {
+        userMessage = ERROR_MESSAGES[errorCode] || errorMessage;
+      }
 
       const enhancedError = new Error(userMessage) as EnhancedApiError;
       enhancedError.statusCode = response.status;
