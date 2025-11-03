@@ -205,6 +205,47 @@ body {
   }
 }
 
+/* Custom scrollbar styling for group lists */
+.group-list-container [data-radix-scroll-area-viewport] {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(203 213 225) rgb(241 245 249);
+}
+
+.group-list-container [data-radix-scroll-area-viewport]::-webkit-scrollbar {
+  width: 6px;
+}
+
+.group-list-container [data-radix-scroll-area-viewport]::-webkit-scrollbar-track {
+  background: rgb(241 245 249);
+  border-radius: 3px;
+}
+
+.group-list-container [data-radix-scroll-area-viewport]::-webkit-scrollbar-thumb {
+  background: rgb(203 213 225);
+  border-radius: 3px;
+}
+
+.group-list-container [data-radix-scroll-area-viewport]::-webkit-scrollbar-thumb:hover {
+  background: rgb(148 163 184);
+}
+
+/* Dark mode scrollbar styling */
+.dark .group-list-container [data-radix-scroll-area-viewport] {
+  scrollbar-color: rgb(71 85 105) rgb(30 41 59);
+}
+
+.dark .group-list-container [data-radix-scroll-area-viewport]::-webkit-scrollbar-track {
+  background: rgb(30 41 59);
+}
+
+.dark .group-list-container [data-radix-scroll-area-viewport]::-webkit-scrollbar-thumb {
+  background: rgb(71 85 105);
+}
+
+.dark .group-list-container [data-radix-scroll-area-viewport]::-webkit-scrollbar-thumb:hover {
+  background: rgb(100 116 139);
+}
+
 /* Accessibility: Respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   *,

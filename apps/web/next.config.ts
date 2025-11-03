@@ -14,6 +14,27 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: true, // Temporarily ignore ESLint during builds for this story
   },
+  // Debugging configurations
+  productionBrowserSourceMaps: process.env.NODE_ENV === 'development',
+  experimental: {
+    // Enable other experimental features if needed
+  },
+  webpack: (config, { dev, isServer }) => {
+    if (dev) {
+      // Better source maps for debugging
+      config.devtool = isServer ? 'source-map' : 'eval-source-map';
+      
+      // Optimize for faster rebuilds during development
+      config.cache = {
+        type: 'filesystem',
+        buildDependencies: {
+          config: [__filename],
+        },
+      };
+    }
+    
+    return config;
+  },
 };
 
 export default withBundleAnalyzer(withNextIntl(nextConfig));

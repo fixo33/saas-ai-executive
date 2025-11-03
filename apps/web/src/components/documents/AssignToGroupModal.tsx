@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useDocumentGroups } from '@/lib/api/document-groups';
 import { useAssignDocumentsToGroups } from '@/lib/api/document-groups';
-import { DocumentGroup } from '@/lib/stores/documentGroupsStore';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -12,7 +11,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogFooter,
-  DialogClose,
 } from '@/components/ui/dialog';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from '@/components/ui/use-toast';
@@ -102,20 +100,14 @@ export function AssignToGroupModal({
   const allSelected = hasGroups && selectedGroupIds.length === groupsData.groups.length;
   const someSelected = selectedGroupIds.length > 0;
 
-  const getGroupIcon = (iconName?: string) => {
+  const getGroupIcon = () => {
     // Simple icon mapping for display
     return <Folder className="w-4 h-4" />;
   };
 
-  const getGroupColor = (color?: string) => {
-    if (!color) return 'bg-gray-500';
-    if (color.startsWith('#')) return '';
-    return color;
-  };
-
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[500px] max-h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CheckSquare className="w-5 h-5" />
@@ -123,7 +115,7 @@ export function AssignToGroupModal({
           </DialogTitle>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="space-y-4 flex-1 min-h-0">
           <div className="text-sm text-gray-600">
             Assign {documentCount} document{documentCount !== 1 ? 's' : ''} to groups:
           </div>
@@ -155,11 +147,11 @@ export function AssignToGroupModal({
               </div>
 
               {/* Groups list */}
-              <ScrollArea className="max-h-[300px] border rounded">
-                <div className="p-2 space-y-2">
+              <div className="group-list-container border rounded-lg bg-gray-50/50 flex-1 min-h-0">
+                <ScrollArea className="h-full w-full max-h-[50vh]">
+                  <div className="p-2 space-y-2">
                   {groupsData.groups.map((group) => {
                     const isSelected = selectedGroupIds.includes(group.id);
-                    const groupColor = getGroupColor(group.color);
 
                     return (
                       <div
@@ -215,8 +207,9 @@ export function AssignToGroupModal({
                       </div>
                     );
                   })}
-                </div>
-              </ScrollArea>
+                  </div>
+                </ScrollArea>
+              </div>
             </>
           ) : (
             /* No groups state */

@@ -153,13 +153,13 @@ export async function apiClient<T>(
       }
 
       throw enhancedError;
-    } catch (error) {
+    } catch (error: any) {
       // Final fallback
-      const genericError = new Error('API request failed') as EnhancedApiError;
+      const genericError = new Error(errorMessage! || 'API request failed') as EnhancedApiError;
       genericError.statusCode = response.status;
-      genericError.errorCode = 'UNKNOWN_ERROR';
+      genericError.errorCode = errorCode! || 'UNKNOWN_ERROR';
       genericError.correlationId = correlationId;
-      genericError.userMessage = 'API request failed';
+      genericError.userMessage = errorMessage! || 'API request failed';
 
       console.error('API Error (fallback):', {
         status: response.status,
