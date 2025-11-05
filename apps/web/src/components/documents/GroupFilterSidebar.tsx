@@ -118,7 +118,7 @@ export function GroupFilterSidebar({
   }
 
   return (
-    <div className={`${isMobile ? 'w-full h-full' : 'w-72 min-w-72'} bg-background border-r flex flex-col`}>
+    <div className={`${isMobile ? 'w-full h-full' : 'w-80 min-w-80'} bg-background border-r flex flex-col`}>
       <div className="p-6 border-b bg-muted/30">
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-xl font-bold text-foreground tracking-tight">Groups</h2>
@@ -208,7 +208,7 @@ export function GroupFilterSidebar({
                 return (
                   <Card
                     key={group.id}
-                    className={`p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-[1.02] ${
+                    className={`group p-4 cursor-pointer transition-all duration-200 hover:shadow-md hover:scale-[1.02] ${
                       isActive
                         ? 'bg-primary/10 border-primary/30 shadow-sm'
                         : 'hover:bg-muted/50 border'
@@ -225,10 +225,10 @@ export function GroupFilterSidebar({
                     aria-label={`Filter by ${group.name} group`}
                   >
                     <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
                         {/* Group icon with color */}
                         <div
-                          className={`flex items-center justify-center w-9 h-9 rounded-lg transition-colors ${
+                          className={`flex items-center justify-center w-8 h-8 rounded-lg transition-colors shrink-0 ${
                             isActive ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'
                           }`}
                           style={
@@ -248,7 +248,7 @@ export function GroupFilterSidebar({
 
                         {/* Group name */}
                         <div className="flex flex-col min-w-0 flex-1">
-                          <span className="text-base font-semibold text-foreground truncate">
+                          <span className="text-sm font-semibold text-foreground truncate">
                             {group.name}
                           </span>
                           {group.description && (
@@ -260,10 +260,10 @@ export function GroupFilterSidebar({
                       </div>
 
                       {/* Document count and actions */}
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1 shrink-0">
                         <Badge
                           variant="secondary"
-                          className={`text-xs font-medium px-2 py-1 ${
+                          className={`text-xs font-medium px-1.5 py-0.5 min-w-[20px] ${
                             isActive
                               ? 'bg-primary/20 text-primary border-primary/30'
                               : 'bg-muted text-muted-foreground border'
@@ -277,54 +277,44 @@ export function GroupFilterSidebar({
                           {group.document_count}
                         </Badge>
 
-                        {/* Edit/Delete dropdown */}
+                        {/* Edit/Delete buttons - always visible */}
                         {(onEditGroup || onDeleteGroup) && (
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
+                          <div className="flex items-center gap-0.5">
+                            {onEditGroup && (
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 text-muted-foreground hover:text-foreground hover:bg-muted"
-                                onClick={(e) => e.stopPropagation()}
-                                aria-label="Group options"
+                                className="h-6 w-6 text-muted-foreground hover:text-foreground hover:bg-muted/80 hover:scale-110 transition-all duration-200"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onEditGroup(group);
+                                }}
+                                aria-label="Editar grupo"
+                                title="Editar grupo"
                               >
-                                <MoreHorizontal className="w-4 h-4" />
+                                <Edit className="w-3 h-3" />
                               </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-48">
-                              {onEditGroup && (
-                                <DropdownMenuItem
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onEditGroup(group);
-                                  }}
-                                  className="flex items-center gap-2 py-2 px-3"
-                                >
-                                  <Edit className="w-4 h-4 text-muted-foreground" />
-                                  <span className="text-sm">Edit Group</span>
-                                </DropdownMenuItem>
-                              )}
-                              {onDeleteGroup && (
-                                <>
-                                  {onEditGroup && <DropdownMenuSeparator />}
-                                  <DropdownMenuItem
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      onDeleteGroup(group);
-                                    }}
-                                    className="flex items-center gap-2 py-2 px-3 text-destructive focus:text-destructive focus:bg-destructive/10"
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                    <span className="text-sm">Delete Group</span>
-                                  </DropdownMenuItem>
-                                </>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                            )}
+                            {onDeleteGroup && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 text-muted-foreground hover:text-destructive hover:bg-destructive/10 hover:scale-110 transition-all duration-200"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onDeleteGroup(group);
+                                }}
+                                aria-label="Eliminar grupo"
+                                title="Eliminar grupo"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </Button>
+                            )}
+                          </div>
                         )}
 
                         <ChevronRight
-                          className={`w-5 h-5 text-muted-foreground transition-all duration-200 ${
+                          className={`w-4 h-4 text-muted-foreground transition-all duration-200 shrink-0 ${
                             isActive ? 'rotate-90 text-primary' : ''
                           }`}
                         />
@@ -341,18 +331,18 @@ export function GroupFilterSidebar({
                 <Folder className="w-10 h-10 text-muted-foreground" />
               </div>
               <h3 className="text-lg font-semibold text-foreground mb-2">
-                No groups yet
+                Aún no hay grupos
               </h3>
               <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
-                Create your first group to start organizing your documents efficiently
+                Crea tu primer grupo para comenzar a organizar tus documentos de manera eficiente
               </p>
               <Button
                 onClick={onCreateGroup}
                 className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-3 shadow-lg hover:shadow-xl transition-all duration-200"
-                aria-label="Create first group"
+                aria-label="Crear primer grupo"
               >
                 <Plus className="w-5 h-5 mr-2" />
-                Create Your First Group
+                Crear tu primer grupo
               </Button>
             </div>
           )}

@@ -1,0 +1,206 @@
+
+RESUMEN FINAL - MAPEO ARQUITECTURA
+
+PROYECTO: SaaS AI Executive Assistant for SMBs
+FECHA: 2024-11-05
+RAMA: fix-2-chat-respuesta
+
+================================================================================
+1. ESTRUCTURA MONOREPO
+================================================================================
+
+Tres aplicaciones independientes:
+  ✓ apps/web/       → Next.js 15 + React 19 (Frontend)
+  ✓ apps/api/       → NestJS 11 (Backend API)
+  ✓ apps/ai-worker/ → FastAPI + Python (RAG/LLM Worker)
+  
+Compartido:
+  ✓ packages/shared/ → Tipos TypeScript
+
+================================================================================
+2. MODELO DE DATOS - ENTIDADES CLAVE
+================================================================================
+
+Jerarquía de Tenant (Multi-tenancy):
+
+  Tenant (empresa)
+    ├─ User (usuarios)
+    │   ├─ ChatSession (conversaciones)
+    │   │   └─ ChatMessage (mensajes con citations)
+    │   └─ Session (tokens autenticación)
+    ├─ Document (documentos subidos)
+    │   ├─ DocumentChunk (fragmentos con embedding vector(3072))
+    │   └─ GroupMembership (asignación a grupos)
+    ├─ DocumentGroup (categorías: color, icon)
+    │   └─ GroupMembership
+    ├─ TenantLimits (plan: trial|premium|enterprise)
+    └─ TenantUsage (monitoreo: docs, mensajes)
+
+Aislamiento: TODO está vinculado a tenantId
+
+================================================================================
+3. FLUJO PRINCIPAL: CHAT STREAMING SSE
+================================================================================
+
+Usuario pregunta → POST /chat/stream
+                    ↓
+        NestJS ChatController (valida JWT, tenant, suscripción)
+                    ↓
+        ChatService.streamChatResponse()
+        1. Guarda mensaje usuario en DB
+        2. Carga info empresarial (Tenant)
+        3. Llama AI Worker con contexto
+        4. Itera SSE events del worker
+        5. Guarda respuesta en DB
+                    ↓
+        Python ChatService (RAG Pipeline)
+        1. Genera embedding de query (OpenAI)
+        2. Busca chunks en pgvector (filtra tenant_id, group_ids)
+        3. Si sin docs → fallback
+        4. Construye prompt (StrategicResponsePrompt)
+        5. Streams respuesta GPT (OpenAI)
+        6. Crea citations array
+                    ↓
+        Frontend recibe SSE stream
+        - Texto renderizado incrementalmente
+        - Citations mostradas debajo
+        - Mensaje guardado en cache
+
+================================================================================
+4. INFORMACIÓN EMPRESARIAL DISPONIBLE
+================================================================================
+
+Actualmente en modelo:
+  ✓ Tenant.companyName           (nombre empresa)
+  ✓ User.languagePreference       (idioma: es|en)
+  ✓ DocumentGroup.name, color     (categorías, colores UI)
+  ✓ TenantLimits.planType         (trial|premium|enterprise)
+  ✓ TenantUsage.documentsCount    (docs disponibles)
+  ✓ TenantUsage.messagesThisMonth (uso actual)
+
+Accesible en frontend:
+  ✓ AuthContext: user.company_name, user.tenant_id
+  ✓ ChatStore: selectedGroupIds
+  ✓ UsageContext: cuotas disponibles
+
+================================================================================
+5. STACK TECNOLÓGICO
+================================================================================
+
+Frontend:
+  - Next.js 15.5.4 (App Router)
+  - React 19.1.0
+  - Zustand (estado global)
+  - TanStack Query (server state)
+  - Tailwind CSS 4
+  - shadcn/ui (Radix)
+  - next-intl (i18n: es, en)
+
+Backend:
+  - NestJS 11.0.1
+  - Prisma 6.16.3 (ORM)
+  - PostgreSQL 15+
+  - Passport.js (JWT auth)
+  - Stripe (pagos)
+  - Winston (logging)
+
+AI Worker:
+  - FastAPI (Python 3.11+)
+  - OpenAI GPT-4/5 (LLM)
+  - OpenAI embeddings (3072 dims)
+  - pgvector (búsqueda semántica)
+  - SQLAlchemy (ORM)
+
+================================================================================
+6. PUNTOS DE INTEGRACIÓN - CONTEXTO EMPRESARIAL
+================================================================================
+
+BACKEND (NestJS):
+  1. ChatController.streamChat() (línea 108-182)
+     → Ya extrae @CurrentTenant(), @CurrentUser()
+     → Oportunidad: pasar contexto al servicio
+
+  2. ChatService.streamChatResponse() (línea 294-422)
+     → Orquesta RAG
+     → Oportunidad: cargar datos Tenant, pasar al worker
+
+  3. AIWorkerClient.streamGenerate() (línea 88-190)
+     → Cliente HTTP al worker
+     → Oportunidad: agregar campos contexto en request
+
+  4. StreamChatDto (dto/stream-chat.dto.ts)
+     → Define estructura request
+     → Oportunidad: nuevos campos opcionales
+
+AI WORKER (Python):
+  1. GenerateRequest (routers/generation.py línea 39-118)
+     → Request model
+     → Oportunidad: parámetros de contexto
+
+  2. ChatService (services/chat_service.py línea 150-200)
+     → Construye prompt
+     → Oportunidad: inyectar info empresarial
+
+  3. StrategicResponsePrompt (prompts/strategic_response.py línea 22-61)
+     → Template de sistema
+     → Oportunidad: personalizar con contexto
+
+FRONTEND (Next.js):
+  1. AuthContext (lib/contexts/auth-context.tsx)
+     → Información usuario + empresa
+     → Oportunidad: extender datos
+
+  2. ChatStore (lib/stores/chatStore.ts)
+     → Estado global
+     → Oportunidad: agregar contexto
+
+  3. MessageInput Component (components/chat/MessageInput.tsx)
+     → Formulario entrada
+     → Oportunidad: selector contexto
+
+================================================================================
+7. ARCHIVOS CLAVE (RUTAS ABSOLUTAS)
+================================================================================
+
+BACKEND:
+  C:\Users\USER\Desktop\DEV\FREELANCE\saas-ai-executive\apps\api\src\modules\chat\chat.controller.ts
+  C:\Users\USER\Desktop\DEV\FREELANCE\saas-ai-executive\apps\api\src\modules\chat\chat.service.ts
+  C:\Users\USER\Desktop\DEV\FREELANCE\saas-ai-executive\apps\api\src\modules\chat\ai-worker.client.ts
+  C:\Users\USER\Desktop\DEV\FREELANCE\saas-ai-executive\apps\api\src\modules\chat\dto\stream-chat.dto.ts
+  C:\Users\USER\Desktop\DEV\FREELANCE\saas-ai-executive\apps\api\prisma\schema.prisma
+
+AI WORKER:
+  C:\Users\USER\Desktop\DEV\FREELANCE\saas-ai-executive\apps\ai-worker\app\routers\generation.py
+  C:\Users\USER\Desktop\DEV\FREELANCE\saas-ai-executive\apps\ai-worker\app\services\chat_service.py
+  C:\Users\USER\Desktop\DEV\FREELANCE\saas-ai-executive\apps\ai-worker\app\services\llm_service.py
+  C:\Users\USER\Desktop\DEV\FREELANCE\saas-ai-executive\apps\ai-worker\app\prompts\strategic_response.py
+
+FRONTEND:
+  C:\Users\USER\Desktop\DEV\FREELANCE\saas-ai-executive\apps\web\src\lib\contexts\auth-context.tsx
+  C:\Users\USER\Desktop\DEV\FREELANCE\saas-ai-executive\apps\web\src\lib\stores\chatStore.ts
+  C:\Users\USER\Desktop\DEV\FREELANCE\saas-ai-executive\apps\web\src\lib\api\chat.ts
+  C:\Users\USER\Desktop\DEV\FREELANCE\saas-ai-executive\apps\web\src\components\chat\ChatInterface.tsx
+  C:\Users\USER\Desktop\DEV\FREELANCE\saas-ai-executive\apps\web\src\components\chat\MessageInput.tsx
+
+================================================================================
+8. CONCLUSIONES
+================================================================================
+
+✓ Proyecto bien estructurado con multi-tenancy desde el core
+✓ Información empresarial disponible (company_name, groups, limits, preferences)
+✓ Puntos de integración claros en cada capa
+✓ Sin cambios estructurales mayores requeridos
+✓ Pipeline RAG moderno con prompt engineering
+✓ Aislamiento de tenant en múltiples niveles
+
+Recomendaciones para contexto empresarial:
+1. Extender StreamChatDto con campos contexto
+2. Cargar datos Tenant en ChatService
+3. Pasar contexto a GenerateRequest del AI Worker
+4. Personalizar StrategicResponsePrompt con info empresarial
+5. Actualizar Frontend para seleccionar/mostrar contexto
+
+================================================================================
+
+Ver archivo: ARCHITECTURE_SUMMARY.txt (en raíz del proyecto)
+

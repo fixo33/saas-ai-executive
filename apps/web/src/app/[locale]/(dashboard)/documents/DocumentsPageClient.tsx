@@ -105,7 +105,7 @@ export function DocumentsPageClient({ t }: DocumentsPageClientProps) {
                   </SheetTrigger>
                   <SheetContent side="left" className="w-80 p-0">
                     <SheetHeader className="p-4 border-b bg-muted/30">
-                      <SheetTitle className="text-lg font-bold">Groups</SheetTitle>
+                      <SheetTitle className="text-lg font-bold">Grupos</SheetTitle>
                     </SheetHeader>
                     <GroupFilterSidebar
                       onCreateGroup={handleCreateGroup}

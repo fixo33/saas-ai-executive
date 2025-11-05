@@ -1,0 +1,102 @@
+MAPEO DE ARQUITECTURA - CONTEXTO EMPRESARIAL
+=============================================
+
+ESTRUCTURA PRINCIPAL:
+- Monorepo con 3 apps: web (Next.js), api (NestJS), ai-worker (Python/FastAPI)
+- BD: PostgreSQL + pgvector
+- Multi-tenant: tenantId en todas las entidades clave
+
+MODELO DE DATOS:
+- Tenant: empresa/cliente (companyName)
+- User: usuario (tenantId, languagePreference)
+- ChatSession: conversación (tenantId, userId)
+- ChatMessage: mensaje (sessionId, citations)
+- Document: documento subido (tenantId)
+- DocumentChunk: fragmento procesado (embedding vectorial)
+- DocumentGroup: categoría de docs (color, icon)
+
+FLUJO DE CHAT (Streaming SSE):
+1. User POST /chat/stream (con session_id, content, group_ids, language)
+2. NestJS ChatService orquesta:
+   - Valida sesión pertenece a tenant
+   - Guarda mensaje usuario en BD
+   - Llama AI Worker con contexto
+   - Iteran eventos SSE del worker
+   - Guardan respuesta en BD
+3. Python ChatService ejecuta RAG:
+   - Genera embedding de query (OpenAI)
+   - Busca chunks similares en pgvector (con filtro tenant_id, group_ids)
+   - Si sin docs: fallback mode
+   - Construye prompt con contexto (StrategicResponsePrompt)
+   - Streams respuesta OpenAI GPT
+   - Builds citations array
+4. Frontend recibe SSE stream en tiempo real
+
+ESTADO EMPRESARIAL:
+- AuthContext proporciona: user.tenant_id, user.company_name
+- ChatStore mantiene: selectedGroupIds
+- UsageContext monitorea: cuotas según plan
+
+PROMPT ENGINEERING:
+- File: apps/ai-worker/app/prompts/strategic_response.py
+- Estructura: Opciones → Recomendación → Plan de Acción
+- Personalización: Incluye contexto de documentos + relevance scores
+
+PUNTOS DE INTEGRACION (para contexto empresarial):
+
+BACKEND:
+- ChatController.streamChat() → pasar contexto al servicio
+- ChatService.streamChatResponse() → cargar datos Tenant
+- AIWorkerClient.streamGenerate() → enviar contexto en request
+- StreamChatDto → agregar campos opcionales
+
+AI WORKER:
+- GenerateRequest → parámetros de contexto empresarial
+- ChatService → inyectar en prompt
+- StrategicResponsePrompt → personalizar template
+
+FRONTEND:
+- AuthContext → extender con más datos empresariales
+- ChatStore → agregar contexto empresarial
+- MessageInput → selector de contexto
+- StreamingMessage → mostrar contexto usado
+
+ARCHIVOS CLAVE:
+Backend:
+- apps/api/src/modules/chat/chat.controller.ts (línea 108-182)
+- apps/api/src/modules/chat/chat.service.ts (línea 294-422)
+- apps/api/src/modules/chat/ai-worker.client.ts (línea 88-190)
+- apps/api/src/modules/chat/dto/stream-chat.dto.ts
+- apps/api/prisma/schema.prisma
+
+AI Worker:
+- apps/ai-worker/app/routers/generation.py (línea 39-118)
+- apps/ai-worker/app/services/chat_service.py (línea 150-200)
+- apps/ai-worker/app/prompts/strategic_response.py (línea 22-61)
+- apps/ai-worker/app/services/llm_service.py (línea 86-100)
+
+Frontend:
+- apps/web/src/lib/contexts/auth-context.tsx
+- apps/web/src/lib/stores/chatStore.ts
+- apps/web/src/lib/api/chat.ts
+- apps/web/src/components/chat/ChatInterface.tsx
+- apps/web/src/components/chat/MessageInput.tsx
+
+STACK:
+- Frontend: Next.js 15, React 19, Zustand, TanStack Query, Tailwind
+- Backend: NestJS 11, Prisma, PostgreSQL
+- AI: FastAPI, OpenAI GPT-4/5, pgvector
+- Auth: JWT (Passport)
+- i18n: next-intl (es, en)
+- Payments: Stripe
+
+AISLAMIENTO DE TENANT:
+✓ BD: tenantId en todas las entidades clave
+✓ Backend: @CurrentTenant() extrae de JWT
+✓ Frontend: useAuth() proporciona tenant_id
+✓ AI Worker: Filtra por tenant_id en búsqueda vectorial
+
+RESUMEN:
+El proyecto está bien preparado para agregar contexto empresarial. Hay información
+disponible (company_name del Tenant, preferencia de idioma, grupos de documentos).
+Los puntos de integración están claros en cada capa (controller → service → worker).

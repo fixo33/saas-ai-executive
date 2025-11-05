@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useCreateGroup, useUpdateGroup } from '@/lib/api/document-groups';
 import { createGroupSchema, updateGroupSchema, CreateGroupDto, UpdateGroupDto } from '@/lib/api/document-groups';
 import { DocumentGroup } from '@/lib/stores/documentGroupsStore';
@@ -109,6 +109,38 @@ export function DocumentGroupManager({
     setErrors({});
   }, [mode, group, isOpen]);
 
+  // Store initial values for change detection
+  const initialGroup = useMemo(() => {
+    if (mode === 'edit' && group) {
+      return {
+        name: group.name || '',
+        description: group.description || '',
+        color: group.color || '#3B82F6',
+        icon: group.icon || 'folder',
+      };
+    }
+    return null;
+  }, [mode, group]);
+
+  // Detect changes in form data
+  const hasChanges = useMemo(() => {
+    if (mode === 'create') {
+      return formData.name.trim().length > 0 ||
+             formData.description.trim().length > 0 ||
+             formData.color !== '#3B82F6' ||
+             formData.icon !== 'folder';
+    }
+
+    if (!initialGroup) return false;
+
+    return (
+      formData.name !== initialGroup.name ||
+      formData.description !== initialGroup.description ||
+      formData.color !== initialGroup.color ||
+      formData.icon !== initialGroup.icon
+    );
+  }, [formData, initialGroup, mode]);
+
   const validateForm = (): boolean => {
     const schema = mode === 'create' ? createGroupSchema : updateGroupSchema;
     const result = schema.safeParse(formData);
@@ -146,8 +178,8 @@ export function DocumentGroupManager({
           data: formData as UpdateGroupDto,
         });
         toast({
-          title: 'Group updated',
-          description: `Group "${formData.name}" has been updated successfully.`,
+          title: 'Grupo actualizado',
+          description: `El grupo "${formData.name}" se ha actualizado correctamente.`,
         });
       }
 
@@ -155,7 +187,7 @@ export function DocumentGroupManager({
     } catch (error) {
       toast({
         title: 'Error',
-        description: error instanceof Error ? error.message : 'Failed to save group',
+        description: error instanceof Error ? error.message : 'No se pudo guardar el grupo',
         variant: 'destructive',
       });
     }
@@ -170,8 +202,8 @@ export function DocumentGroupManager({
   };
 
   const isPending = createGroupMutation.isPending || updateGroupMutation.isPending;
-  const title = mode === 'create' ? 'Create New Group' : 'Edit Group';
-  const submitButtonText = mode === 'create' ? 'Create Group' : 'Save Changes';
+  const title = mode === 'create' ? 'Crear Nuevo Grupo' : 'Editar Grupo';
+  const submitButtonText = mode === 'create' ? 'Crear Grupo' : 'Guardar cambios';
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -198,12 +230,12 @@ export function DocumentGroupManager({
           <div className="grid gap-4">
             {/* Name field */}
             <div className="grid gap-2">
-              <Label htmlFor="name">Name *</Label>
+              <Label htmlFor="name">Nombre *</Label>
               <Input
                 id="name"
                 value={formData.name}
                 onChange={(e) => handleInputChange('name', e.target.value)}
-                placeholder="Enter group name"
+                placeholder="Ingresa el nombre del grupo"
                 maxLength={100}
                 className={errors.name ? 'border-red-500' : ''}
                 aria-required="true"
@@ -219,12 +251,12 @@ export function DocumentGroupManager({
 
             {/* Description field */}
             <div className="grid gap-2">
-              <Label htmlFor="description">Description</Label>
+              <Label htmlFor="description">Descripción</Label>
               <Textarea
                 id="description"
                 value={formData.description}
                 onChange={(e) => handleInputChange('description', e.target.value)}
-                placeholder="Optional description for this group"
+                placeholder="Descripción opcional para este grupo"
                 rows={3}
                 maxLength={500}
               />
@@ -277,7 +309,7 @@ export function DocumentGroupManager({
 
             {/* Icon selector */}
             <div className="grid gap-2">
-              <Label htmlFor="icon">Icon</Label>
+              <Label htmlFor="icon">Ícono</Label>
               <Select
                 value={formData.icon}
                 onValueChange={(value) => handleInputChange('icon', value)}
@@ -306,11 +338,11 @@ export function DocumentGroupManager({
               onClick={onClose}
               disabled={isPending}
             >
-              Cancel
+              Cancelar
             </Button>
             <Button
               type="submit"
-              disabled={isPending || !formData.name.trim()}
+              disabled={isPending || !formData.name.trim() || (mode === 'edit' && !hasChanges)}
               aria-describedby={isPending ? 'submit-loading' : undefined}
             >
               {isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
