@@ -118,7 +118,7 @@ export function GroupFilterSidebar({
   }
 
   return (
-    <div className={`${isMobile ? 'w-full h-full' : 'w-80 min-w-80'} bg-background border-r flex flex-col`}>
+    <div className={`${isMobile ? 'w-full h-full' : 'w-96 min-w-80'} bg-background border-r flex flex-col`}>
       <div className="p-6 border-b bg-muted/30">
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-xl font-bold text-foreground tracking-tight">Groups</h2>
@@ -228,7 +228,7 @@ export function GroupFilterSidebar({
                       <div className="flex items-center gap-2 flex-1 min-w-0">
                         {/* Group icon with color */}
                         <div
-                          className={`flex items-center justify-center w-8 h-8 rounded-lg transition-colors shrink-0 ${
+                          className={`flex items-center justify-center w-7 h-8 rounded-lg transition-colors shrink-0 ${
                             isActive ? 'bg-primary/20 text-primary' : 'bg-muted text-muted-foreground'
                           }`}
                           style={
@@ -247,12 +247,18 @@ export function GroupFilterSidebar({
                         </div>
 
                         {/* Group name */}
-                        <div className="flex flex-col min-w-0 flex-1">
-                          <span className="text-sm font-semibold text-foreground truncate">
+                        <div className="flex flex-col min-w-0 flex-1 max-w-30 md:max-w-50">
+                          <span
+                            className="text-sm font-semibold text-foreground truncate"
+                            title={group.name}
+                          >
                             {group.name}
                           </span>
                           {group.description && (
-                            <span className="text-xs text-muted-foreground truncate">
+                            <span
+                              className="text-xs text-muted-foreground truncate"
+                              title={group.description}
+                            >
                               {group.description}
                             </span>
                           )}
