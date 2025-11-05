@@ -94,7 +94,7 @@ describe('StripeService', () => {
       const result = await service.createCheckoutSession(
         'test@example.com',
         'user-uuid-123',
-        'tenant-uuid-456'
+        'tenant-uuid-456',
       );
 
       expect(mockStripe.checkout.sessions.create).toHaveBeenCalledWith({
@@ -111,7 +111,8 @@ describe('StripeService', () => {
           user_id: 'user-uuid-123',
           tenant_id: 'tenant-uuid-456',
         },
-        success_url: 'http://localhost:3000/payment-success?session_id={CHECKOUT_SESSION_ID}',
+        success_url:
+          'http://localhost:3000/payment-success?session_id={CHECKOUT_SESSION_ID}',
         cancel_url: 'http://localhost:3000/profile',
       });
 
@@ -129,7 +130,11 @@ describe('StripeService', () => {
       mockStripe.checkout.sessions.create.mockResolvedValue(mockSession);
 
       await expect(
-        service.createCheckoutSession('test@example.com', 'user-123', 'tenant-456')
+        service.createCheckoutSession(
+          'test@example.com',
+          'user-123',
+          'tenant-456',
+        ),
       ).rejects.toThrow('Failed to generate checkout URL');
     });
   });
@@ -154,7 +159,9 @@ describe('StripeService', () => {
       };
 
       mockStripe.webhooks.constructEvent.mockReturnValue(mockEvent);
-      (mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock).mockResolvedValue(null);
+      (
+        mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock
+      ).mockResolvedValue(null);
 
       // Mock transaction
       const mockTransaction = jest.fn((callback) => {
@@ -165,17 +172,24 @@ describe('StripeService', () => {
       });
       (mockPrismaService.$transaction as jest.Mock) = mockTransaction;
 
-      (mockPrismaService.stripeWebhookEvent.create as jest.Mock).mockResolvedValue({});
+      (
+        mockPrismaService.stripeWebhookEvent.create as jest.Mock
+      ).mockResolvedValue({});
 
-      const result = await service.handleWebhookEvent(mockSignature, mockRawBody);
+      const result = await service.handleWebhookEvent(
+        mockSignature,
+        mockRawBody,
+      );
 
       expect(result).toEqual({ received: true });
       expect(mockStripe.webhooks.constructEvent).toHaveBeenCalledWith(
         mockRawBody,
         mockSignature,
-        'whsec_test_mock_secret'
+        'whsec_test_mock_secret',
       );
-      expect(mockPrismaService.stripeWebhookEvent.findUnique).toHaveBeenCalledWith({
+      expect(
+        mockPrismaService.stripeWebhookEvent.findUnique,
+      ).toHaveBeenCalledWith({
         where: { eventId: 'evt_test_123' },
       });
       expect(mockPrismaService.$transaction).toHaveBeenCalled();
@@ -197,14 +211,21 @@ describe('StripeService', () => {
       };
 
       mockStripe.webhooks.constructEvent.mockReturnValue(mockEvent);
-      (mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock).mockResolvedValue({
+      (
+        mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock
+      ).mockResolvedValue({
         eventId: 'evt_test_123',
       });
 
-      const result = await service.handleWebhookEvent(mockSignature, mockRawBody);
+      const result = await service.handleWebhookEvent(
+        mockSignature,
+        mockRawBody,
+      );
 
       expect(result).toEqual({ received: true });
-      expect(mockPrismaService.stripeWebhookEvent.create).not.toHaveBeenCalled();
+      expect(
+        mockPrismaService.stripeWebhookEvent.create,
+      ).not.toHaveBeenCalled();
     });
 
     it('should handle customer.subscription.updated event', async () => {
@@ -222,14 +243,21 @@ describe('StripeService', () => {
       };
 
       mockStripe.webhooks.constructEvent.mockReturnValue(mockEvent);
-      (mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock).mockResolvedValue(null);
+      (
+        mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock
+      ).mockResolvedValue(null);
       (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue({
         id: 'user-123',
       });
       (mockPrismaService.user.update as jest.Mock).mockResolvedValue({});
-      (mockPrismaService.stripeWebhookEvent.create as jest.Mock).mockResolvedValue({});
+      (
+        mockPrismaService.stripeWebhookEvent.create as jest.Mock
+      ).mockResolvedValue({});
 
-      const result = await service.handleWebhookEvent(mockSignature, mockRawBody);
+      const result = await service.handleWebhookEvent(
+        mockSignature,
+        mockRawBody,
+      );
 
       expect(result).toEqual({ received: true });
       expect(mockPrismaService.user.findUnique).toHaveBeenCalledWith({
@@ -255,14 +283,21 @@ describe('StripeService', () => {
       };
 
       mockStripe.webhooks.constructEvent.mockReturnValue(mockEvent);
-      (mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock).mockResolvedValue(null);
+      (
+        mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock
+      ).mockResolvedValue(null);
       (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue({
         id: 'user-123',
       });
       (mockPrismaService.user.update as jest.Mock).mockResolvedValue({});
-      (mockPrismaService.stripeWebhookEvent.create as jest.Mock).mockResolvedValue({});
+      (
+        mockPrismaService.stripeWebhookEvent.create as jest.Mock
+      ).mockResolvedValue({});
 
-      const result = await service.handleWebhookEvent(mockSignature, mockRawBody);
+      const result = await service.handleWebhookEvent(
+        mockSignature,
+        mockRawBody,
+      );
 
       expect(result).toEqual({ received: true });
       expect(mockPrismaService.user.update).toHaveBeenCalledWith({
@@ -281,14 +316,20 @@ describe('StripeService', () => {
       };
 
       mockStripe.webhooks.constructEvent.mockReturnValue(mockEvent);
-      (mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock).mockResolvedValue(null);
-      (mockPrismaService.stripeWebhookEvent.create as jest.Mock).mockResolvedValue({});
+      (
+        mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock
+      ).mockResolvedValue(null);
+      (
+        mockPrismaService.stripeWebhookEvent.create as jest.Mock
+      ).mockResolvedValue({});
 
       const loggerSpy = jest.spyOn((service as any).logger, 'log');
 
       await service.handleWebhookEvent(mockSignature, mockRawBody);
 
-      expect(loggerSpy).toHaveBeenCalledWith('Unhandled event type: invoice.created');
+      expect(loggerSpy).toHaveBeenCalledWith(
+        'Unhandled event type: invoice.created',
+      );
       expect(mockPrismaService.stripeWebhookEvent.create).toHaveBeenCalledWith({
         data: {
           eventId: 'evt_test_unhandled',
@@ -312,16 +353,25 @@ describe('StripeService', () => {
       };
 
       mockStripe.webhooks.constructEvent.mockReturnValue(mockEvent);
-      (mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock).mockResolvedValue(null);
+      (
+        mockPrismaService.stripeWebhookEvent.findUnique as jest.Mock
+      ).mockResolvedValue(null);
       (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(null);
-      (mockPrismaService.stripeWebhookEvent.create as jest.Mock).mockResolvedValue({});
+      (
+        mockPrismaService.stripeWebhookEvent.create as jest.Mock
+      ).mockResolvedValue({});
 
       const loggerSpy = jest.spyOn((service as any).logger, 'warn');
 
-      const result = await service.handleWebhookEvent(mockSignature, mockRawBody);
+      const result = await service.handleWebhookEvent(
+        mockSignature,
+        mockRawBody,
+      );
 
       expect(result).toEqual({ received: true });
-      expect(loggerSpy).toHaveBeenCalledWith('User not found for customer cus_test_123');
+      expect(loggerSpy).toHaveBeenCalledWith(
+        'User not found for customer cus_test_123',
+      );
     });
   });
 
@@ -337,7 +387,9 @@ describe('StripeService', () => {
         url: 'https://billing.stripe.com/session/test',
       };
 
-      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(mockUser as any);
+      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(
+        mockUser as any,
+      );
       mockStripe.billingPortal.sessions.create.mockResolvedValue(mockSession);
 
       const result = await service.createCustomerPortalSession(
@@ -362,10 +414,15 @@ describe('StripeService', () => {
         email: 'user@test.com',
       };
 
-      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(mockUser as any);
+      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(
+        mockUser as any,
+      );
 
       await expect(
-        service.createCustomerPortalSession('user-uuid', 'https://app.test.com/profile'),
+        service.createCustomerPortalSession(
+          'user-uuid',
+          'https://app.test.com/profile',
+        ),
       ).rejects.toThrow('No Stripe customer found. Please subscribe first.');
     });
 
@@ -373,7 +430,10 @@ describe('StripeService', () => {
       (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(null);
 
       await expect(
-        service.createCustomerPortalSession('user-uuid', 'https://app.test.com/profile'),
+        service.createCustomerPortalSession(
+          'user-uuid',
+          'https://app.test.com/profile',
+        ),
       ).rejects.toThrow('No Stripe customer found. Please subscribe first.');
     });
 
@@ -383,11 +443,18 @@ describe('StripeService', () => {
         email: 'user@test.com',
       };
 
-      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(mockUser as any);
-      mockStripe.billingPortal.sessions.create.mockRejectedValue(new Error('Stripe API error'));
+      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(
+        mockUser as any,
+      );
+      mockStripe.billingPortal.sessions.create.mockRejectedValue(
+        new Error('Stripe API error'),
+      );
 
       await expect(
-        service.createCustomerPortalSession('user-uuid', 'https://app.test.com/profile'),
+        service.createCustomerPortalSession(
+          'user-uuid',
+          'https://app.test.com/profile',
+        ),
       ).rejects.toThrow('Failed to create portal session. Please try again.');
     });
 
@@ -402,12 +469,17 @@ describe('StripeService', () => {
         url: 'https://billing.stripe.com/session/test',
       };
 
-      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(mockUser as any);
+      (mockPrismaService.user.findUnique as jest.Mock).mockResolvedValue(
+        mockUser as any,
+      );
       mockStripe.billingPortal.sessions.create.mockResolvedValue(mockSession);
 
       const loggerSpy = jest.spyOn((service as any).logger, 'log');
 
-      await service.createCustomerPortalSession('user-uuid', 'https://app.test.com/profile');
+      await service.createCustomerPortalSession(
+        'user-uuid',
+        'https://app.test.com/profile',
+      );
 
       expect(loggerSpy).toHaveBeenCalledWith({
         message: 'Customer portal session created',

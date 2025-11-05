@@ -3,7 +3,11 @@ import { DocumentsService } from '../documents.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { AiWorkerClient } from '../ai-worker.client';
 import { UsageService } from '../../usage/usage.service';
-import { BadRequestException, NotFoundException, ForbiddenException } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotFoundException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { promises as fs } from 'fs';
 import { join } from 'path';
 
@@ -96,7 +100,9 @@ describe('DocumentsService', () => {
         fileType: 'pdf',
       };
 
-      prismaService.document.findUnique = jest.fn().mockResolvedValue(mockDocument);
+      prismaService.document.findUnique = jest
+        .fn()
+        .mockResolvedValue(mockDocument);
       prismaService.document.update = jest.fn().mockResolvedValue({
         ...mockDocument,
         processingStatus: 'processing',
@@ -150,10 +156,13 @@ describe('DocumentsService', () => {
         fileType: 'pdf',
       };
 
-      prismaService.document.findUnique = jest.fn().mockResolvedValue(mockDocument);
+      prismaService.document.findUnique = jest
+        .fn()
+        .mockResolvedValue(mockDocument);
 
       // Mock the first update (processing status)
-      prismaService.document.update = jest.fn()
+      prismaService.document.update = jest
+        .fn()
         .mockResolvedValueOnce({
           ...mockDocument,
           processingStatus: 'processing',
@@ -177,7 +186,7 @@ describe('DocumentsService', () => {
       await service.triggerProcessing(mockDocumentId);
 
       // Wait for async processing to complete
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Assert - Two updates should have occurred
       expect(prismaService.document.update).toHaveBeenCalledTimes(2);
@@ -214,10 +223,13 @@ describe('DocumentsService', () => {
 
       const mockError = new Error('AI Worker processing failed');
 
-      prismaService.document.findUnique = jest.fn().mockResolvedValue(mockDocument);
+      prismaService.document.findUnique = jest
+        .fn()
+        .mockResolvedValue(mockDocument);
 
       // Mock the first update (processing status)
-      prismaService.document.update = jest.fn()
+      prismaService.document.update = jest
+        .fn()
         .mockResolvedValueOnce({
           ...mockDocument,
           processingStatus: 'processing',
@@ -238,7 +250,7 @@ describe('DocumentsService', () => {
       await service.triggerProcessing(mockDocumentId);
 
       // Wait for async processing to complete
-      await new Promise(resolve => setTimeout(resolve, 100));
+      await new Promise((resolve) => setTimeout(resolve, 100));
 
       // Assert - Two updates should have occurred
       expect(prismaService.document.update).toHaveBeenCalledTimes(2);
@@ -270,7 +282,7 @@ describe('DocumentsService', () => {
 
       // Act & Assert
       await expect(service.triggerProcessing(mockDocumentId)).rejects.toThrow(
-        NotFoundException
+        NotFoundException,
       );
 
       expect(prismaService.document.update).not.toHaveBeenCalled();
@@ -286,16 +298,18 @@ describe('DocumentsService', () => {
         fileType: 'pdf',
       };
 
-      prismaService.document.findUnique = jest.fn().mockResolvedValue(mockDocument);
+      prismaService.document.findUnique = jest
+        .fn()
+        .mockResolvedValue(mockDocument);
 
       // Mock database update failure
-      prismaService.document.update = jest.fn().mockRejectedValue(
-        new Error('Database connection failed')
-      );
+      prismaService.document.update = jest
+        .fn()
+        .mockRejectedValue(new Error('Database connection failed'));
 
       // Act & Assert
       await expect(service.triggerProcessing(mockDocumentId)).rejects.toThrow(
-        Error
+        Error,
       );
 
       expect(aiWorkerClient.processDocument).not.toHaveBeenCalled();
@@ -319,7 +333,9 @@ describe('DocumentsService', () => {
         uploadDate: new Date(),
       };
 
-      prismaService.document.create = jest.fn().mockResolvedValue(mockCreatedDocument);
+      prismaService.document.create = jest
+        .fn()
+        .mockResolvedValue(mockCreatedDocument);
       (fs.mkdir as jest.Mock) = jest.fn().mockResolvedValue(undefined);
       (fs.writeFile as jest.Mock) = jest.fn().mockResolvedValue(undefined);
 
@@ -345,7 +361,9 @@ describe('DocumentsService', () => {
         },
       });
 
-      expect(usageService.incrementDocumentCount).toHaveBeenCalledWith(mockTenantId);
+      expect(usageService.incrementDocumentCount).toHaveBeenCalledWith(
+        mockTenantId,
+      );
     });
   });
 
@@ -368,10 +386,14 @@ describe('DocumentsService', () => {
       ];
 
       prismaService.document.count = jest.fn().mockResolvedValue(2);
-      prismaService.document.findMany = jest.fn().mockResolvedValue(mockDocuments);
+      prismaService.document.findMany = jest
+        .fn()
+        .mockResolvedValue(mockDocuments);
 
       // Act
-      const result = await service.findAll(mockTenantId, { status: 'processing' });
+      const result = await service.findAll(mockTenantId, {
+        status: 'processing',
+      });
 
       // Assert
       expect(prismaService.document.count).toHaveBeenCalledWith({

@@ -134,6 +134,7 @@ async def stream_generator(
         # Start streaming response
         full_response = ""
         citations = []
+        event_count = 0
 
         async for event in chat_service.generate_response_stream(
             query_text=request.query_text,
@@ -143,12 +144,27 @@ async def stream_generator(
             db_session=db_session,
             correlation_id=correlation_id
         ):
+            event_count += 1
+            event_type = event.get("type", "unknown")
+
+            logger.debug(
+                f"Streaming event received in router",
+                extra={
+                    "correlation_id": correlation_id,
+                    "event_type": event_type,
+                    "event_number": event_count
+                }
+            )
+
             # Format as SSE
             yield f"data: {json.dumps(event)}\n\n"
 
             # Collect data for database save
-            if event.get("type") == "content":
-                full_response += event.get("delta", "")
+            if event_type == "content":
+                delta = event.get("delta", "")
+                if delta:
+                    full_response += delta
+                    logger.debug(f"Content delta received: {len(delta)} chars", extra={"correlation_id": correlation_id})
             elif event.get("type") == "citation":
                 citations.append({
                     "document_id": event.get("document_id"),

@@ -5,8 +5,8 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 
 export interface JwtPayload {
   sub: string;
-  tenant_id?: string;  // Optional for backward compatibility
-  tenantId?: string;   // Support both formats
+  tenant_id?: string; // Optional for backward compatibility
+  tenantId?: string; // Support both formats
   email: string;
 }
 

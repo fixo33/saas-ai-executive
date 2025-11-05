@@ -49,16 +49,34 @@ export class DocumentsService {
         where: whereClause,
       });
 
-      // Get documents with pagination
+      // Get documents with pagination and include group information
       const documents = await this.prisma.document.findMany({
         where: whereClause,
         orderBy: { uploadDate: 'desc' },
         take: limit,
         skip: offset,
+        include: {
+          groupMemberships: {
+            include: {
+              group: {
+                select: {
+                  id: true,
+                  tenantId: true,
+                  name: true,
+                  description: true,
+                  color: true,
+                  icon: true,
+                  createdAt: true,
+                  updatedAt: true,
+                },
+              },
+            },
+          },
+        },
       });
 
       return {
-        documents: documents.map((doc) => ({
+        documents: documents.map((doc: any) => ({
           id: doc.id,
           filename: doc.filename,
           file_type: doc.fileType,
@@ -68,6 +86,16 @@ export class DocumentsService {
           error_message: doc.errorMessage,
           upload_date: doc.uploadDate,
           updated_at: doc.updatedAt,
+          groups: doc.groupMemberships.map((membership: any) => ({
+            id: membership.group.id,
+            tenant_id: membership.group.tenantId,
+            name: membership.group.name,
+            description: membership.group.description,
+            color: membership.group.color,
+            icon: membership.group.icon,
+            created_at: membership.group.createdAt,
+            updated_at: membership.group.updatedAt,
+          })),
         })),
         pagination: {
           total,
@@ -287,7 +315,7 @@ export class DocumentsService {
         tenantId,
         fileType,
         processingStartTime: new Date().toISOString(),
-      }
+      },
     );
 
     try {
@@ -321,11 +349,12 @@ export class DocumentsService {
           jobId: response.jobId,
           processingDurationMs: processingDuration,
           processingEndTime: new Date().toISOString(),
-        }
+        },
       );
 
       // PERFORMANCE METRICS: Track processing duration for monitoring
-      if (processingDuration > 30000) { // Log if processing takes longer than 30 seconds
+      if (processingDuration > 30000) {
+        // Log if processing takes longer than 30 seconds
         this.logger.warn(
           `Document processing took longer than expected: ${processingDuration}ms for documentId: ${documentId}`,
           {
@@ -333,7 +362,7 @@ export class DocumentsService {
             documentId,
             tenantId,
             processingDurationMs: processingDuration,
-          }
+          },
         );
       }
     } catch (error) {
@@ -354,7 +383,7 @@ export class DocumentsService {
           },
           fileType,
           filePath,
-        }
+        },
       );
 
       // Update document status to failed
@@ -375,7 +404,7 @@ export class DocumentsService {
             tenantId,
             totalProcessingTimeMs: processingDuration,
             failureTime: new Date().toISOString(),
-          }
+          },
         );
       } catch (updateError) {
         // CRITICAL: Log database update failures separately
@@ -384,10 +413,14 @@ export class DocumentsService {
           {
             documentId,
             tenantId,
-            originalError: error instanceof Error ? error.message : 'Unknown error',
-            databaseError: updateError instanceof Error ? updateError.message : 'Unknown error',
+            originalError:
+              error instanceof Error ? error.message : 'Unknown error',
+            databaseError:
+              updateError instanceof Error
+                ? updateError.message
+                : 'Unknown error',
             processingDurationMs: processingDuration,
-          }
+          },
         );
       }
     }

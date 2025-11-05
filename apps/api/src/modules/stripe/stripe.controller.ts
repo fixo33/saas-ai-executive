@@ -1,4 +1,13 @@
-import { Controller, Post, UseGuards, Req, Headers, HttpCode, HttpStatus, Body } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  UseGuards,
+  Req,
+  Headers,
+  HttpCode,
+  HttpStatus,
+  Body,
+} from '@nestjs/common';
 import type { Request } from 'express';
 import { StripeService } from './stripe.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
@@ -46,7 +55,9 @@ export class StripeController {
   ) {
     const rawBody = req.rawBody;
     if (!rawBody) {
-      throw new Error('Raw body is required for webhook signature verification');
+      throw new Error(
+        'Raw body is required for webhook signature verification',
+      );
     }
 
     return this.stripeService.handleWebhookEvent(signature, rawBody);

@@ -37,12 +37,15 @@ jest.mock('stripe', () => {
 
 // Set test environment variables
 process.env.NODE_ENV = 'test';
-process.env.DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/saas_ai_executive_test';
+process.env.DATABASE_URL =
+  'postgresql://postgres:postgres@localhost:5432/saas_ai_executive_test';
 process.env.JWT_SECRET = 'test-jwt-secret-min-32-chars-for-testing';
 process.env.STRIPE_SECRET_KEY = 'sk_test_fake_key_for_testing_only';
 process.env.STRIPE_PUBLISHABLE_KEY = 'pk_test_fake_key_for_testing_only';
-process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test_fake_webhook_secret_for_testing_only';
-process.env.STRIPE_PREMIUM_PRICE_ID = 'price_test_fake_price_id_for_testing_only';
+process.env.STRIPE_WEBHOOK_SECRET =
+  'whsec_test_fake_webhook_secret_for_testing_only';
+process.env.STRIPE_PREMIUM_PRICE_ID =
+  'price_test_fake_price_id_for_testing_only';
 
 describe('Selective RAG Integration Tests', () => {
   let app: INestApplication;
@@ -224,7 +227,9 @@ describe('Selective RAG Integration Tests', () => {
         .expect(200);
 
       // Verify SSE headers
-      expect(response.headers['content-type']).toBe('text/event-stream; charset=utf-8');
+      expect(response.headers['content-type']).toBe(
+        'text/event-stream; charset=utf-8',
+      );
       expect(response.text).toContain('event: connection');
       expect(response.text).toContain('event: completion');
     });
@@ -241,7 +246,9 @@ describe('Selective RAG Integration Tests', () => {
         })
         .expect(200);
 
-      expect(response.headers['content-type']).toBe('text/event-stream; charset=utf-8');
+      expect(response.headers['content-type']).toBe(
+        'text/event-stream; charset=utf-8',
+      );
       expect(response.text).toContain('event: connection');
     });
 
@@ -256,7 +263,9 @@ describe('Selective RAG Integration Tests', () => {
         })
         .expect(200);
 
-      expect(response.headers['content-type']).toBe('text/event-stream; charset=utf-8');
+      expect(response.headers['content-type']).toBe(
+        'text/event-stream; charset=utf-8',
+      );
       expect(response.text).toContain('event: connection');
     });
 
@@ -389,7 +398,9 @@ describe('Selective RAG Integration Tests', () => {
         .expect(200);
 
       // Should return successful response but with no relevant documents
-      expect(response.headers['content-type']).toBe('text/event-stream; charset=utf-8');
+      expect(response.headers['content-type']).toBe(
+        'text/event-stream; charset=utf-8',
+      );
       expect(response.text).toContain('event: connection');
     });
 
@@ -413,7 +424,9 @@ describe('Selective RAG Integration Tests', () => {
           })
           .expect(200);
 
-        expect(response.headers['content-type']).toBe('text/event-stream; charset=utf-8');
+        expect(response.headers['content-type']).toBe(
+          'text/event-stream; charset=utf-8',
+        );
         expect(response.text).toContain('event: connection');
       }
     });

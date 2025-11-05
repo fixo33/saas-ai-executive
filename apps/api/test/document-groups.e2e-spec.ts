@@ -41,12 +41,15 @@ jest.mock('stripe', () => {
 
 // Set test environment variables
 process.env.NODE_ENV = 'test';
-process.env.DATABASE_URL = 'postgresql://postgres:postgres@localhost:5432/saas_ai_executive_test';
+process.env.DATABASE_URL =
+  'postgresql://postgres:postgres@localhost:5432/saas_ai_executive_test';
 process.env.JWT_SECRET = 'test-jwt-secret-min-32-chars-for-testing';
 process.env.STRIPE_SECRET_KEY = 'sk_test_fake_key_for_testing_only';
 process.env.STRIPE_PUBLISHABLE_KEY = 'pk_test_fake_key_for_testing_only';
-process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test_fake_webhook_secret_for_testing_only';
-process.env.STRIPE_PREMIUM_PRICE_ID = 'price_test_fake_price_id_for_testing_only';
+process.env.STRIPE_WEBHOOK_SECRET =
+  'whsec_test_fake_webhook_secret_for_testing_only';
+process.env.STRIPE_PREMIUM_PRICE_ID =
+  'price_test_fake_price_id_for_testing_only';
 
 describe('DocumentGroupsController (e2e)', () => {
   let app: INestApplication;

@@ -348,10 +348,10 @@ describe('AuthService', () => {
 
       // Act & Assert
       await expect(service.login(loginDto)).rejects.toThrow(
-        UnauthorizedException
+        UnauthorizedException,
       );
 
-      const error = await service.login(loginDto).catch(e => e);
+      const error = await service.login(loginDto).catch((e) => e);
       expect(error.message).toBe('Invalid credentials');
     });
 
@@ -362,10 +362,10 @@ describe('AuthService', () => {
 
       // Act & Assert
       await expect(service.login(loginDto)).rejects.toThrow(
-        UnauthorizedException
+        UnauthorizedException,
       );
 
-      const error = await service.login(loginDto).catch(e => e);
+      const error = await service.login(loginDto).catch((e) => e);
       expect(error.message).toBe('Invalid credentials');
     });
 
@@ -379,7 +379,9 @@ describe('AuthService', () => {
 
       // Assert
       expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[SECURITY] Failed login attempt for non-existent user: test@example.com')
+        expect.stringContaining(
+          '[SECURITY] Failed login attempt for non-existent user: test@example.com',
+        ),
       );
 
       consoleSpy.mockRestore();
@@ -396,7 +398,9 @@ describe('AuthService', () => {
 
       // Assert
       expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[SECURITY] Failed login attempt for user: test@example.com (user_id: user-123) - incorrect password')
+        expect.stringContaining(
+          '[SECURITY] Failed login attempt for user: test@example.com (user_id: user-123) - incorrect password',
+        ),
       );
 
       consoleSpy.mockRestore();
@@ -420,7 +424,9 @@ describe('AuthService', () => {
 
       // Assert
       expect(consoleSpy).toHaveBeenCalledWith(
-        expect.stringContaining('[SECURITY] Successful login for user: test@example.com (user_id: user-123)')
+        expect.stringContaining(
+          '[SECURITY] Successful login for user: test@example.com (user_id: user-123)',
+        ),
       );
 
       consoleSpy.mockRestore();
@@ -474,11 +480,13 @@ describe('AuthService', () => {
 
     it('should handle unexpected errors during login', async () => {
       // Arrange
-      mockPrismaService.user.findUnique.mockRejectedValue(new Error('Database error'));
+      mockPrismaService.user.findUnique.mockRejectedValue(
+        new Error('Database error'),
+      );
 
       // Act & Assert
       await expect(service.login(loginDto)).rejects.toThrow(
-        InternalServerErrorException
+        InternalServerErrorException,
       );
     });
   });

@@ -85,12 +85,8 @@ import { envValidationSchema } from './config/env.validation';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer
-      .apply(TrialExpirationMiddleware)
-      .forRoutes('*'); // Apply to all routes
+    consumer.apply(TrialExpirationMiddleware).forRoutes('*'); // Apply to all routes
 
-    consumer
-      .apply(StripeWebhookMiddleware)
-      .forRoutes('stripe'); // Apply to Stripe routes for webhook processing
+    consumer.apply(StripeWebhookMiddleware).forRoutes('stripe'); // Apply to Stripe routes for webhook processing
   }
 }

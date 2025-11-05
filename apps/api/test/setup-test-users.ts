@@ -23,7 +23,9 @@ async function setupTestUsers() {
         console.log('Created test tenant:', testTenant.id);
       }
     } catch (error) {
-      console.log('Tenant might not exist or service not available, continuing...');
+      console.log(
+        'Tenant might not exist or service not available, continuing...',
+      );
     }
 
     const testUsers = [
@@ -61,10 +63,14 @@ async function setupTestUsers() {
 
         console.log(`Created test user: ${testUser.email} with ID: ${user.id}`);
       } catch (error: any) {
-        if (error.code === '23505') { // Unique violation
+        if (error.code === '23505') {
+          // Unique violation
           console.log(`User ${testUser.email} already exists (duplicate key)`);
         } else {
-          console.error(`Error creating user ${testUser.email}:`, error.message);
+          console.error(
+            `Error creating user ${testUser.email}:`,
+            error.message,
+          );
         }
       }
     }

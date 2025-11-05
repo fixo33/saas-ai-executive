@@ -155,8 +155,10 @@ export class UsageService {
       const messagesLimit = limits.maxMessagesPerMonth;
 
       // Calculate percentages
-      const documentsPercentage = documentsLimit > 0 ? documentsCurrent / documentsLimit : 0;
-      const messagesPercentage = messagesLimit > 0 ? messagesCurrent / messagesLimit : 0;
+      const documentsPercentage =
+        documentsLimit > 0 ? documentsCurrent / documentsLimit : 0;
+      const messagesPercentage =
+        messagesLimit > 0 ? messagesCurrent / messagesLimit : 0;
 
       // Calculate days until trial expiry
       let daysUntilTrialExpiry: number | null = null;
@@ -170,12 +172,16 @@ export class UsageService {
 
       // Map plan type
       const planType: 'trial' | 'premium' | 'enterprise' =
-        limits.planType === 'trial' ? 'trial' :
-        limits.planType === 'premium' ? 'premium' : 'enterprise';
+        limits.planType === 'trial'
+          ? 'trial'
+          : limits.planType === 'premium'
+            ? 'premium'
+            : 'enterprise';
 
       // Map subscription status
       const subscriptionStatus: 'trial' | 'active' | 'inactive' =
-        (user?.subscriptionStatus as 'trial' | 'active' | 'inactive') || 'trial';
+        (user?.subscriptionStatus as 'trial' | 'active' | 'inactive') ||
+        'trial';
 
       return {
         tenant_id: tenantId,
@@ -199,7 +205,9 @@ export class UsageService {
         `Failed to get dashboard usage for tenant ${tenantId}`,
         error,
       );
-      throw new InternalServerErrorException('Failed to retrieve dashboard usage data');
+      throw new InternalServerErrorException(
+        'Failed to retrieve dashboard usage data',
+      );
     }
   }
 }

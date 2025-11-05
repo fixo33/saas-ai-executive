@@ -40,21 +40,21 @@ describe('Stripe E2E Tests', () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })
-    .overrideProvider(ConfigService)
-    .useValue({
-      get: jest.fn((key: string) => {
-        const testConfig = {
-          STRIPE_SECRET_KEY: 'sk_test_mock_key_for_e2e',
-          STRIPE_WEBHOOK_SECRET: 'whsec_test_webhook_secret_for_e2e',
-          STRIPE_PREMIUM_PRICE_ID: 'price_test_premium',
-          FRONTEND_URL: 'http://localhost:3000',
-          DATABASE_URL: process.env.DATABASE_URL,
-          JWT_SECRET: process.env.JWT_SECRET || 'test-secret',
-        };
-        return testConfig[key];
-      }),
-    })
-    .compile();
+      .overrideProvider(ConfigService)
+      .useValue({
+        get: jest.fn((key: string) => {
+          const testConfig = {
+            STRIPE_SECRET_KEY: 'sk_test_mock_key_for_e2e',
+            STRIPE_WEBHOOK_SECRET: 'whsec_test_webhook_secret_for_e2e',
+            STRIPE_PREMIUM_PRICE_ID: 'price_test_premium',
+            FRONTEND_URL: 'http://localhost:3000',
+            DATABASE_URL: process.env.DATABASE_URL,
+            JWT_SECRET: process.env.JWT_SECRET || 'test-secret',
+          };
+          return testConfig[key];
+        }),
+      })
+      .compile();
 
     app = moduleFixture.createNestApplication();
     app.useGlobalPipes(new ValidationPipe());
@@ -107,7 +107,9 @@ describe('Stripe E2E Tests', () => {
       await prismaService.user.delete({ where: { id: testUser.id } });
     }
     if (testTenantLimits) {
-      await prismaService.tenantLimits.delete({ where: { tenantId: testTenant.id } });
+      await prismaService.tenantLimits.delete({
+        where: { tenantId: testTenant.id },
+      });
     }
     if (testTenant) {
       await prismaService.tenant.delete({ where: { id: testTenant.id } });
@@ -124,7 +126,9 @@ describe('Stripe E2E Tests', () => {
 
       expect(response.body).toHaveProperty('checkout_url');
       expect(typeof response.body.checkout_url).toBe('string');
-      expect(response.body.checkout_url).toContain('https://checkout.stripe.com/');
+      expect(response.body.checkout_url).toContain(
+        'https://checkout.stripe.com/',
+      );
     });
 
     it('should return 401 for unauthenticated request', async () => {
@@ -170,7 +174,9 @@ describe('Stripe E2E Tests', () => {
     afterAll(async () => {
       // Clean up portal test user
       if (testUserWithStripeId) {
-        await prismaService.user.delete({ where: { id: testUserWithStripeId.id } });
+        await prismaService.user.delete({
+          where: { id: testUserWithStripeId.id },
+        });
       }
     });
 
@@ -183,7 +189,9 @@ describe('Stripe E2E Tests', () => {
 
       expect(response.body).toHaveProperty('portal_url');
       expect(typeof response.body.portal_url).toBe('string');
-      expect(response.body.portal_url).toContain('https://billing.stripe.com/session/test');
+      expect(response.body.portal_url).toContain(
+        'https://billing.stripe.com/session/test',
+      );
     });
 
     it('should return 401 for unauthenticated request', async () => {

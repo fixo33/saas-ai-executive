@@ -49,7 +49,9 @@ export class StripeService {
       });
 
       const priceId = this.configService.get<string>('STRIPE_PREMIUM_PRICE_ID');
-      const frontendUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
+      const frontendUrl =
+        this.configService.get<string>('FRONTEND_URL') ||
+        'http://localhost:3000';
 
       if (!priceId) {
         throw new Error('STRIPE_PREMIUM_PRICE_ID is required but not defined');
@@ -104,9 +106,14 @@ export class StripeService {
    * @param rawBody Raw request body from Stripe
    * @returns Webhook processing result
    */
-  async handleWebhookEvent(signature: string, rawBody: Buffer): Promise<{ received: boolean }> {
+  async handleWebhookEvent(
+    signature: string,
+    rawBody: Buffer,
+  ): Promise<{ received: boolean }> {
     try {
-      const webhookSecret = this.configService.get<string>('STRIPE_WEBHOOK_SECRET');
+      const webhookSecret = this.configService.get<string>(
+        'STRIPE_WEBHOOK_SECRET',
+      );
 
       if (!webhookSecret) {
         this.logger.error('STRIPE_WEBHOOK_SECRET is not configured');
@@ -197,7 +204,9 @@ export class StripeService {
     const stripeCustomerId = session.customer as string;
 
     if (!userId || !tenantId) {
-      this.logger.error('Missing metadata in checkout session', { session_id: session.id });
+      this.logger.error('Missing metadata in checkout session', {
+        session_id: session.id,
+      });
       throw new HttpException('Invalid session metadata', 400);
     }
 

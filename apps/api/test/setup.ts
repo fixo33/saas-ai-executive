@@ -35,9 +35,18 @@ jest.mock('stripe', () => {
 });
 
 // Set test environment variables if not already set
-process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/saas_ai_executive_test';
-process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret-min-32-chars-for-testing';
-process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || 'sk_test_fake_key_for_testing_only';
-process.env.STRIPE_PUBLISHABLE_KEY = process.env.STRIPE_PUBLISHABLE_KEY || 'pk_test_fake_key_for_testing_only';
-process.env.STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || 'whsec_test_fake_webhook_secret_for_testing_only';
-process.env.STRIPE_PREMIUM_PRICE_ID = process.env.STRIPE_PREMIUM_PRICE_ID || 'price_test_fake_price_id_for_testing_only';
+process.env.DATABASE_URL =
+  process.env.DATABASE_URL ||
+  'postgresql://postgres:postgres@localhost:5432/saas_ai_executive_test';
+process.env.JWT_SECRET =
+  process.env.JWT_SECRET || 'test-jwt-secret-min-32-chars-for-testing';
+process.env.STRIPE_SECRET_KEY =
+  process.env.STRIPE_SECRET_KEY || 'sk_test_fake_key_for_testing_only';
+process.env.STRIPE_PUBLISHABLE_KEY =
+  process.env.STRIPE_PUBLISHABLE_KEY || 'pk_test_fake_key_for_testing_only';
+process.env.STRIPE_WEBHOOK_SECRET =
+  process.env.STRIPE_WEBHOOK_SECRET ||
+  'whsec_test_fake_webhook_secret_for_testing_only';
+process.env.STRIPE_PREMIUM_PRICE_ID =
+  process.env.STRIPE_PREMIUM_PRICE_ID ||
+  'price_test_fake_price_id_for_testing_only';

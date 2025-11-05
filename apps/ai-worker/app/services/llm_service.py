@@ -317,18 +317,24 @@ class LLMService:
                 }
             )
 
+            chunk_count = 0
+            content_count = 0
             async for chunk in stream:
+                chunk_count += 1
                 # Extract content delta from streaming chunk
                 delta = chunk.choices[0].delta.content
 
                 if delta:
+                    content_count += 1
                     yield delta
 
             logger.info(
                 "LLM streaming completed successfully",
                 extra={
                     "correlation_id": correlation_id,
-                    "status": "completed"
+                    "status": "completed",
+                    "total_chunks": chunk_count,
+                    "content_chunks": content_count
                 }
             )
 

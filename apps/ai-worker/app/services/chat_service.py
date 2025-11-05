@@ -147,16 +147,27 @@ class ChatService:
 
             # Step 3: Stream LLM response
             full_content = ""
+            delta_count = 0
             async for content_delta in self.llm_service.generate_completion_stream(
                 messages=prompt_messages["messages"],
                 correlation_id=f"fallback_{fallback_reason.value}"
             ):
                 if content_delta:
+                    delta_count += 1
                     full_content += content_delta
+                    logger.debug(
+                        f"Yielding content delta in fallback",
+                        extra={"delta_length": len(content_delta), "total_so_far": len(full_content)}
+                    )
                     yield {
                         'type': 'content',
                         'delta': content_delta
                     }
+
+            logger.info(
+                f"Fallback LLM streaming completed",
+                extra={"delta_count": delta_count, "total_content_length": len(full_content)}
+            )
 
             # Step 4: Yield done event (no citations for fallback)
             yield {
@@ -550,23 +561,31 @@ class ChatService:
 
             # Buffer to accumulate full response for database save
             full_response = ""
+            delta_count = 0
 
             # Stream content deltas
             async for delta in self.llm_service.generate_completion_stream(
                 messages=prompt_messages["messages"],
                 correlation_id=correlation_id
             ):
-                full_response += delta
-                yield {
-                    "type": "content",
-                    "delta": delta
-                }
+                if delta:
+                    delta_count += 1
+                    full_response += delta
+                    logger.debug(
+                        "Yielding RAG content delta",
+                        extra={"delta_length": len(delta), "total_so_far": len(full_response)}
+                    )
+                    yield {
+                        "type": "content",
+                        "delta": delta
+                    }
 
             logger.info(
                 "LLM streaming completed, yielding citations",
                 extra={
                     "correlation_id": correlation_id,
-                    "response_length": len(full_response)
+                    "response_length": len(full_response),
+                    "delta_count": delta_count
                 }
             )
 
