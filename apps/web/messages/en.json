@@ -345,6 +345,50 @@
       "description": "AI Executive Assistant for SMEs - Strategic recommendations grounded in your business documents. Transform your business data into actionable insights."
     }
   },
+  "pricing": {
+    "title": "Pricing Plans",
+    "subtitle": "Choose the perfect plan for your business needs",
+    "documents": "documents",
+    "messages": "messages",
+    "unlimited": "Unlimited",
+    "trial": {
+      "name": "7-Day FREE Trial",
+      "price": "$0 for 7 days",
+      "documents": "15",
+      "messages": "50 total",
+      "cta": "Start Free",
+      "popular": "POPULAR",
+      "features": {
+        "fullAccess": "Full access to all features",
+        "support": "Email support"
+      }
+    },
+    "premium": {
+      "name": "Premium",
+      "price": "$29/month",
+      "documents": "100",
+      "messages": "1,000 per month",
+      "cta": "Contact to Activate",
+      "note": "Manual activation during MVP",
+      "features": {
+        "fullAccess": "Full access to all features",
+        "support": "Priority support"
+      }
+    },
+    "enterprise": {
+      "name": "Enterprise",
+      "price": "Custom",
+      "documents": "Unlimited documents",
+      "messages": "Unlimited messages",
+      "cta": "Contact Sales",
+      "note": "Coming soon",
+      "features": {
+        "fullAccess": "Full access to all features",
+        "advanced": "Advanced features",
+        "sla": "SLA guaranteed"
+      }
+    }
+  },
   "contact": {
     "title": "Contact Us",
     "description": "Have questions or need help? Fill out the form and we'll respond within 24 hours.",

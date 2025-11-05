@@ -345,6 +345,50 @@
       "description": "Asistente Ejecutivo IA para PYMEs - Recomendaciones estratégicas fundamentadas en tus documentos de negocio. Transforma los datos de tu empresa en información accionable."
     }
   },
+  "pricing": {
+    "title": "Planes y Precios",
+    "subtitle": "Elige el plan perfecto para las necesidades de tu negocio",
+    "documents": "documentos",
+    "messages": "mensajes",
+    "unlimited": "Ilimitados",
+    "trial": {
+      "name": "Trial GRATIS de 7 días",
+      "price": "€0 durante 7 días",
+      "documents": "15",
+      "messages": "50 totales",
+      "cta": "Comenzar Gratis",
+      "popular": "POPULAR",
+      "features": {
+        "fullAccess": "Acceso completo a todas las características",
+        "support": "Soporte por email"
+      }
+    },
+    "premium": {
+      "name": "Premium",
+      "price": "€29/mes",
+      "documents": "100",
+      "messages": "1,000 al mes",
+      "cta": "Contactar para Activar",
+      "note": "Activación manual durante MVP",
+      "features": {
+        "fullAccess": "Acceso completo a todas las características",
+        "support": "Soporte prioritario"
+      }
+    },
+    "enterprise": {
+      "name": "Enterprise",
+      "price": "Personalizado",
+      "documents": "Documentos ilimitados",
+      "messages": "Mensajes ilimitados",
+      "cta": "Contactar Ventas",
+      "note": "Disponible próximamente",
+      "features": {
+        "fullAccess": "Acceso completo a todas las características",
+        "advanced": "Features avanzadas",
+        "sla": "SLA garantizado"
+      }
+    }
+  },
   "contact": {
     "title": "Contáctanos",
     "description": "¿Tienes preguntas o necesitas ayuda? Completa el formulario y te responderemos en 24 horas.",
