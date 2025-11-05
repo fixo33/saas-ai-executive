@@ -32,8 +32,7 @@ const PricingSection = dynamic(() => import('@/components/marketing/PricingSecti
         ))}
       </div>
     </section>
-  ),
-  ssr: false
+  )
 });
 
 // Generate static params for all locales
