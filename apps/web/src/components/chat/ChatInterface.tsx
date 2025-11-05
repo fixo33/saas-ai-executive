@@ -135,9 +135,15 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
         const assistantMessageId = `assistant-${Date.now()}`;
         let metadata: any = {};
 
+        setIsStreaming(true);
+
         while (true) {
           const { done, value } = await reader.read();
-          if (done) break;
+          if (done) {
+            // Stream ended - ensure we mark as not streaming
+            setIsStreaming(false);
+            break;
+          }
 
           const chunk = decoder.decode(value);
           const lines = chunk.split('\n');
@@ -160,8 +166,34 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
 
               try {
                 const parsed = JSON.parse(data);
-                if (parsed.type === 'content' && parsed.content) {
-                  assistantMessage += parsed.content;
+
+                // Handle error events
+                if (parsed.type === 'error') {
+                  setStreamingError(parsed.message || 'Streaming error occurred');
+                  setIsStreaming(false);
+                  console.error('Streaming error from server:', parsed);
+                  return;
+                }
+
+                // Handle connection events
+                if (parsed.type === 'connection') {
+                  console.log('Stream connection established:', parsed.correlationId);
+                }
+
+                // Handle completion event
+                if (parsed.type === 'done') {
+                  setIsStreaming(false);
+                  refreshUsage();
+
+                  // Wait a moment for backend to save, then refresh
+                  setTimeout(() => {
+                    queryClient.invalidateQueries({ queryKey: ['chat', 'messages', sessionId] });
+                  }, 500);
+                  return;
+                }
+
+                if (parsed.type === 'content' && parsed.delta) {
+                  assistantMessage += parsed.delta;
                   // Update the assistant message with streaming content
                   setMessages(prev => {
                     const newMessages = [...prev];
@@ -204,11 +236,21 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
                     return newMessages;
                   });
                 } else if (parsed.type === 'citation') {
-                  // Handle individual citation events (if backend sends them separately)
+                  // Handle individual citation events with proper data structure
+                  const citationData = {
+                    document_id: parsed.document_id,
+                    document_name: parsed.document_name,
+                    chunk_content: parsed.chunk_content,
+                    relevance_score: parsed.relevance_score,
+                    group_id: parsed.group_id,
+                    group_name: parsed.group_name,
+                    group_color: parsed.group_color,
+                  };
+
                   if (!metadata.citations) {
                     metadata.citations = [];
                   }
-                  metadata.citations.push(parsed.citation);
+                  metadata.citations.push(citationData);
 
                   // Update message with new citation
                   setMessages(prev => {
@@ -217,14 +259,15 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
                     if (lastMessage && lastMessage.role === 'assistant') {
                       lastMessage.metadata = {
                         ...lastMessage.metadata,
-                        citations: [...(lastMessage.metadata?.citations || []), parsed.citation]
+                        citations: [...(lastMessage.metadata?.citations || []), citationData]
                       };
                     }
                     return newMessages;
                   });
                 }
               } catch (e) {
-                // Ignore JSON parse errors for malformed chunks
+                // Log parse errors but don't break streaming
+                console.warn('Failed to parse SSE event:', data, e);
               }
             }
           }

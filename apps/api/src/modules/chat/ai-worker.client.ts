@@ -6,7 +6,8 @@ import {
 import { ConfigService } from '@nestjs/config';
 
 // Retry configuration constants
-const QUERY_TIMEOUT = 15_000; // 15 seconds for chat queries
+const QUERY_TIMEOUT = 120_000; // 120 seconds (2 minutes) for streaming queries - allows LLM processing time
+const STREAM_CHUNK_TIMEOUT = 30_000; // 30 seconds max between stream chunks - detects stalled streams
 const RETRY_DELAYS = [1000, 2000, 4000]; // 1s, 2s, 4s (milliseconds)
 const MAX_RETRIES = 3;
 
@@ -189,7 +190,7 @@ export class AIWorkerClient {
   }
 
   /**
-   * Process Server-Sent Events stream
+   * Process Server-Sent Events stream with chunk timeout detection
    */
   private async *processStream(
     response: Response,
