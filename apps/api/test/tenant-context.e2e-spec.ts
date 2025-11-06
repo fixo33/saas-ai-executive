@@ -360,6 +360,198 @@ describe('Tenant Context Management (e2e)', () => {
     })
   })
 
+  describe('Context Version History', () => {
+    it('should track version history when context is updated', async () => {
+      // Create initial context (version 1)
+      const contextV1 = {
+        description: 'Version 1',
+        industry: 'Tech',
+        companySize: CompanySizeEnum.SMALL,
+        mainProducts: ['Product A'],
+        targetCustomers: 'SMB',
+        businessModel: 'B2B',
+      }
+
+      await request(app.getHttpServer())
+        .post('/api/tenant/context')
+        .set('Authorization', `Bearer ${tenant1AuthToken}`)
+        .send(contextV1)
+        .expect(201)
+
+      // Update context (version 2)
+      const contextV2 = {
+        description: 'Version 2',
+        industry: 'FinTech',
+      }
+
+      await request(app.getHttpServer())
+        .post('/api/tenant/context')
+        .set('Authorization', `Bearer ${tenant1AuthToken}`)
+        .send(contextV2)
+        .expect(201)
+
+      // Update again (version 3)
+      const contextV3 = {
+        description: 'Version 3',
+        companySize: CompanySizeEnum.MEDIUM,
+      }
+
+      await request(app.getHttpServer())
+        .post('/api/tenant/context')
+        .set('Authorization', `Bearer ${tenant1AuthToken}`)
+        .send(contextV3)
+        .expect(201)
+
+      // Fetch history
+      const historyResponse = await request(app.getHttpServer())
+        .get('/api/tenant/context/history?limit=5')
+        .set('Authorization', `Bearer ${tenant1AuthToken}`)
+        .expect(200)
+
+      expect(historyResponse.body.data).toBeDefined()
+      expect(historyResponse.body.data.length).toBeGreaterThan(0)
+      expect(historyResponse.body.total).toBeGreaterThan(0)
+
+      // Most recent version should be listed first (descending order)
+      const versions = historyResponse.body.data
+      expect(versions[0].version).toBeGreaterThanOrEqual(versions[versions.length - 1].version)
+    })
+
+    it('should show field changes in history', async () => {
+      // Create context
+      await request(app.getHttpServer())
+        .post('/api/tenant/context')
+        .set('Authorization', `Bearer ${tenant1AuthToken}`)
+        .send({
+          description: 'Initial desc',
+          industry: 'Tech',
+          companySize: CompanySizeEnum.SMALL,
+          mainProducts: ['Product'],
+          targetCustomers: 'Customers',
+          businessModel: 'B2B',
+        })
+        .expect(201)
+
+      // Update with changes
+      await request(app.getHttpServer())
+        .post('/api/tenant/context')
+        .set('Authorization', `Bearer ${tenant1AuthToken}`)
+        .send({
+          industry: 'FinTech', // Changed
+          companySize: CompanySizeEnum.MEDIUM, // Changed
+        })
+        .expect(201)
+
+      // Get history
+      const historyResponse = await request(app.getHttpServer())
+        .get('/api/tenant/context/history')
+        .set('Authorization', `Bearer ${tenant1AuthToken}`)
+        .expect(200)
+
+      const latestChange = historyResponse.body.data[0]
+      expect(latestChange.changes).toBeDefined()
+      expect(Array.isArray(latestChange.changes)).toBe(true)
+    })
+
+    it('should revert context to previous version', async () => {
+      // Create initial context
+      const contextV1 = {
+        description: 'Original Version',
+        industry: 'Tech',
+        companySize: CompanySizeEnum.SMALL,
+        mainProducts: ['Product A'],
+        targetCustomers: 'SMB',
+        businessModel: 'B2B',
+      }
+
+      await request(app.getHttpServer())
+        .post('/api/tenant/context')
+        .set('Authorization', `Bearer ${tenant1AuthToken}`)
+        .send(contextV1)
+        .expect(201)
+
+      // Get version number
+      const contextResponse = await request(app.getHttpServer())
+        .get('/api/tenant/context')
+        .set('Authorization', `Bearer ${tenant1AuthToken}`)
+        .expect(200)
+
+      const originalVersion = contextResponse.body.contextVersion || 1
+
+      // Update context (creates new version)
+      await request(app.getHttpServer())
+        .post('/api/tenant/context')
+        .set('Authorization', `Bearer ${tenant1AuthToken}`)
+        .send({
+          description: 'Updated Version',
+          industry: 'FinTech',
+        })
+        .expect(201)
+
+      // Revert to original version
+      const revertResponse = await request(app.getHttpServer())
+        .post(`/api/tenant/context/revert/${originalVersion}`)
+        .set('Authorization', `Bearer ${tenant1AuthToken}`)
+        .expect(201)
+
+      expect(revertResponse.body.description).toBe('Original Version')
+      expect(revertResponse.body.industry).toBe('Tech')
+    })
+
+    it('should reject revert to non-existent version', async () => {
+      await request(app.getHttpServer())
+        .post('/api/tenant/context/revert/99999')
+        .set('Authorization', `Bearer ${tenant1AuthToken}`)
+        .expect(400)
+    })
+
+    it('should paginate version history', async () => {
+      // Create multiple versions
+      for (let i = 0; i < 3; i++) {
+        await request(app.getHttpServer())
+          .post('/api/tenant/context')
+          .set('Authorization', `Bearer ${tenant1AuthToken}`)
+          .send({
+            description: `Version ${i}`,
+            industry: 'Tech',
+            companySize: CompanySizeEnum.SMALL,
+            mainProducts: ['Product'],
+            targetCustomers: 'Customers',
+            businessModel: 'B2B',
+          })
+          .expect(201)
+      }
+
+      // Get first page
+      const page1 = await request(app.getHttpServer())
+        .get('/api/tenant/context/history?limit=2&offset=0')
+        .set('Authorization', `Bearer ${tenant1AuthToken}`)
+        .expect(200)
+
+      expect(page1.body.data.length).toBeLessThanOrEqual(2)
+
+      // Get second page
+      const page2 = await request(app.getHttpServer())
+        .get('/api/tenant/context/history?limit=2&offset=2')
+        .set('Authorization', `Bearer ${tenant1AuthToken}`)
+        .expect(200)
+
+      expect(page2.body.data).toBeDefined()
+    })
+
+    it('should require authentication for history endpoint', async () => {
+      await request(app.getHttpServer())
+        .get('/api/tenant/context/history')
+        .expect(401)
+    })
+
+    it('should require authentication for revert endpoint', async () => {
+      await request(app.getHttpServer())
+        .post('/api/tenant/context/revert/1')
+        .expect(401)
+    })
+  })
+
   describe('Multi-Tenant Isolation', () => {
     it('should prevent tenant1 from reading tenant2 context', async () => {
       // Create context for tenant2

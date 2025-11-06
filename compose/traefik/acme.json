@@ -1,0 +1,14 @@
+{
+  "letsencrypt": {
+    "Account": {
+      "Email": "admin@example.com",
+      "Registration": {
+        "status": "valid",
+        "uri": "https://acme-v02.api.letsencrypt.org/acme/acct/123456789",
+        "terms_of_service_agreed": true
+      },
+      "privateKey": "placeholder-key-will-be-generated-by-traefik"
+    },
+    "Certificates": []
+  }
+}

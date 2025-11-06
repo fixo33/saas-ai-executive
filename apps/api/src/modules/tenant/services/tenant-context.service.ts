@@ -40,11 +40,13 @@ export class TenantContextService {
    * Increments version and updates timestamp
    * @param tenantId - The tenant's unique identifier
    * @param context - Partial or full company context to update
+   * @param userId - Optional user ID who made the change
    * @returns The updated company context
    */
   async updateContext(
     tenantId: string,
     context: Partial<CompanyContextDto>,
+    userId?: string,
   ): Promise<CompanyContextResponseDto> {
     // Validate context before updating
     const errors = this.validateContext(context)
@@ -81,13 +83,29 @@ export class TenantContextService {
       ...context,
     }
 
+    const newVersion = (currentTenant.contextVersion || 1) + 1
+
+    // Calculate changes for audit trail
+    const changes = this.calculateChanges(existingContextObj, context)
+
+    // Save version history before updating
+    await this.prisma.contextVersion.create({
+      data: {
+        tenantId,
+        version: currentTenant.contextVersion || 1,
+        context: currentTenant.companyContext as any,
+        changes: changes as any,
+        changedBy: userId,
+      },
+    })
+
     // Update tenant with new context
     const updated = await this.prisma.tenant.update({
       where: { id: tenantId },
       data: {
         companyContext: mergedContext as any,
         contextUpdatedAt: new Date(),
-        contextVersion: (currentTenant.contextVersion || 1) + 1,
+        contextVersion: newVersion,
       },
       select: {
         companyContext: true,
@@ -207,48 +225,49 @@ export class TenantContextService {
     limit = 5,
     offset = 0,
   ): Promise<{ data: any[]; total: number }> {
-    // For now, return a mock history since we need to set up a contextVersions table
-    // In production, this would query a contextVersions table that tracks changes
-    const tenant = await this.prisma.tenant.findUnique({
-      where: { id: tenantId },
+    // Query version history from ContextVersion table
+    const versions = await this.prisma.contextVersion.findMany({
+      where: { tenantId },
+      orderBy: { version: 'desc' },
+      take: limit,
+      skip: offset,
       select: {
-        contextVersion: true,
-        companyContext: true,
-        contextUpdatedAt: true,
+        version: true,
+        context: true,
+        changes: true,
+        changedBy: true,
+        createdAt: true,
       },
     })
 
-    if (!tenant) {
-      throw new BadRequestException('Tenant not found')
-    }
+    const total = await this.prisma.contextVersion.count({
+      where: { tenantId },
+    })
 
-    // Return mock history with current context as the latest version
-    const mockHistory = {
-      data: [
-        {
-          version: tenant.contextVersion || 1,
-          timestamp: tenant.contextUpdatedAt?.toISOString() || new Date().toISOString(),
-          changes: [],
-          changedBy: undefined,
-        },
-      ],
-      total: 1,
+    return {
+      data: versions.map((v) => ({
+        version: v.version,
+        timestamp: v.createdAt.toISOString(),
+        changes: v.changes || [],
+        changedBy: v.changedBy,
+      })),
+      total,
     }
-
-    return mockHistory
   }
 
   /**
    * Revert company context to a previous version
    * @param tenantId - The tenant's unique identifier
    * @param version - Version number to revert to
+   * @param userId - Optional user ID who initiated the revert
    * @returns Updated company context
    */
   async revertContext(
     tenantId: string,
     version: number,
+    userId?: string,
   ): Promise<CompanyContextResponseDto> {
-    // Validate tenant exists
+    // Validate tenant exists and get current state
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
       select: {
@@ -261,14 +280,49 @@ export class TenantContextService {
       throw new BadRequestException('Tenant not found')
     }
 
-    // For now, return current context since we don't have version history stored
-    // In production, this would restore from a contextVersions table
-    if (version > (tenant.contextVersion || 1)) {
-      throw new BadRequestException(`Version ${version} does not exist`)
+    // Find the version to revert to
+    const targetVersion = await this.prisma.contextVersion.findFirst({
+      where: {
+        tenantId,
+        version,
+      },
+      select: {
+        context: true,
+        version: true,
+      },
+    })
+
+    if (!targetVersion) {
+      throw new BadRequestException(`Version ${version} not found`)
     }
 
-    // Return current context (in production, would fetch historical version)
-    return (tenant.companyContext as CompanyContextResponseDto) || {}
+    const newVersion = (tenant.contextVersion || 1) + 1
+
+    // Save current context to version history before reverting
+    await this.prisma.contextVersion.create({
+      data: {
+        tenantId,
+        version: tenant.contextVersion || 1,
+        context: tenant.companyContext as any,
+        changes: [{ action: 'revert', fromVersion: version }] as any,
+        changedBy: userId,
+      },
+    })
+
+    // Revert to target version
+    const updated = await this.prisma.tenant.update({
+      where: { id: tenantId },
+      data: {
+        companyContext: targetVersion.context as any,
+        contextUpdatedAt: new Date(),
+        contextVersion: newVersion,
+      },
+      select: {
+        companyContext: true,
+      },
+    })
+
+    return updated.companyContext as CompanyContextResponseDto
   }
 
   /**
@@ -407,5 +461,35 @@ export class TenantContextService {
     }
 
     return errors
+  }
+
+  /**
+   * Calculate changes between old and new context
+   * @param oldContext - Previous context state
+   * @param newContext - New context changes
+   * @returns Array of change objects
+   */
+  private calculateChanges(
+    oldContext: Record<string, unknown>,
+    newContext: Record<string, unknown>,
+  ): Array<{ field: string; oldValue: unknown; newValue: unknown }> {
+    const changes: Array<{ field: string; oldValue: unknown; newValue: unknown }> = []
+
+    // Check each field in newContext
+    Object.keys(newContext).forEach((field) => {
+      const oldValue = oldContext[field]
+      const newValue = newContext[field]
+
+      // Only record if values are different
+      if (JSON.stringify(oldValue) !== JSON.stringify(newValue)) {
+        changes.push({
+          field,
+          oldValue,
+          newValue,
+        })
+      }
+    })
+
+    return changes
   }
 }

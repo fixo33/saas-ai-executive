@@ -1,0 +1,60 @@
+# Git
+.git
+.gitignore
+
+# Docker
+Dockerfile*
+docker-compose*
+.dockerignore
+
+# Documentation
+README.md
+docs/
+
+# Dependencies
+node_modules/
+**/node_modules/
+venv/
+**/venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+**/*.pyc
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Environment files
+.env*
+!.env.example
+
+# Test coverage
+coverage/
+*.lcov
+.nyc_output/
+htmlcov/
+
+# E2E tests
+cypress/
+**/cypress/
+
+# Build artifacts
+dist/
+build/
+.next/
+.cache/
+
+# Temporary files
+tmp/
+temp/

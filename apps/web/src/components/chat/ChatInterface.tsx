@@ -12,7 +12,7 @@ import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
 import { GroupSelector } from './GroupSelector';
 import { useChatHistory, useRenameSession } from '@/lib/api/chat';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useAuth as useAuthContext } from '@/lib/contexts/auth-context';
 import { useUsageRefresh } from '@/lib/hooks/useUsageRefresh';
@@ -20,6 +20,7 @@ import { useChatStore } from '@/lib/stores/chatStore';
 import { cn } from '@/lib/utils';
 import { toast } from '@/lib/hooks/use-toast';
 import { EnhancedApiError } from '@/lib/api/api-client';
+import * as tenantContextService from '@/services/api/tenant-context.service';
 
 interface ChatInterfaceProps {
   sessionId: string;
@@ -48,6 +49,13 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
   const { data: historyData, isLoading: historyLoading, error: historyError } = useChatHistory(sessionId);
   const renameSessionMutation = useRenameSession();
   const queryClient = useQueryClient();
+
+  // Fetch company context for showing indicator
+  const { data: companyContext } = useQuery({
+    queryKey: ['tenant', 'context'],
+    queryFn: () => tenantContextService.getContext(),
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+  });
 
   // Transform chat history to AI SDK Message format and update messages
   useEffect(() => {
@@ -602,6 +610,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
           isLoading={isLoading}
           className="h-full"
           language={language as 'en' | 'es'}
+          companyContext={companyContext}
         />
       </div>
 

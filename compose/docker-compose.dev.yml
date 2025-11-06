@@ -1,0 +1,68 @@
+# Development-specific overrides
+services:
+  web:
+    environment:
+      - NODE_ENV=development
+      - NEXT_PUBLIC_API_URL=http://localhost:3001
+      - NEXTAUTH_URL=http://localhost:3000
+    volumes:
+      # Hot-reload volumes
+      - ../apps/web/src:/app/apps/web/src
+      - ../apps/web/public:/app/apps/web/public
+      - ../apps/web/messages:/app/apps/web/messages
+      - ../packages/shared/src:/app/packages/shared/src
+      - /app/apps/web/.next
+    command: npm run dev
+    ports:
+      - "3000:3000"
+
+  api:
+    environment:
+      - NODE_ENV=development
+    volumes:
+      # Hot-reload volumes
+      - ../apps/api/src:/app/apps/api/src
+      - ../apps/api/prisma:/app/apps/api/prisma
+      - ../apps/api/test:/app/apps/api/test
+      - ../packages/shared/src:/app/packages/shared/src
+      - uploads_data:/app/uploads
+    command: npm run start:dev
+    ports:
+      - "3001:3001"
+
+  worker:
+    environment:
+      - PYTHONPATH=/app
+      - FLASK_ENV=development
+    volumes:
+      # Hot-reload volumes
+      - ../apps/ai-worker/app:/app/app
+      - ../apps/ai-worker/tests:/app/tests
+      - ../apps/ai-worker/alembic:/app/alembic
+      - uploads_data:/app/uploads
+    command: python debug_server.py
+    ports:
+      - "8000:8000"
+
+  # Add development database admin (pgAdmin)
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: saas-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      saas-network:
+        ipv4_address: 172.28.1.6
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+    restart: unless-stopped
+
+volumes:
+  pgadmin_data:
+    driver: local
