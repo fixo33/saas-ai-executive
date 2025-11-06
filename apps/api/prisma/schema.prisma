@@ -9,16 +9,19 @@ datasource db {
 }
 
 model Tenant {
-  id              String           @id @default(uuid())
-  companyName     String           @map("company_name") @db.VarChar(255)
-  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
-  chatSessions    ChatSession[]
-  documentGroups  DocumentGroup[]
-  documents       Document[]
-  tenantLimits    TenantLimits?
-  tenantUsage     TenantUsage?
-  users           User[]
+  id                String           @id @default(uuid())
+  companyName       String           @map("company_name") @db.VarChar(255)
+  companyContext    Json             @default("{}") @map("company_context")
+  contextUpdatedAt  DateTime         @default(now()) @map("context_updated_at") @db.Timestamptz(6)
+  contextVersion    Int              @default(1) @map("context_version")
+  createdAt         DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  chatSessions      ChatSession[]
+  documentGroups    DocumentGroup[]
+  documents         Document[]
+  tenantLimits      TenantLimits?
+  tenantUsage       TenantUsage?
+  users             User[]
 
   @@map("tenants")
 }

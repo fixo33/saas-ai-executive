@@ -21,6 +21,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { TrialExpirationMiddleware } from './common/middleware/trial-expiration.middleware';
 import { StripeWebhookMiddleware } from './common/middleware/stripe-webhook.middleware';
 import { SchedulesModule } from './schedules/schedules.module';
+import { TenantModule } from './modules/tenant/tenant.module';
 import { envValidationSchema } from './config/env.validation';
 
 @Module({
@@ -62,6 +63,7 @@ import { envValidationSchema } from './config/env.validation';
     UsageModule,
     DocumentGroupsModule,
     StripeModule,
+    TenantModule,
   ],
   controllers: [AppController, HealthController],
   providers: [

@@ -1,0 +1,334 @@
+import { Injectable, BadRequestException } from '@nestjs/common'
+import { PrismaService } from '../../../prisma/prisma.service'
+import { CompanyContextDto, CompanyContextResponseDto } from '../dto/company-context.dto'
+
+/**
+ * Service for managing company context data for tenants
+ * Handles retrieval, updates, and validation of context information
+ */
+@Injectable()
+export class TenantContextService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /**
+   * Retrieve company context for a tenant
+   * @param tenantId - The tenant's unique identifier
+   * @returns The company context object, or empty object if not set
+   */
+  async getContext(tenantId: string): Promise<CompanyContextResponseDto> {
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: {
+        companyContext: true,
+      },
+    })
+
+    if (!tenant) {
+      throw new BadRequestException('Tenant not found')
+    }
+
+    // Return empty object if no context set
+    if (!tenant.companyContext || Object.keys(tenant.companyContext).length === 0) {
+      return {}
+    }
+
+    return tenant.companyContext as CompanyContextResponseDto
+  }
+
+  /**
+   * Update company context for a tenant
+   * Increments version and updates timestamp
+   * @param tenantId - The tenant's unique identifier
+   * @param context - Partial or full company context to update
+   * @returns The updated company context
+   */
+  async updateContext(
+    tenantId: string,
+    context: Partial<CompanyContextDto>,
+  ): Promise<CompanyContextResponseDto> {
+    // Validate context before updating
+    const errors = this.validateContext(context)
+    if (errors.length > 0) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Validation failed',
+        errors,
+      })
+    }
+
+    // Get current context to merge with new data
+    const currentTenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: {
+        companyContext: true,
+        contextVersion: true,
+      },
+    })
+
+    if (!currentTenant) {
+      throw new BadRequestException('Tenant not found')
+    }
+
+    // Merge with existing context
+    const existingContextObj =
+      typeof currentTenant.companyContext === 'object' &&
+      currentTenant.companyContext !== null
+        ? (currentTenant.companyContext as Record<string, unknown>)
+        : {}
+
+    const mergedContext = {
+      ...existingContextObj,
+      ...context,
+    }
+
+    // Update tenant with new context
+    const updated = await this.prisma.tenant.update({
+      where: { id: tenantId },
+      data: {
+        companyContext: mergedContext as any,
+        contextUpdatedAt: new Date(),
+        contextVersion: (currentTenant.contextVersion || 1) + 1,
+      },
+      select: {
+        companyContext: true,
+      },
+    })
+
+    return updated.companyContext as CompanyContextResponseDto
+  }
+
+  /**
+   * Update a single field in company context atomically
+   * @param tenantId - The tenant's unique identifier
+   * @param field - The field name to update
+   * @param value - The new value for the field
+   * @returns The updated company context
+   */
+  async updateContextField(
+    tenantId: string,
+    field: string,
+    value: unknown,
+  ): Promise<CompanyContextResponseDto> {
+    // Validate field is allowed
+    const allowedFields = [
+      'description',
+      'industry',
+      'companySize',
+      'mainProducts',
+      'targetCustomers',
+      'businessModel',
+      'strategicGoals',
+      'culturalValues',
+      'technicalConstraints',
+      'preferredTone',
+      'confidentialityLevel',
+    ]
+
+    if (!allowedFields.includes(field)) {
+      throw new BadRequestException(`Field '${field}' is not allowed for update`)
+    }
+
+    // Validate the field value
+    const contextWithField = { [field]: value }
+    const errors = this.validateContext(contextWithField)
+    if (errors.length > 0) {
+      throw new BadRequestException({
+        statusCode: 400,
+        message: 'Validation failed',
+        errors,
+      })
+    }
+
+    // Get current context
+    const currentTenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: {
+        companyContext: true,
+        contextVersion: true,
+      },
+    })
+
+    if (!currentTenant) {
+      throw new BadRequestException('Tenant not found')
+    }
+
+    // Update single field
+    const existingContextObj =
+      typeof currentTenant.companyContext === 'object' &&
+      currentTenant.companyContext !== null
+        ? (currentTenant.companyContext as Record<string, unknown>)
+        : {}
+
+    const updatedContext = {
+      ...existingContextObj,
+      [field]: value,
+    }
+
+    const updated = await this.prisma.tenant.update({
+      where: { id: tenantId },
+      data: {
+        companyContext: updatedContext as any,
+        contextUpdatedAt: new Date(),
+        contextVersion: (currentTenant.contextVersion || 1) + 1,
+      },
+      select: {
+        companyContext: true,
+      },
+    })
+
+    return updated.companyContext as CompanyContextResponseDto
+  }
+
+  /**
+   * Reset company context to empty object
+   * @param tenantId - The tenant's unique identifier
+   */
+  async resetContext(tenantId: string): Promise<void> {
+    await this.prisma.tenant.update({
+      where: { id: tenantId },
+      data: {
+        companyContext: {},
+        contextUpdatedAt: new Date(),
+        contextVersion: 1,
+      },
+    })
+  }
+
+  /**
+   * Validate company context data
+   * Checks field constraints and total character count
+   * @param context - Context object to validate
+   * @returns Array of validation error messages (empty if valid)
+   */
+  private validateContext(context: unknown): string[] {
+    const errors: string[] = []
+    const ctx = context as Record<string, unknown>
+
+    if (!ctx) {
+      return errors
+    }
+
+    // Validate individual fields
+    if (ctx.description !== undefined) {
+      const desc = ctx.description as string
+      if (typeof desc !== 'string') {
+        errors.push('Field "description" must be a string')
+      } else if (desc.length > 500) {
+        errors.push(
+          `Field "description" exceeds 500 character limit (${desc.length} chars)`,
+        )
+      } else if (desc.length === 0) {
+        errors.push('Field "description" cannot be empty')
+      }
+    }
+
+    if (ctx.industry !== undefined) {
+      const industry = ctx.industry as string
+      if (typeof industry !== 'string') {
+        errors.push('Field "industry" must be a string')
+      } else if (industry.length > 100) {
+        errors.push(
+          `Field "industry" exceeds 100 character limit (${industry.length} chars)`,
+        )
+      }
+    }
+
+    if (ctx.targetCustomers !== undefined) {
+      const customers = ctx.targetCustomers as string
+      if (typeof customers !== 'string') {
+        errors.push('Field "targetCustomers" must be a string')
+      } else if (customers.length > 300) {
+        errors.push(
+          `Field "targetCustomers" exceeds 300 character limit (${customers.length} chars)`,
+        )
+      }
+    }
+
+    if (ctx.businessModel !== undefined) {
+      const model = ctx.businessModel as string
+      if (typeof model !== 'string') {
+        errors.push('Field "businessModel" must be a string')
+      } else if (model.length > 200) {
+        errors.push(
+          `Field "businessModel" exceeds 200 character limit (${model.length} chars)`,
+        )
+      }
+    }
+
+    if (ctx.technicalConstraints !== undefined) {
+      const constraints = ctx.technicalConstraints as string
+      if (typeof constraints !== 'string') {
+        errors.push('Field "technicalConstraints" must be a string')
+      } else if (constraints.length > 500) {
+        errors.push(
+          `Field "technicalConstraints" exceeds 500 character limit (${constraints.length} chars)`,
+        )
+      }
+    }
+
+    if (ctx.mainProducts !== undefined) {
+      const products = ctx.mainProducts as string[]
+      if (!Array.isArray(products)) {
+        errors.push('Field "mainProducts" must be an array')
+      } else if (products.length > 5) {
+        errors.push(
+          `Field "mainProducts" exceeds 5 items limit (${products.length} items)`,
+        )
+      } else {
+        products.forEach((p, idx) => {
+          if (typeof p !== 'string') {
+            errors.push(`Field "mainProducts[${idx}]" must be a string`)
+          } else if (p.length > 100) {
+            errors.push(
+              `Field "mainProducts[${idx}]" exceeds 100 character limit (${p.length} chars)`,
+            )
+          }
+        })
+      }
+    }
+
+    if (ctx.strategicGoals !== undefined && ctx.strategicGoals !== null) {
+      const goals = ctx.strategicGoals as string[]
+      if (!Array.isArray(goals)) {
+        errors.push('Field "strategicGoals" must be an array')
+      } else if (goals.length > 3) {
+        errors.push(
+          `Field "strategicGoals" exceeds 3 items limit (${goals.length} items)`,
+        )
+      } else {
+        goals.forEach((g, idx) => {
+          if (typeof g !== 'string') {
+            errors.push(`Field "strategicGoals[${idx}]" must be a string`)
+          } else if (g.length > 100) {
+            errors.push(
+              `Field "strategicGoals[${idx}]" exceeds 100 character limit (${g.length} chars)`,
+            )
+          }
+        })
+      }
+    }
+
+    if (ctx.culturalValues !== undefined && ctx.culturalValues !== null) {
+      const values = ctx.culturalValues as string[]
+      if (!Array.isArray(values)) {
+        errors.push('Field "culturalValues" must be an array')
+      } else if (values.length > 5) {
+        errors.push(
+          `Field "culturalValues" exceeds 5 items limit (${values.length} items)`,
+        )
+      } else {
+        values.forEach((v, idx) => {
+          if (typeof v !== 'string') {
+            errors.push(`Field "culturalValues[${idx}]" must be a string`)
+          } else if (v.length > 100) {
+            errors.push(
+              `Field "culturalValues[${idx}]" exceeds 100 character limit (${v.length} chars)`,
+            )
+          }
+        })
+      }
+    }
+
+    return errors
+  }
+}
