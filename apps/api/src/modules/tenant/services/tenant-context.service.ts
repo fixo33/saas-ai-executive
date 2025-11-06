@@ -1,21 +1,90 @@
-import { Injectable, BadRequestException } from '@nestjs/common'
+import { Injectable, BadRequestException, Logger } from '@nestjs/common'
 import { PrismaService } from '../../../prisma/prisma.service'
 import { CompanyContextDto, CompanyContextResponseDto } from '../dto/company-context.dto'
+import { CacheService } from '../../../common/services/cache.service'
+import { CacheMetricsService } from '../../../common/services/cache-metrics.service'
 
 /**
  * Service for managing company context data for tenants
  * Handles retrieval, updates, and validation of context information
+ * Implements caching with Redis for performance optimization
  */
 @Injectable()
 export class TenantContextService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(TenantContextService.name)
+
+  // Request coalescing: track pending requests to avoid duplicate DB queries
+  private pendingRequests = new Map<string, Promise<CompanyContextResponseDto>>()
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cache: CacheService,
+    private readonly metrics: CacheMetricsService,
+  ) {}
 
   /**
    * Retrieve company context for a tenant
+   * Implements caching with Redis and request coalescing
    * @param tenantId - The tenant's unique identifier
    * @returns The company context object, or empty object if not set
    */
   async getContext(tenantId: string): Promise<CompanyContextResponseDto> {
+    const cacheKey = `tenant:context:${tenantId}`
+
+    // Request coalescing: if already fetching, reuse promise
+    if (this.pendingRequests.has(cacheKey)) {
+      this.logger.debug(`Coalescing request for ${cacheKey}`)
+      return this.pendingRequests.get(cacheKey)!
+    }
+
+    // Create new fetch promise
+    const promise = this.fetchContext(tenantId, cacheKey)
+
+    // Store promise for coalescing
+    this.pendingRequests.set(cacheKey, promise)
+
+    try {
+      const result = await promise
+      return result
+    } finally {
+      // Clean up pending request
+      this.pendingRequests.delete(cacheKey)
+    }
+  }
+
+  /**
+   * Internal method to fetch context from cache or database
+   * @param tenantId Tenant ID
+   * @param cacheKey Cache key
+   * @returns Company context
+   */
+  private async fetchContext(
+    tenantId: string,
+    cacheKey: string,
+  ): Promise<CompanyContextResponseDto> {
+    const startTime = Date.now()
+
+    // Try Redis cache first
+    try {
+      const cached = await this.cache.get<CompanyContextResponseDto>(cacheKey)
+      if (cached) {
+        const latency = Date.now() - startTime
+        this.metrics.recordCacheHit('context', latency)
+        this.logger.debug(`Cache hit: ${cacheKey} (${latency}ms)`)
+        return cached
+      }
+    } catch (error) {
+      this.logger.warn(
+        `Cache error for ${cacheKey}: ${error.message}, falling back to DB`,
+      )
+    }
+
+    // Cache miss: record metric
+    this.metrics.recordCacheMiss('context')
+    this.logger.debug(`Cache miss: ${cacheKey}`)
+
+    // Query database
+    const dbStartTime = Date.now()
     const tenant = await this.prisma.tenant.findUnique({
       where: { id: tenantId },
       select: {
@@ -23,16 +92,30 @@ export class TenantContextService {
       },
     })
 
+    const dbLatency = Date.now() - dbStartTime
+    this.metrics.recordDbLatency('context', dbLatency)
+
     if (!tenant) {
       throw new BadRequestException('Tenant not found')
     }
 
-    // Return empty object if no context set
+    // Prepare response
+    let context: CompanyContextResponseDto
     if (!tenant.companyContext || Object.keys(tenant.companyContext).length === 0) {
-      return {}
+      context = {}
+    } else {
+      context = tenant.companyContext as CompanyContextResponseDto
     }
 
-    return tenant.companyContext as CompanyContextResponseDto
+    // Populate cache for next request
+    try {
+      await this.cache.set(cacheKey, context)
+      this.logger.debug(`Cache populated: ${cacheKey}`)
+    } catch (error) {
+      this.logger.warn(`Could not populate cache for ${cacheKey}: ${error.message}`)
+    }
+
+    return context
   }
 
   /**
@@ -111,6 +194,9 @@ export class TenantContextService {
         companyContext: true,
       },
     })
+
+    // Invalidate cache immediately (before returning)
+    await this.invalidateContextCache(tenantId)
 
     return updated.companyContext as CompanyContextResponseDto
   }
@@ -194,6 +280,9 @@ export class TenantContextService {
       },
     })
 
+    // Invalidate cache
+    await this.invalidateContextCache(tenantId)
+
     return updated.companyContext as CompanyContextResponseDto
   }
 
@@ -210,6 +299,9 @@ export class TenantContextService {
         contextVersion: 1,
       },
     })
+
+    // Invalidate cache
+    await this.invalidateContextCache(tenantId)
   }
 
   /**
@@ -321,6 +413,9 @@ export class TenantContextService {
         companyContext: true,
       },
     })
+
+    // Invalidate cache
+    await this.invalidateContextCache(tenantId)
 
     return updated.companyContext as CompanyContextResponseDto
   }
@@ -491,5 +586,48 @@ export class TenantContextService {
     })
 
     return changes
+  }
+
+  /**
+   * Invalidate context cache for a tenant
+   * Called when context is updated, deleted, or reset
+   * @param tenantId Tenant ID
+   */
+  async invalidateContextCache(tenantId: string): Promise<void> {
+    const cacheKey = `tenant:context:${tenantId}`
+    try {
+      await this.cache.del(cacheKey)
+      this.logger.debug(`Cache invalidated: ${cacheKey}`)
+    } catch (error) {
+      this.logger.warn(
+        `Could not invalidate cache for ${cacheKey}: ${error.message}`,
+      )
+    }
+  }
+
+  /**
+   * Get cache metrics for context caching
+   * @returns Cache metrics including hit rate and latency stats
+   */
+  getMetrics(): {
+    hits: number
+    misses: number
+    hitRate: number
+    cacheLatency: {
+      p50: number
+      p95: number
+      p99: number
+      avg: number
+      count: number
+    }
+    dbLatency: {
+      p50: number
+      p95: number
+      p99: number
+      avg: number
+      count: number
+    }
+  } {
+    return this.metrics.getMetrics('context')
   }
 }

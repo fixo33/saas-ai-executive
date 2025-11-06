@@ -23,6 +23,7 @@ import { StripeWebhookMiddleware } from './common/middleware/stripe-webhook.midd
 import { SchedulesModule } from './schedules/schedules.module';
 import { TenantModule } from './modules/tenant/tenant.module';
 import { envValidationSchema } from './config/env.validation';
+import { CacheService } from './common/services/cache.service';
 
 @Module({
   imports: [
@@ -68,6 +69,7 @@ import { envValidationSchema } from './config/env.validation';
   controllers: [AppController, HealthController],
   providers: [
     AppService,
+    CacheService,
     TrialExpirationMiddleware,
     StripeWebhookMiddleware,
     {
