@@ -460,6 +460,102 @@
       "deleteAccount": "Eliminar Cuenta",
       "deleteAccountDesc": "Elimina permanentemente tu cuenta y todos los datos",
       "deleteButton": "Eliminar"
+    },
+    "organizationContext": {
+      "title": "Contexto de la Organización",
+      "description": "Configura el contexto de tu empresa para asistencia de IA",
+      "validation": {
+        "invalid": "El formulario tiene errores",
+        "fixErrors": "Por favor corrige los errores antes de enviar"
+      },
+      "success": "Éxito",
+      "saved": "Contexto de empresa guardado exitosamente",
+      "error": "Error",
+      "saveFailed": "Error al guardar el contexto de la empresa",
+      "reset": "Contexto de empresa reiniciado exitosamente",
+      "resetFailed": "Error al reiniciar el contexto de la empresa",
+      "draftSaved": "Borrador guardado",
+      "lastSaved": "Última actualización",
+      "optional": "opcional",
+      "form": {
+        "title": "Información del Contexto de la Empresa",
+        "description": "Proporciona información sobre tu empresa para ayudar al asistente de IA a comprender mejor tus necesidades"
+      },
+      "sections": {
+        "companyOverview": "Descripción General",
+        "business": "Negocios",
+        "strategy": "Estrategia",
+        "technical": "Técnico",
+        "confidentiality": "Confidencialidad"
+      },
+      "fields": {
+        "description": {
+          "label": "Descripción de la Empresa",
+          "placeholder": "Describe qué hace tu empresa y su misión principal",
+          "help": "Breve descripción de tu empresa (máx 500 caracteres)"
+        },
+        "industry": {
+          "label": "Industria",
+          "placeholder": "Selecciona una industria"
+        },
+        "companySize": {
+          "label": "Tamaño de la Empresa",
+          "placeholder": "Selecciona el tamaño de tu empresa"
+        },
+        "mainProducts": {
+          "label": "Productos/Servicios Principales",
+          "placeholder": "Añade un producto o servicio",
+          "help": "Tus productos o servicios principales (1-5 elementos, máx 100 caracteres cada uno)"
+        },
+        "targetCustomers": {
+          "label": "Clientes Objetivo",
+          "placeholder": "Describe tu segmento de cliente objetivo",
+          "help": "Descripción de tus clientes objetivo (máx 300 caracteres)"
+        },
+        "businessModel": {
+          "label": "Modelo de Negocio",
+          "placeholder": "Describe tu modelo de negocio",
+          "help": "Cómo genera ingresos tu empresa (máx 200 caracteres)"
+        },
+        "strategicGoals": {
+          "label": "Objetivos Estratégicos",
+          "placeholder": "Añade un objetivo estratégico"
+        },
+        "culturalValues": {
+          "label": "Valores Culturales",
+          "placeholder": "Añade un valor cultural"
+        },
+        "technicalConstraints": {
+          "label": "Restricciones Técnicas",
+          "placeholder": "Describe cualquier limitación o requisito técnico",
+          "help": "Limitaciones técnicas o infraestructura (máx 500 caracteres)"
+        },
+        "preferredTone": {
+          "label": "Tono Preferido",
+          "placeholder": "Selecciona tono de respuesta preferido (opcional)"
+        },
+        "confidentialityLevel": {
+          "label": "Nivel de Confidencialidad",
+          "placeholder": "Selecciona nivel de confidencialidad"
+        }
+      },
+      "buttons": {
+        "add": "Añadir",
+        "remove": "Eliminar",
+        "save": "Guardar Contexto",
+        "saving": "Guardando...",
+        "reset": "Reiniciar a Defecto",
+        "cancel": "Cancelar"
+      },
+      "reset": {
+        "confirm": {
+          "title": "¿Reiniciar a Defecto?",
+          "description": "¿Estás seguro de que quieres reiniciar tu contexto de empresa?",
+          "warning": "Esta acción no se puede deshacer. Toda tu información de contexto será eliminada.",
+          "resetButton": "Reiniciar",
+          "cancelButton": "Cancelar"
+        }
+      }
     }
   },
   "errors": {

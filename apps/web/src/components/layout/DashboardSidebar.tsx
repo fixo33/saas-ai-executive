@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, memo, useMemo } from 'react';
+import { useEffect, memo, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -13,7 +13,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Search,
-  Bot
+  Bot,
+  MoreHorizontal,
+  Trash2,
+  Loader2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -21,7 +24,18 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { useChatSessions } from '@/lib/hooks/useChatSessions';
+import { useDeleteSession } from '@/lib/api/chat';
+import { useChatStore } from '@/lib/stores/chatStore';
 import { formatDistanceToNow } from 'date-fns';
 import type { ChatSession } from '@/lib/stores/chatStore';
 
@@ -40,34 +54,132 @@ const ChatSessionItem = memo(({
   isActive: boolean;
   isCollapsed: boolean;
 }) => {
+  const [isHovered, setIsHovered] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const deleteSession = useDeleteSession();
+  const removeSession = useChatStore((state) => state.removeSession);
+  const pathname = usePathname();
+
   const truncateText = (text: string, maxLength: number) => {
     if (text.length <= maxLength) return text;
     return text.substring(0, maxLength) + '...';
   };
 
+  const handleDeleteSession = async () => {
+    try {
+      await deleteSession.mutateAsync(session.id);
+      removeSession(session.id);
+      setShowDeleteDialog(false);
+
+      // If deleted session was current, redirect to chat
+      if (pathname === `/chat/${session.id}`) {
+        window.location.href = '/chat';
+      }
+    } catch (error) {
+      console.error('Failed to delete session:', error);
+      setShowDeleteDialog(false);
+    }
+  };
+
   const content = (
-    <Link
-      href={`/chat/${session.id}`}
-      className={`block p-3 rounded-md transition-colors duration-200 ${
+    <div
+      className={`group relative block p-3 rounded-md transition-colors duration-200 ${
         isActive
           ? 'bg-primary/10 text-primary'
           : 'hover:bg-card/80 text-sidebar-accent-foreground hover:text-primary'
       } ${isCollapsed ? 'flex justify-center' : ''}`}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
       role="listitem"
     >
-      {isCollapsed ? (
-        <MessageSquarePlus className="h-4 w-4" />
-      ) : (
-        <>
-          <div className="text-sm font-medium text-primary mb-1">
-            {truncateText(session.title, 30)}
-          </div>
-          <div className="text-xs text-muted">
-            {formatDistanceToNow(new Date(session.updated_at), { addSuffix: true })}
-          </div>
-        </>
+      <Link
+        href={`/chat/${session.id}`}
+        className="block"
+      >
+        {isCollapsed ? (
+          <MessageSquarePlus className="h-4 w-4" />
+        ) : (
+          <>
+            <div className="text-sm font-medium text-primary mb-1">
+              {truncateText(session.title, 30)}
+            </div>
+            <div className="text-xs text-muted">
+              {formatDistanceToNow(new Date(session.updated_at), { addSuffix: true })}
+            </div>
+          </>
+        )}
+      </Link>
+
+      {/* Three-dots menu - Only show when not collapsed and hovered */}
+      {!isCollapsed && isHovered && (
+        <div className="absolute top-2 right-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 w-6 p-0 hover:bg-card/60"
+                onClick={(e) => e.preventDefault()}
+                aria-label="Session options"
+              >
+                <MoreHorizontal className="h-3 w-3" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-36">
+              <DropdownMenuItem
+                onClick={(e) => {
+                  e.preventDefault();
+                  setShowDeleteDialog(true);
+                }}
+                className="text-destructive focus:text-destructive"
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       )}
-    </Link>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Conversation</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete "{truncateText(session.title, 40)}"?
+              This action cannot be undone and all messages in this conversation will be permanently removed.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowDeleteDialog(false)}
+              disabled={deleteSession.isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleDeleteSession}
+              disabled={deleteSession.isPending}
+            >
+              {deleteSession.isPending ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                <>
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 
   if (isCollapsed) {

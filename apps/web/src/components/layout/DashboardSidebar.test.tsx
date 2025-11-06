@@ -41,6 +41,31 @@ jest.mock('@/lib/hooks/useResponsiveSidebar', () => ({
   useResponsiveSidebar: () => jest.fn(),
 }));
 
+// Mock the new API and store dependencies
+jest.mock('@/lib/api/chat', () => ({
+  useDeleteSession: () => ({
+    mutateAsync: jest.fn().mockResolvedValue(undefined),
+    isPending: false,
+  }),
+}));
+
+jest.mock('@/lib/stores/chatStore', () => ({
+  useChatStore: () => ({
+    removeSession: jest.fn(),
+  }),
+}));
+
+// Mock auth context
+jest.mock('@/lib/contexts/auth-context', () => ({
+  useAuth: () => ({
+    user: {
+      name: 'John Doe',
+      subscription_status: 'trial',
+    },
+    logout: jest.fn(),
+  }),
+}));
+
 describe('DashboardSidebar - Collapse Functionality', () => {
   let mockPush: jest.Mock;
 
@@ -255,5 +280,297 @@ describe('DashboardSidebar - Collapse Functionality', () => {
       // Should show tooltip with "New Chat" text
       expect(screen.getByText('New Chat')).toBeInTheDocument();
     });
+  });
+});
+
+describe('DashboardSidebar - Delete Functionality', () => {
+  let mockMutateAsync: jest.Mock;
+  let mockRemoveSession: jest.Mock;
+
+  beforeEach(() => {
+    mockMutateAsync = jest.fn().mockResolvedValue(undefined);
+    mockRemoveSession = jest.fn();
+
+    // Mock window.location.href assignment
+    delete (window as any).location;
+    (window as any).location = { href: '' };
+
+    jest.mocked(require('@/lib/api/chat').useDeleteSession).mockReturnValue({
+      mutateAsync: mockMutateAsync,
+      isPending: false,
+    });
+
+    jest.mocked(require('@/lib/stores/chatStore').useChatStore).mockReturnValue({
+      removeSession: mockRemoveSession,
+    });
+  });
+
+  it('should show three-dots menu on hover of chat session', () => {
+    render(<DashboardSidebar />);
+
+    const sessionElement = screen.getByText('Marketing Campaign').closest('div[role="listitem"]');
+
+    // Initially should not show the menu
+    expect(screen.queryByLabelText('Session options')).not.toBeInTheDocument();
+
+    // Hover to show menu
+    fireEvent.mouseEnter(sessionElement!);
+
+    // Should show the three-dots menu
+    expect(screen.getByLabelText('Session options')).toBeInTheDocument();
+  });
+
+  it('should hide three-dots menu when hover ends', () => {
+    render(<DashboardSidebar />);
+
+    const sessionElement = screen.getByText('Marketing Campaign').closest('div[role="listitem"]');
+
+    // Hover to show menu
+    fireEvent.mouseEnter(sessionElement!);
+    expect(screen.getByLabelText('Session options')).toBeInTheDocument();
+
+    // Mouse leave should hide menu
+    fireEvent.mouseLeave(sessionElement!);
+    expect(screen.queryByLabelText('Session options')).not.toBeInTheDocument();
+  });
+
+  it('should not show three-dots menu when sidebar is collapsed', () => {
+    jest.mocked(require('@/lib/hooks/useNavigation').useNavigation).mockReturnValue({
+      isSidebarOpen: false,
+      isCollapsed: true,
+      closeSidebar: jest.fn(),
+      openSidebar: jest.fn(),
+      toggleSidebar: jest.fn(),
+      toggleCollapse: jest.fn(),
+    });
+
+    render(<DashboardSidebar />);
+
+    const sessionElement = screen.getByText('Marketing Campaign').closest('div[role="listitem"]');
+
+    // Hover should not show menu when collapsed
+    fireEvent.mouseEnter(sessionElement!);
+    expect(screen.queryByLabelText('Session options')).not.toBeInTheDocument();
+  });
+
+  it('should open delete dialog when delete option is clicked', () => {
+    render(<DashboardSidebar />);
+
+    const sessionElement = screen.getByText('Marketing Campaign').closest('div[role="listitem"]');
+
+    // Hover to show menu
+    fireEvent.mouseEnter(sessionElement!);
+
+    // Click the three-dots menu
+    const menuButton = screen.getByLabelText('Session options');
+    fireEvent.click(menuButton);
+
+    // Should show delete option
+    expect(screen.getByText('Delete')).toBeInTheDocument();
+
+    // Click delete option
+    const deleteOption = screen.getByText('Delete');
+    fireEvent.click(deleteOption);
+
+    // Should show delete confirmation dialog
+    expect(screen.getByText('Delete Conversation')).toBeInTheDocument();
+    expect(screen.getByText(/Are you sure you want to delete/)).toBeInTheDocument();
+    expect(screen.getByText('Marketing Campaign')).toBeInTheDocument();
+  });
+
+  it('should show session title in delete dialog', () => {
+    render(<DashboardSidebar />);
+
+    const sessionElement = screen.getByText('Product Launch Ideas').closest('div[role="listitem"]');
+
+    // Hover to show menu
+    fireEvent.mouseEnter(sessionElement!);
+
+    // Click the three-dots menu
+    const menuButton = screen.getByLabelText('Session options');
+    fireEvent.click(menuButton);
+
+    // Click delete option
+    const deleteOption = screen.getByText('Delete');
+    fireEvent.click(deleteOption);
+
+    // Should show correct session title in dialog
+    expect(screen.getByText('Product Launch Ideas')).toBeInTheDocument();
+  });
+
+  it('should handle delete confirmation successfully', async () => {
+    render(<DashboardSidebar />);
+
+    const sessionElement = screen.getByText('Marketing Campaign').closest('div[role="listitem"]');
+
+    // Hover to show menu
+    fireEvent.mouseEnter(sessionElement!);
+
+    // Click the three-dots menu
+    const menuButton = screen.getByLabelText('Session options');
+    fireEvent.click(menuButton);
+
+    // Click delete option
+    const deleteOption = screen.getByText('Delete');
+    fireEvent.click(deleteOption);
+
+    // Click delete confirmation button
+    const deleteButton = screen.getByRole('button', { name: 'Delete' });
+    fireEvent.click(deleteButton);
+
+    await waitFor(() => {
+      // Should call delete API
+      expect(mockMutateAsync).toHaveBeenCalledWith('session-1');
+      // Should remove from store
+      expect(mockRemoveSession).toHaveBeenCalledWith('session-1');
+      // Dialog should be closed
+      expect(screen.queryByText('Delete Conversation')).not.toBeInTheDocument();
+    });
+  });
+
+  it('should cancel delete when cancel button is clicked', () => {
+    render(<DashboardSidebar />);
+
+    const sessionElement = screen.getByText('Marketing Campaign').closest('div[role="listitem"]');
+
+    // Hover to show menu
+    fireEvent.mouseEnter(sessionElement!);
+
+    // Click the three-dots menu
+    const menuButton = screen.getByLabelText('Session options');
+    fireEvent.click(menuButton);
+
+    // Click delete option
+    const deleteOption = screen.getByText('Delete');
+    fireEvent.click(deleteOption);
+
+    // Click cancel button
+    const cancelButton = screen.getByRole('button', { name: 'Cancel' });
+    fireEvent.click(cancelButton);
+
+    // Should close dialog and not call delete
+    expect(screen.queryByText('Delete Conversation')).not.toBeInTheDocument();
+    expect(mockMutateAsync).not.toHaveBeenCalled();
+    expect(mockRemoveSession).not.toHaveBeenCalled();
+  });
+
+  it('should show loading state during deletion', async () => {
+    mockMutateAsync.mockImplementation(() => new Promise(resolve => setTimeout(resolve, 100)));
+
+    jest.mocked(require('@/lib/api/chat').useDeleteSession).mockReturnValue({
+      mutateAsync: mockMutateAsync,
+      isPending: true,
+    });
+
+    render(<DashboardSidebar />);
+
+    const sessionElement = screen.getByText('Marketing Campaign').closest('div[role="listitem"]');
+
+    // Hover to show menu
+    fireEvent.mouseEnter(sessionElement!);
+
+    // Click the three-dots menu
+    const menuButton = screen.getByLabelText('Session options');
+    fireEvent.click(menuButton);
+
+    // Click delete option
+    const deleteOption = screen.getByText('Delete');
+    fireEvent.click(deleteOption);
+
+    // Click delete confirmation button
+    const deleteButton = screen.getByRole('button', { name: 'Delete' });
+    fireEvent.click(deleteButton);
+
+    // Should show loading state
+    expect(screen.getByText('Deleting...')).toBeInTheDocument();
+    expect(deleteButton).toBeDisabled();
+  });
+
+  it('should handle delete error gracefully', async () => {
+    mockMutateAsync.mockRejectedValue(new Error('Delete failed'));
+
+    // Mock console.error to avoid test output pollution
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    render(<DashboardSidebar />);
+
+    const sessionElement = screen.getByText('Marketing Campaign').closest('div[role="listitem"]');
+
+    // Hover to show menu
+    fireEvent.mouseEnter(sessionElement!);
+
+    // Click the three-dots menu
+    const menuButton = screen.getByLabelText('Session options');
+    fireEvent.click(menuButton);
+
+    // Click delete option
+    const deleteOption = screen.getByText('Delete');
+    fireEvent.click(deleteOption);
+
+    // Click delete confirmation button
+    const deleteButton = screen.getByRole('button', { name: 'Delete' });
+    fireEvent.click(deleteButton);
+
+    await waitFor(() => {
+      // Should have called delete API
+      expect(mockMutateAsync).toHaveBeenCalledWith('session-1');
+      // Should log error
+      expect(console.error).toHaveBeenCalledWith('Failed to delete session:', expect.any(Error));
+      // Dialog should be closed even on error
+      expect(screen.queryByText('Delete Conversation')).not.toBeInTheDocument();
+    });
+
+    // Restore console.error
+    (console.error as jest.Mock).mockRestore();
+  });
+
+  it('should redirect to chat if deleted session was current session', async () => {
+    // Mock pathname to be the deleted session
+    jest.mocked(require('next/navigation').usePathname).mockReturnValue('/chat/session-1');
+
+    render(<DashboardSidebar />);
+
+    const sessionElement = screen.getByText('Marketing Campaign').closest('div[role="listitem"]');
+
+    // Hover to show menu
+    fireEvent.mouseEnter(sessionElement!);
+
+    // Click the three-dots menu
+    const menuButton = screen.getByLabelText('Session options');
+    fireEvent.click(menuButton);
+
+    // Click delete option
+    const deleteOption = screen.getByText('Delete');
+    fireEvent.click(deleteOption);
+
+    // Click delete confirmation button
+    const deleteButton = screen.getByRole('button', { name: 'Delete' });
+    fireEvent.click(deleteButton);
+
+    await waitFor(() => {
+      // Should redirect to chat
+      expect(window.location.href).toBe('/chat');
+    });
+  });
+
+  it('should prevent link navigation when clicking menu button', () => {
+    const mockPush = jest.fn();
+    (useRouter as jest.Mock).mockReturnValue({
+      push: mockPush,
+    });
+
+    render(<DashboardSidebar />);
+
+    const sessionElement = screen.getByText('Marketing Campaign').closest('div[role="listitem"]');
+
+    // Hover to show menu
+    fireEvent.mouseEnter(sessionElement!);
+
+    // Click the menu button (should prevent navigation)
+    const menuButton = screen.getByLabelText('Session options');
+    fireEvent.click(menuButton);
+
+    // Should not have navigated
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/lib/contexts/auth-context';
 import { apiClient } from '@/lib/api/api-client';
+import { ContextForm } from '@/components/settings/organization/context-form';
 import {
   User,
   Bell,
@@ -16,7 +17,8 @@ import {
   Palette,
   Globe,
   Database,
-  HelpCircle
+  HelpCircle,
+  Building2
 } from 'lucide-react';
 
 export function SettingsPageClient() {
@@ -81,6 +83,22 @@ export function SettingsPageClient() {
               <Input id="company" placeholder="Your company name" />
             </div>
             <Button>{t('profile.saveChanges')}</Button>
+          </CardContent>
+        </Card>
+
+        {/* Organization Context Settings */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Building2 className="h-5 w-5" />
+              {t('organizationContext.title', 'Organization Context')}
+            </CardTitle>
+            <CardDescription>
+              {t('organizationContext.description', 'Configure your company context for AI assistance')}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ContextForm />
           </CardContent>
         </Card>
 

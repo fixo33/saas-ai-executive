@@ -460,6 +460,102 @@
       "deleteAccount": "Delete Account",
       "deleteAccountDesc": "Permanently delete your account and all data",
       "deleteButton": "Delete"
+    },
+    "organizationContext": {
+      "title": "Organization Context",
+      "description": "Configure your company context for AI assistance",
+      "validation": {
+        "invalid": "Form has errors",
+        "fixErrors": "Please fix the errors before submitting"
+      },
+      "success": "Success",
+      "saved": "Company context saved successfully",
+      "error": "Error",
+      "saveFailed": "Failed to save company context",
+      "reset": "Company context reset successfully",
+      "resetFailed": "Failed to reset company context",
+      "draftSaved": "Draft saved",
+      "lastSaved": "Last updated",
+      "optional": "optional",
+      "form": {
+        "title": "Company Context Information",
+        "description": "Provide information about your company to help the AI assistant better understand your needs"
+      },
+      "sections": {
+        "companyOverview": "Company Overview",
+        "business": "Business",
+        "strategy": "Strategy",
+        "technical": "Technical",
+        "confidentiality": "Confidentiality"
+      },
+      "fields": {
+        "description": {
+          "label": "Company Description",
+          "placeholder": "Describe what your company does and its core mission",
+          "help": "Brief description of your company (max 500 characters)"
+        },
+        "industry": {
+          "label": "Industry",
+          "placeholder": "Select an industry"
+        },
+        "companySize": {
+          "label": "Company Size",
+          "placeholder": "Select your company size"
+        },
+        "mainProducts": {
+          "label": "Main Products/Services",
+          "placeholder": "Add a product or service",
+          "help": "Your main products or services (1-5 items, max 100 characters each)"
+        },
+        "targetCustomers": {
+          "label": "Target Customers",
+          "placeholder": "Describe your target customer segment",
+          "help": "Description of your target customers (max 300 characters)"
+        },
+        "businessModel": {
+          "label": "Business Model",
+          "placeholder": "Describe your business model",
+          "help": "How your company generates revenue (max 200 characters)"
+        },
+        "strategicGoals": {
+          "label": "Strategic Goals",
+          "placeholder": "Add a strategic goal"
+        },
+        "culturalValues": {
+          "label": "Cultural Values",
+          "placeholder": "Add a cultural value"
+        },
+        "technicalConstraints": {
+          "label": "Technical Constraints",
+          "placeholder": "Describe any technical limitations or requirements",
+          "help": "Technical constraints or infrastructure limitations (max 500 characters)"
+        },
+        "preferredTone": {
+          "label": "Preferred Tone",
+          "placeholder": "Select preferred response tone (optional)"
+        },
+        "confidentialityLevel": {
+          "label": "Confidentiality Level",
+          "placeholder": "Select confidentiality level"
+        }
+      },
+      "buttons": {
+        "add": "Add",
+        "remove": "Remove",
+        "save": "Save Context",
+        "saving": "Saving...",
+        "reset": "Reset to Default",
+        "cancel": "Cancel"
+      },
+      "reset": {
+        "confirm": {
+          "title": "Reset to Default?",
+          "description": "Are you sure you want to reset your company context?",
+          "warning": "This action cannot be undone. All your context information will be deleted.",
+          "resetButton": "Reset",
+          "cancelButton": "Cancel"
+        }
+      }
     }
   },
   "errors": {
