@@ -195,6 +195,105 @@ POST /ai/process-document
 - Corrupted files are detected and return appropriate error messages
 - Multi-sheet XLSX files: all sheets processed and stored with sheet name in metadata
 
+### Generate Strategic Response (with Optional Company Context)
+
+```http
+POST /ai/generate
+```
+
+**Request Body (without company context):**
+```json
+{
+  "query_text": "What is our strategic direction for 2025?",
+  "tenant_id": "660e8400-e29b-41d4-a716-446655440000",
+  "session_id": "770e8400-e29b-41d4-a716-446655440000",
+  "language": "es",
+  "stream": false
+}
+```
+
+**Request Body (with company context):**
+```json
+{
+  "query_text": "What is our strategic direction for 2025?",
+  "tenant_id": "660e8400-e29b-41d4-a716-446655440000",
+  "session_id": "770e8400-e29b-41d4-a716-446655440000",
+  "language": "es",
+  "stream": false,
+  "company_context": {
+    "description": "A cloud-based AI platform specializing in executive advisory",
+    "industry": "Software/Technology",
+    "company_size": "51-100",
+    "main_products": ["AI Advisory Platform", "Data Analytics Suite"],
+    "target_customers": "C-suite executives and strategic planners",
+    "business_model": "SaaS with enterprise licensing",
+    "strategic_goals": ["Expand to LATAM market", "Achieve ISO 27001 certification"],
+    "cultural_values": ["Innovation", "Transparency", "Customer Success"],
+    "technical_constraints": "Must comply with GDPR and SOC 2 Type II",
+    "preferred_tone": "Professional and strategic",
+    "confidentiality_level": "internal"
+  },
+  "use_context": true
+}
+```
+
+**Success Response (200 OK):**
+```json
+{
+  "response_text": "## Opciones\n1. **Option A**...\n## Recomendación\n**Recommend A**...",
+  "citations": [
+    {
+      "document_id": "550e8400-e29b-41d4-a716-446655440000",
+      "document_name": "Strategic Plan 2025.pdf",
+      "chunk_content": "The company aims to expand...",
+      "relevance_score": 0.95
+    }
+  ],
+  "session_id": "770e8400-e29b-41d4-a716-446655440000"
+}
+```
+
+#### Company Context Parameters
+
+**CompanyContext** (Optional)
+
+| Field | Type | Required | Max Length | Description |
+|-------|------|----------|-----------|-------------|
+| `description` | string | Yes | 2000 | Company description and overview |
+| `industry` | string | Yes | 200 | Primary industry or sector |
+| `company_size` | string | Yes | - | Employee count: "1-10", "11-50", "51-100", "101-500", "501-1000", "1000+" |
+| `main_products` | array[string] | Yes | 10 items | List of main products/services |
+| `target_customers` | string | Yes | 500 | Description of target customer segments |
+| `business_model` | string | Yes | 500 | Business model description |
+| `strategic_goals` | array[string] | No | 5 items | Strategic goals and initiatives |
+| `cultural_values` | array[string] | No | 5 items | Cultural values and principles |
+| `technical_constraints` | string | No | 500 | Technical constraints or compliance requirements |
+| `preferred_tone` | string | No | 100 | Preferred tone for responses (e.g., "professional", "casual") |
+| `confidentiality_level` | string | No | - | Default "public", options: "public", "internal", "confidential" |
+
+#### Company Context Features
+
+- **Personalization**: Responses are tailored to the company's specific context, industry, and business model
+- **Security**: Context is validated against injection patterns (SQL, prompt injection, command injection)
+- **Token Tracking**: Token usage is logged for prompt budgeting and performance monitoring
+- **Fallback**: If context is unavailable, the system gracefully falls back to general knowledge mode
+- **Streaming**: Company context works with both streaming and non-streaming response modes
+
+#### Token Usage Estimation
+
+Token usage is tracked and logged for all requests. Estimated token costs:
+- Base system prompt: ~150 tokens
+- Company context: ~50-100 tokens (depends on field lengths)
+- Document context: ~500-1000 tokens
+- User query: ~20-50 tokens
+- **Total input**: ~700-1300 tokens (within GPT-4's context window)
+
+Access logs via:
+```bash
+# View last 20 lines of logs
+tail -20 logs/ai_worker.log | grep "Token usage"
+```
+
 ## Testing
 
 ### Run All Tests

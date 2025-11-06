@@ -22,6 +22,8 @@ from app.services.embedding_service import EmbeddingService
 from app.services.vector_store import VectorStore
 from app.services.llm_service import LLMService, LLMGenerationError
 from app.prompts.strategic_response import StrategicResponsePrompt
+from app.models.company_context import CompanyContext
+from app.utils.token_counter import count_tokens, count_context_tokens, estimate_prompt_tokens
 from app.config import config
 
 
@@ -211,7 +213,9 @@ class ChatService:
         language: str,
         session_id: str,
         db_session: AsyncSession,
-        correlation_id: Optional[str] = None
+        correlation_id: Optional[str] = None,
+        company_context: Optional[CompanyContext] = None,
+        use_context: bool = True
     ) -> Dict[str, Any]:
         """
         Execute full RAG pipeline and return response with citations.
@@ -220,7 +224,7 @@ class ChatService:
         1. Generate query embedding
         2. Retrieve top 5 chunks
         3. Format context with prompt template
-        4. Construct prompt using StrategicResponsePrompt.render()
+        4. Construct prompt using StrategicResponsePrompt.render() with company context
         5. Call LLM for completion
         6. Construct citations array from retrieved chunks
         7. Save to database
@@ -233,6 +237,8 @@ class ChatService:
             session_id: Chat session UUID
             db_session: Database session for persistence
             correlation_id: Unique identifier for request tracking
+            company_context: Optional company context for personalization
+            use_context: Whether to include company context in prompt (default: True)
 
         Returns:
             Dict with response_text, citations, session_id
@@ -251,7 +257,9 @@ class ChatService:
                 "tenant_id": tenant_id,
                 "session_id": session_id,
                 "language": language,
-                "query_length": len(query_text)
+                "query_length": len(query_text),
+                "has_company_context": company_context is not None,
+                "use_context": use_context
             }
         )
 
@@ -322,10 +330,31 @@ class ChatService:
                 "Step 4: Constructing prompt with context and query",
                 extra={"correlation_id": correlation_id}
             )
+            # Pass company context only if use_context is True
+            effective_company_context = company_context if use_context else None
             prompt_messages = self.prompt_template.render(
                 context=formatted_context,
                 query=query_text,
-                language=language
+                language=language,
+                company_context=effective_company_context
+            )
+
+            # Step 4b: Track token usage
+            logger.info(
+                "Step 4b: Tracking token usage",
+                extra={"correlation_id": correlation_id}
+            )
+            token_usage = estimate_prompt_tokens(
+                context=formatted_context,
+                query=query_text,
+                company_context=effective_company_context
+            )
+            logger.info(
+                "Token usage estimated",
+                extra={
+                    "correlation_id": correlation_id,
+                    **token_usage
+                }
             )
 
             # Step 5: Call LLM for completion
@@ -387,7 +416,9 @@ class ChatService:
         language: str,
         session_id: str,
         db_session: AsyncSession,
-        correlation_id: Optional[str] = None
+        correlation_id: Optional[str] = None,
+        company_context: Optional[CompanyContext] = None,
+        use_context: bool = True
     ) -> AsyncIterator[Dict[str, Any]]:
         """
         Execute full RAG pipeline with streaming response.
@@ -396,7 +427,7 @@ class ChatService:
         1. Generate query embedding
         2. Retrieve top 5 chunks using semantic search
         3. Format context using StrategicResponsePrompt.format_context()
-        4. Construct prompt using StrategicResponsePrompt.render()
+        4. Construct prompt using StrategicResponsePrompt.render() with company context
         5. Call LLMService.generate_completion_stream (streaming mode)
         6. Yield content deltas: {"type": "content", "delta": "..."}
         7. After content completes, yield citations: {"type": "citation", ...}
@@ -409,6 +440,8 @@ class ChatService:
             session_id: Chat session UUID
             db_session: Database session for persistence
             correlation_id: Unique identifier for request tracking
+            company_context: Optional company context for personalization
+            use_context: Whether to include company context in prompt (default: True)
 
         Yields:
             Streaming events: content deltas, citations, and completion signal
@@ -427,7 +460,9 @@ class ChatService:
                 "tenant_id": tenant_id,
                 "session_id": session_id,
                 "language": language,
-                "query_length": len(query_text)
+                "query_length": len(query_text),
+                "has_company_context": company_context is not None,
+                "use_context": use_context
             }
         )
 
@@ -547,10 +582,31 @@ class ChatService:
                 "Step 8: Constructing streaming prompt with context and query",
                 extra={"correlation_id": correlation_id}
             )
+            # Pass company context only if use_context is True
+            effective_company_context = company_context if use_context else None
             prompt_messages = self.prompt_template.render(
                 context=formatted_context,
                 query=query_text,
-                language=language
+                language=language,
+                company_context=effective_company_context
+            )
+
+            # Step 8b: Track token usage
+            logger.info(
+                "Step 8b: Tracking token usage for streaming",
+                extra={"correlation_id": correlation_id}
+            )
+            token_usage = estimate_prompt_tokens(
+                context=formatted_context,
+                query=query_text,
+                company_context=effective_company_context
+            )
+            logger.info(
+                "Token usage estimated for streaming",
+                extra={
+                    "correlation_id": correlation_id,
+                    **token_usage
+                }
             )
 
             # Step 9: Call LLMService.generate_completion_stream (streaming mode)

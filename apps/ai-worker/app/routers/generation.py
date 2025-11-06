@@ -8,7 +8,7 @@ strategic AI responses with citations using RAG pipeline.
 import logging
 import uuid
 import json
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Optional
 from fastapi import APIRouter, HTTPException, Depends, status, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
@@ -27,6 +27,7 @@ from app.services.llm_service import (
 )
 from app.services.chat_service import ChatService, TenantNotFoundError
 from app.prompts.strategic_response import StrategicResponsePrompt
+from app.models.company_context import CompanyContext
 from app.config import config
 
 logger = logging.getLogger(__name__)
@@ -43,6 +44,14 @@ class GenerateRequest(BaseModel):
     language: str = Field(default='es', pattern="^(es|en)$", description="Language code: 'es' or 'en' (defaults to 'es')")
     session_id: str = Field(..., description="Chat session UUID")
     stream: bool = Field(False, description="Enable streaming response mode")
+    company_context: Optional[CompanyContext] = Field(
+        default=None,
+        description="Optional company context for personalized responses"
+    )
+    use_context: bool = Field(
+        default=True,
+        description="Enable context inclusion in prompt (default: true)"
+    )
 
     @field_validator('tenant_id', 'session_id')
     @classmethod
@@ -142,7 +151,9 @@ async def stream_generator(
             language=request.language,
             session_id=request.session_id,
             db_session=db_session,
-            correlation_id=correlation_id
+            correlation_id=correlation_id,
+            company_context=request.company_context,
+            use_context=request.use_context
         ):
             event_count += 1
             event_type = event.get("type", "unknown")
@@ -288,7 +299,9 @@ async def generate_response(
             language=request.language,
             session_id=request.session_id,
             db_session=db_session,
-            correlation_id=correlation_id
+            correlation_id=correlation_id,
+            company_context=request.company_context,
+            use_context=request.use_context
         )
 
         # Note: API backend handles saving assistant message to database

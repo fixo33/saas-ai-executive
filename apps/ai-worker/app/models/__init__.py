@@ -215,3 +215,19 @@ class ChatMessage(Base):
 
     def __repr__(self):
         return f"<ChatMessage(id={self.id}, session_id={self.session_id}, role={self.role})>"
+
+
+# Import Pydantic models for API requests (not SQLAlchemy ORM models)
+from app.models.company_context import CompanyContext
+
+__all__ = [
+    'Base',
+    'Tenant',
+    'Document',
+    'DocumentGroup',
+    'DocumentGroupMembership',
+    'DocumentChunk',
+    'ChatSession',
+    'ChatMessage',
+    'CompanyContext',
+]

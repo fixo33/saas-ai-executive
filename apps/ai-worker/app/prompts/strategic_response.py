@@ -7,7 +7,7 @@ Supports both Spanish and English languages.
 """
 
 import logging
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -114,7 +114,13 @@ Provided context:
 4. **Month 6:** Initiate pilot operations in first selected market
     """
 
-    def render(self, context: str, query: str, language: str) -> Dict[str, Any]:
+    def render(
+        self,
+        context: str,
+        query: str,
+        language: str,
+        company_context: Optional['CompanyContext'] = None
+    ) -> Dict[str, Any]:
         """
         Render the prompt template with provided variables.
 
@@ -122,6 +128,7 @@ Provided context:
             context: Retrieved document chunks formatted as string
             query: User's strategic question
             language: 'es' or 'en'
+            company_context: Optional CompanyContext object for personalization
 
         Returns:
             Dict with 'messages' key containing OpenAI API format messages
@@ -144,19 +151,56 @@ Provided context:
             extra={
                 "language": language,
                 "query_length": len(query),
-                "context_length": len(context)
+                "context_length": len(context),
+                "has_company_context": company_context is not None
             }
         )
+
+        # Build company context section if provided
+        company_context_section = ""
+        if company_context:
+            from app.utils.prompt_builder import build_company_context_section
+            company_context_section = build_company_context_section(company_context)
 
         # Select appropriate system prompt and example based on language
         if language == 'es':
             system_prompt = self.SYSTEM_PROMPT_ES.format(context=context)
             example_output = self.EXAMPLE_OUTPUT_ES
             section_headers = ["## Opciones", "## Recomendación", "## Plan de Acción"]
+
+            # Enhance system prompt with company context if provided
+            if company_context_section:
+                enhancement = f"""
+{company_context_section}
+Personalización adicional:
+1. Proporciona recomendaciones específicas para ESTA empresa
+2. Considera sus limitaciones, tamaño, modelo de negocio
+3. Adapta tu respuesta a su industria y clientes objetivo
+4. Ten en cuenta sus objetivos estratégicos y valores culturales
+"""
+                system_prompt = system_prompt.replace(
+                    "Contexto proporcionado:",
+                    f"{company_context_section}\nContexto de documentos:"
+                )
         else:
             system_prompt = self.SYSTEM_PROMPT_EN.format(context=context)
             example_output = self.EXAMPLE_OUTPUT_EN
             section_headers = ["## Options", "## Recommendation", "## Action Plan"]
+
+            # Enhance system prompt with company context if provided
+            if company_context_section:
+                enhancement = f"""
+{company_context_section}
+Additional personalization:
+1. Provide recommendations specific to THIS company
+2. Consider its limitations, size, business model
+3. Adapt your response to its industry and target customers
+4. Consider its strategic goals and cultural values
+"""
+                system_prompt = system_prompt.replace(
+                    "Provided context:",
+                    f"{company_context_section}\nDocument context:"
+                )
 
         # Combine system prompt with example
         example_label = "Ejemplo de formato de salida:" if language == 'es' else "Example output format:"
@@ -179,7 +223,8 @@ Provided context:
             extra={
                 "message_count": len(messages),
                 "system_prompt_length": len(full_system_message),
-                "section_headers": section_headers
+                "section_headers": section_headers,
+                "company_context_included": bool(company_context_section)
             }
         )
 
