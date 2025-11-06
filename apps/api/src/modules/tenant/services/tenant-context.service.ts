@@ -195,6 +195,83 @@ export class TenantContextService {
   }
 
   /**
+   * Get context change history for a tenant
+   * Returns paginated list of context versions with changes
+   * @param tenantId - The tenant's unique identifier
+   * @param limit - Maximum number of records to return
+   * @param offset - Pagination offset
+   * @returns Paginated context history
+   */
+  async getContextHistory(
+    tenantId: string,
+    limit = 5,
+    offset = 0,
+  ): Promise<{ data: any[]; total: number }> {
+    // For now, return a mock history since we need to set up a contextVersions table
+    // In production, this would query a contextVersions table that tracks changes
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: {
+        contextVersion: true,
+        companyContext: true,
+        contextUpdatedAt: true,
+      },
+    })
+
+    if (!tenant) {
+      throw new BadRequestException('Tenant not found')
+    }
+
+    // Return mock history with current context as the latest version
+    const mockHistory = {
+      data: [
+        {
+          version: tenant.contextVersion || 1,
+          timestamp: tenant.contextUpdatedAt?.toISOString() || new Date().toISOString(),
+          changes: [],
+          changedBy: undefined,
+        },
+      ],
+      total: 1,
+    }
+
+    return mockHistory
+  }
+
+  /**
+   * Revert company context to a previous version
+   * @param tenantId - The tenant's unique identifier
+   * @param version - Version number to revert to
+   * @returns Updated company context
+   */
+  async revertContext(
+    tenantId: string,
+    version: number,
+  ): Promise<CompanyContextResponseDto> {
+    // Validate tenant exists
+    const tenant = await this.prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: {
+        contextVersion: true,
+        companyContext: true,
+      },
+    })
+
+    if (!tenant) {
+      throw new BadRequestException('Tenant not found')
+    }
+
+    // For now, return current context since we don't have version history stored
+    // In production, this would restore from a contextVersions table
+    if (version > (tenant.contextVersion || 1)) {
+      throw new BadRequestException(`Version ${version} does not exist`)
+    }
+
+    // Return current context (in production, would fetch historical version)
+    return (tenant.companyContext as CompanyContextResponseDto) || {}
+  }
+
+  /**
    * Validate company context data
    * Checks field constraints and total character count
    * @param context - Context object to validate

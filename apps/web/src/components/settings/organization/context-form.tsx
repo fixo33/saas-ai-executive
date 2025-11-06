@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useCallback, useRef } from 'react';
+import { useEffect, useCallback, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,8 +16,9 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Button as DeleteButton } from '@/components/ui/button';
-import { Loader2, X, AlertCircle } from 'lucide-react';
+import { Loader2, X, AlertCircle, Eye, MessageCircle } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCompanyContextStore } from '@/stores/company-context.store';
 import { useCompanyContextValidation } from '@/hooks/useCompanyContextValidation';
 import {
@@ -31,6 +32,9 @@ import {
 import { toast } from '@/lib/hooks/use-toast';
 import { ContextFormSkeleton } from './context-form-skeleton';
 import { ResetContextModal } from './reset-context-modal';
+import { ContextPreviewModal } from './context-preview-modal';
+import { DemoChatPreview } from './demo-chat-preview';
+import { ContextChangeHistory } from './context-change-history';
 import { cn } from '@/lib/utils';
 
 export function ContextForm() {
@@ -57,6 +61,10 @@ export function ContextForm() {
   const validation = useCompanyContextValidation(context);
   const showResetModal = useRef(false);
   const autoSaveTimeout = useRef<NodeJS.Timeout>();
+
+  // State for preview modals
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
+  const [showDemoChatModal, setShowDemoChatModal] = useState(false);
 
   // Fetch context on mount
   useEffect(() => {
@@ -631,22 +639,79 @@ export function ContextForm() {
       </Card>
 
       {/* Form Actions */}
-      <div className="flex gap-3 justify-end">
-        <ResetContextModal onConfirm={handleReset} isLoading={isSaving}>
-          <Button variant="outline" disabled={isSaving}>
-            {t('buttons.reset')}
+      <div className="space-y-4">
+        {/* Preview and Demo Buttons */}
+        <div className="flex gap-2 justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setShowDemoChatModal(true)}
+            className="gap-2"
+          >
+            <MessageCircle className="h-4 w-4" />
+            Ver cómo afecta tu contexto
           </Button>
-        </ResetContextModal>
 
-        <Button
-          onClick={handleSave}
-          disabled={!validation.isValid || !hasChanges || isSaving || isLoading}
-          className="gap-2"
-        >
-          {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
-          {isSaving ? t('buttons.saving') : t('buttons.save')}
-        </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setShowPreviewModal(true)}
+            className="gap-2"
+          >
+            <Eye className="h-4 w-4" />
+            Vista previa
+          </Button>
+        </div>
+
+        {/* Submit and Reset Buttons */}
+        <div className="flex gap-3 justify-end">
+          <ResetContextModal onConfirm={handleReset} isLoading={isSaving}>
+            <Button variant="outline" disabled={isSaving}>
+              {t('buttons.reset')}
+            </Button>
+          </ResetContextModal>
+
+          <Button
+            onClick={handleSave}
+            disabled={!validation.isValid || !hasChanges || isSaving || isLoading}
+            className="gap-2"
+          >
+            {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+            {isSaving ? t('buttons.saving') : t('buttons.save')}
+          </Button>
+        </div>
       </div>
+
+      {/* Change History Section */}
+      {Object.keys(context).length > 0 && (
+        <div className="mt-8 pt-8 border-t">
+          <ContextChangeHistory />
+        </div>
+      )}
+
+      {/* Context Preview Modal */}
+      <ContextPreviewModal
+        open={showPreviewModal}
+        onOpenChange={setShowPreviewModal}
+        context={context as CompanyContext}
+      />
+
+      {/* Demo Chat Preview Modal */}
+      <Dialog open={showDemoChatModal} onOpenChange={setShowDemoChatModal}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Previsualización de contexto en chat</DialogTitle>
+          </DialogHeader>
+          {context && Object.keys(context).length > 0 ? (
+            <DemoChatPreview context={context as CompanyContext} />
+          ) : (
+            <div className="text-center py-8 text-muted-foreground">
+              <p>Configura tu contexto primero para ver ejemplos personalizados</p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

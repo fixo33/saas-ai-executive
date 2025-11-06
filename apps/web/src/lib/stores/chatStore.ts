@@ -15,6 +15,8 @@ interface ChatState {
   sessions: ChatSession[];
   currentSessionId: string | null;
   selectedGroupIds: string[];
+  contextVersionUsed: Map<string, number>; // Maps sessionId to context version
+  contextAppliedIndicatorDismissed: Set<string>; // Set of sessionIds where indicator was dismissed
 
   setSessions: (sessions: ChatSession[]) => void;
   setCurrentSession: (sessionId: string) => void;
@@ -22,6 +24,9 @@ interface ChatState {
   removeSession: (sessionId: string) => void;
   updateSessionTitle: (sessionId: string, title: string) => void;
   setSelectedGroupIds: (groupIds: string[]) => void;
+  setContextVersionUsed: (sessionId: string, version: number) => void;
+  dismissContextIndicator: (sessionId: string) => void;
+  isContextIndicatorDismissed: (sessionId: string) => boolean;
 }
 
 export const useChatStore = create<ChatState>()(
@@ -31,6 +36,8 @@ export const useChatStore = create<ChatState>()(
         sessions: [],
         currentSessionId: null,
         selectedGroupIds: [],
+        contextVersionUsed: new Map<string, number>(),
+        contextAppliedIndicatorDismissed: new Set<string>(),
 
         setSessions: (sessions) => {
           set({ sessions });
@@ -56,10 +63,18 @@ export const useChatStore = create<ChatState>()(
         },
 
         removeSession: (sessionId) => {
-          const { sessions } = get();
+          const { sessions, contextVersionUsed, contextAppliedIndicatorDismissed } = get();
+          const newContextVersionUsed = new Map(contextVersionUsed);
+          const newContextIndicatorDismissed = new Set(contextAppliedIndicatorDismissed);
+
+          newContextVersionUsed.delete(sessionId);
+          newContextIndicatorDismissed.delete(sessionId);
+
           set({
             sessions: sessions.filter(s => s.id !== sessionId),
-            currentSessionId: get().currentSessionId === sessionId ? null : get().currentSessionId
+            currentSessionId: get().currentSessionId === sessionId ? null : get().currentSessionId,
+            contextVersionUsed: newContextVersionUsed,
+            contextAppliedIndicatorDismissed: newContextIndicatorDismissed,
           });
         },
 
@@ -75,6 +90,25 @@ export const useChatStore = create<ChatState>()(
 
         setSelectedGroupIds: (groupIds) => {
           set({ selectedGroupIds: groupIds });
+        },
+
+        setContextVersionUsed: (sessionId, version) => {
+          const { contextVersionUsed } = get();
+          const newContextVersionUsed = new Map(contextVersionUsed);
+          newContextVersionUsed.set(sessionId, version);
+          set({ contextVersionUsed: newContextVersionUsed });
+        },
+
+        dismissContextIndicator: (sessionId) => {
+          const { contextAppliedIndicatorDismissed } = get();
+          const newContextIndicatorDismissed = new Set(contextAppliedIndicatorDismissed);
+          newContextIndicatorDismissed.add(sessionId);
+          set({ contextAppliedIndicatorDismissed: newContextIndicatorDismissed });
+        },
+
+        isContextIndicatorDismissed: (sessionId) => {
+          const { contextAppliedIndicatorDismissed } = get();
+          return contextAppliedIndicatorDismissed.has(sessionId);
         },
       }),
       {

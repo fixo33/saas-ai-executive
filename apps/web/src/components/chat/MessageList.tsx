@@ -11,25 +11,31 @@ import { UIMessage } from 'ai';
 import { cn } from '@/lib/utils';
 import { ResponseType, FallbackReason } from '@saas-ai-executive/shared';
 import { Citation } from '@/types/models';
+import { CompanyContext } from '@/types/company-context';
 import { CitationCard } from './CitationCard';
 import { DocumentViewerModal } from './DocumentViewerModal';
 import { ResponseTypeBadge } from './ResponseTypeBadge';
 import { FallbackDisclaimer } from './FallbackDisclaimer';
+import { ContextAppliedIndicator } from './context-applied-indicator';
 
 interface MessageListProps {
   messages: UIMessage[];
   isLoading: boolean;
   className?: string;
   language?: 'en' | 'es';
+  companyContext?: CompanyContext;
 }
 
-export function MessageList({ messages, isLoading, className, language = 'es' }: MessageListProps) {
+export function MessageList({ messages, isLoading, className, language = 'es', companyContext }: MessageListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
   // State for document viewer modal
   const [selectedCitation, setSelectedCitation] = useState<Citation | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // State for context applied indicator
+  const [contextIndicatorDismissed, setContextIndicatorDismissed] = useState(false);
 
   // Handle citation click
   const handleCitationClick = useCallback((citation: Citation) => {
@@ -74,6 +80,15 @@ export function MessageList({ messages, isLoading, className, language = 'es' }:
       className={cn("flex-1 p-4", className)}
     >
       <div className="space-y-4 max-w-4xl mx-auto">
+        {/* Context Applied Indicator - shows only on first assistant message */}
+        {companyContext && messages.length > 0 && messages.some(m => m.role === 'assistant') && !contextIndicatorDismissed && (
+          <ContextAppliedIndicator
+            context={companyContext}
+            dismissed={contextIndicatorDismissed}
+            onDismiss={() => setContextIndicatorDismissed(true)}
+          />
+        )}
+
         {messages.map((message) => (
           <div
             key={message.id}

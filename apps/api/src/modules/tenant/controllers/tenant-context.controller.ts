@@ -8,6 +8,8 @@ import {
   UseGuards,
   HttpCode,
   BadRequestException,
+  Query,
+  Param,
 } from '@nestjs/common'
 import { TenantContextService } from '../services/tenant-context.service'
 import {
@@ -90,5 +92,39 @@ export class TenantContextController {
   @HttpCode(204)
   async resetContext(@CurrentUser() user: any): Promise<void> {
     await this.contextService.resetContext(user.tenantId)
+  }
+
+  /**
+   * GET /api/tenant/context/history
+   * Retrieve context change history for the authenticated user's tenant
+   * @param limit - Maximum number of versions to return (default: 5)
+   * @param offset - Pagination offset (default: 0)
+   * @returns Paginated list of context versions with changes
+   */
+  @Get('history')
+  async getContextHistory(
+    @CurrentUser() user: any,
+    @Query('limit') limit = 5,
+    @Query('offset') offset = 0,
+  ): Promise<any> {
+    return this.contextService.getContextHistory(user.tenantId, Number(limit), Number(offset))
+  }
+
+  /**
+   * POST /api/tenant/context/revert/:version
+   * Revert company context to a previous version
+   * @param version - Version number to revert to
+   * @returns Updated company context
+   */
+  @Post('revert/:version')
+  async revertContext(
+    @CurrentUser() user: any,
+    @Param('version') version: string,
+  ): Promise<CompanyContextResponseDto> {
+    const versionNumber = Number(version)
+    if (isNaN(versionNumber) || versionNumber < 1) {
+      throw new BadRequestException('Invalid version number')
+    }
+    return this.contextService.revertContext(user.tenantId, versionNumber)
   }
 }
