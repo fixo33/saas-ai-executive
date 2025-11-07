@@ -1,0 +1,73 @@
+{
+  "audio": {
+    "transcription": "Transcripción",
+    "transcribedFromAudio": "Transcrito desde audio",
+    "transcriptionConfidence": "Confianza de transcripción",
+    "weakTranscription": "Transcripción débil ({confidence}% segura)",
+    "uploadingAudio": "Subiendo audio...",
+    "processingTranscription": "Procesando transcripción...",
+    "audioUploadError": "Error al subir audio",
+    "audioTranscriptionError": "Error al transcribir audio",
+    "retry": "Reintentar",
+    "typeManually": "Escribir manualmente",
+    "playOriginalAudio": "Reproducir audio original",
+    "time": "Tiempo: {duration}s",
+    "duration": "Duración: {duration} segundos",
+    "downloadAudio": "Descargar audio",
+    "editTranscription": "Editar transcripción",
+    "save": "Guardar",
+    "progress": "Progreso: {percent}% subido",
+    "excellent": "Excelente",
+    "good": "Buena",
+    "acceptable": "Aceptable",
+    "fair": "Regular",
+    "weak": "Débil",
+    "veryLow": "Muy baja",
+    "low": "Baja",
+    "confidence": "confianza",
+    "playback": {
+      "title": "Reproducción de Audio",
+      "transcriptionLabel": "Transcripción:",
+      "confidenceLabel": "Confianza de transcripción:",
+      "durationLabel": "Duración:",
+      "close": "Cerrar",
+      "download": "Descargar"
+    },
+    "upload": {
+      "title": "Subida de Audio",
+      "uploading": "Subiendo audio... {progress}%",
+      "processing": "Procesando transcripción...",
+      "complete": "Subida completa",
+      "error": "Error en la subida",
+      "progress": "Progreso",
+      "processingLabel": "Procesando...",
+      "estimatedTime": "Tiempo estimado: {time}",
+      "completed": "completado",
+      "cancel": "Cancelar",
+      "continue": "Continuar",
+      "uploadComplete": "Tu audio ha sido subido y procesado correctamente"
+    },
+    "errors": {
+      "uploadFailed": {
+        "title": "Error al subir audio",
+        "message": "No se pudo subir tu archivo de audio. Por favor, intenta nuevamente o escribe tu mensaje."
+      },
+      "transcriptionFailed": {
+        "title": "Error al transcribir audio",
+        "message": "El audio se subió pero no se pudo transcribir correctamente. Intenta grabar nuevamente o escribe tu mensaje manualmente."
+      },
+      "networkError": {
+        "title": "Error de conexión",
+        "message": "Hay problemas con tu conexión a internet. Verifica tu conexión e intenta nuevamente."
+      },
+      "timeout": {
+        "title": "Tiempo de espera agotado",
+        "message": "La subida está tomando demasiado tiempo. Intenta con un archivo más pequeño o escribe tu mensaje."
+      },
+      "unknown": {
+        "title": "Error desconocido",
+        "message": "Ocurrió un error inesperado. Por favor, intenta nuevamente."
+      }
+    }
+  }
+}

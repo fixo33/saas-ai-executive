@@ -47,6 +47,26 @@ export interface UpdateSessionResponse {
   updated_at: Date;
 }
 
+// Audio upload interfaces
+export interface UploadAudioParams {
+  sessionId: string;
+  file: Blob;
+  onProgress?: (percent: number) => void;
+}
+
+export interface UploadAudioResponse {
+  fileId: string;
+  transcription: string;
+  confidence: number;
+  duration: number;
+}
+
+export interface AudioUploadProgress {
+  status: 'uploading' | 'processing' | 'complete' | 'error';
+  progress: number; // 0-100
+  errorMessage?: string;
+}
+
 /**
  * Hook to fetch all chat sessions with stats
  */
@@ -205,6 +225,9 @@ export function useCreateMessage() {
     session_id: string;
     role: 'user' | 'assistant';
     content: string;
+    input_type?: 'text' | 'audio';
+    audio_file_id?: string;
+    confidence?: number;
     citations?: Citation[];
   }>({
     mutationFn: async (data) => {
@@ -219,5 +242,67 @@ export function useCreateMessage() {
       // Invalidate sessions list to update last_message_preview and updated_at
       queryClient.invalidateQueries({ queryKey: ['chat', 'sessions'] });
     },
+  });
+}
+
+/**
+ * Upload audio file for transcription
+ */
+export async function uploadAudio(params: UploadAudioParams): Promise<UploadAudioResponse> {
+  return new Promise((resolve, reject) => {
+    const formData = new FormData();
+    formData.append('audio', params.file);
+    formData.append('sessionId', params.sessionId);
+
+    const xhr = new XMLHttpRequest();
+
+    // Progress tracking
+    xhr.upload.addEventListener('progress', (e) => {
+      if (e.lengthComputable && params.onProgress) {
+        const percent = Math.round((e.loaded / e.total) * 100);
+        params.onProgress(percent);
+      }
+    });
+
+    xhr.addEventListener('load', () => {
+      if (xhr.status === 200) {
+        try {
+          const response = JSON.parse(xhr.responseText);
+          resolve(response);
+        } catch (error) {
+          reject(new Error('Invalid response from server'));
+        }
+      } else {
+        reject(new Error(`Upload failed: ${xhr.statusText}`));
+      }
+    });
+
+    xhr.addEventListener('error', () => {
+      reject(new Error('Network error during upload'));
+    });
+
+    xhr.addEventListener('timeout', () => {
+      reject(new Error('Upload timeout'));
+    });
+
+    xhr.timeout = 300000; // 5 minutes timeout
+
+    // Get auth token
+    const token = localStorage.getItem('auth_token');
+    if (token) {
+      xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+    }
+
+    xhr.open('POST', '/api/chat/upload-audio');
+    xhr.send(formData);
+  });
+}
+
+/**
+ * Hook to upload audio file with progress tracking
+ */
+export function useUploadAudio() {
+  return useMutation<UploadAudioResponse, Error, UploadAudioParams>({
+    mutationFn: uploadAudio,
   });
 }

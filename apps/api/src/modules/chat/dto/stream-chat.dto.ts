@@ -7,6 +7,8 @@ import {
   IsIn,
   MinLength,
   MaxLength,
+  IsEnum,
+  IsNumber,
 } from 'class-validator';
 
 export class StreamChatDto {
@@ -29,4 +31,16 @@ export class StreamChatDto {
   @IsOptional()
   @IsIn(['es', 'en'])
   language?: 'es' | 'en'; // User's preferred language for AI responses (defaults to 'es')
+
+  @IsOptional()
+  @IsEnum(['text', 'audio'])
+  input_type?: 'text' | 'audio' = 'text'; // Input type for this message
+
+  @IsOptional()
+  @IsUUID()
+  audio_file_id?: string; // Reference to audio file if input_type is 'audio'
+
+  @IsOptional()
+  @IsNumber()
+  confidence?: number; // Transcription confidence score (0-1)
 }

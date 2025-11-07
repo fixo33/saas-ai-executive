@@ -1,0 +1,73 @@
+{
+  "audio": {
+    "transcription": "Transcription",
+    "transcribedFromAudio": "Transcribed from audio",
+    "transcriptionConfidence": "Transcription confidence",
+    "weakTranscription": "Weak transcription ({confidence}% confident)",
+    "uploadingAudio": "Uploading audio...",
+    "processingTranscription": "Processing transcription...",
+    "audioUploadError": "Error uploading audio",
+    "audioTranscriptionError": "Error transcribing audio",
+    "retry": "Retry",
+    "typeManually": "Type manually",
+    "playOriginalAudio": "Play original audio",
+    "time": "Time: {duration}s",
+    "duration": "Duration: {duration} seconds",
+    "downloadAudio": "Download audio",
+    "editTranscription": "Edit transcription",
+    "save": "Save",
+    "progress": "Progress: {percent}% uploaded",
+    "excellent": "Excellent",
+    "good": "Good",
+    "acceptable": "Acceptable",
+    "fair": "Fair",
+    "weak": "Weak",
+    "veryLow": "Very low",
+    "low": "Low",
+    "confidence": "confidence",
+    "playback": {
+      "title": "Audio Playback",
+      "transcriptionLabel": "Transcription:",
+      "confidenceLabel": "Transcription confidence:",
+      "durationLabel": "Duration:",
+      "close": "Close",
+      "download": "Download"
+    },
+    "upload": {
+      "title": "Audio Upload",
+      "uploading": "Uploading audio... {progress}%",
+      "processing": "Processing transcription...",
+      "complete": "Upload complete",
+      "error": "Upload error",
+      "progress": "Progress",
+      "processingLabel": "Processing...",
+      "estimatedTime": "Estimated time: {time}",
+      "completed": "completed",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "uploadComplete": "Your audio has been uploaded and processed successfully"
+    },
+    "errors": {
+      "uploadFailed": {
+        "title": "Audio upload failed",
+        "message": "Could not upload your audio file. Please try again or type your message."
+      },
+      "transcriptionFailed": {
+        "title": "Audio transcription failed",
+        "message": "Audio was uploaded but could not be transcribed correctly. Try recording again or type your message manually."
+      },
+      "networkError": {
+        "title": "Connection error",
+        "message": "There are problems with your internet connection. Check your connection and try again."
+      },
+      "timeout": {
+        "title": "Timeout",
+        "message": "Upload is taking too long. Try with a smaller file or type your message."
+      },
+      "unknown": {
+        "title": "Unknown error",
+        "message": "An unexpected error occurred. Please try again."
+      }
+    }
+  }
+}

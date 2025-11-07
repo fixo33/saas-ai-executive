@@ -357,6 +357,9 @@ export class ChatService {
       session_id: dto.session_id,
       role: 'user',
       content: dto.content,
+      input_type: dto.input_type || 'text',
+      audio_file_id: dto.audio_file_id,
+      confidence: dto.confidence,
     };
     await this.createMessage(
       dto.session_id,
@@ -378,6 +381,9 @@ export class ChatService {
           tenant_id: tenantId,
           language,
           session_id: dto.session_id,
+          message_id: null, // Will be set after message creation
+          input_type: dto.input_type || 'text',
+          confidence: dto.confidence,
           group_ids: dto.group_ids, // 🆕 Epic 7: Pass selected groups to AI worker
           stream: true,
         },
