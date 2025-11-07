@@ -21,8 +21,8 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { ThrottlerGuard } from '@nestjs/throttler';
-import { JwtAuthGuard } from '../../../auth/guards/jwt-auth.guard';
-import { TenantOwnershipGuard } from '../../../auth/guards/tenant-ownership.guard';
+import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
+import { TenantOwnershipGuard } from '../../../common/guards/tenant-ownership.guard';
 import { AudioService } from '../services/audio.service';
 import { UploadAudioDto, AudioUploadResponseDto } from '../dto/upload-audio.dto';
 import {
@@ -104,7 +104,7 @@ export class AudioController {
             'audio/mpga',
           ]);
         }
-        throw new InvalidAudioFileException(validation.error);
+        throw new InvalidAudioFileException(validation.error || 'Invalid audio file');
       }
 
       // Get user info from JWT token

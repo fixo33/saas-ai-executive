@@ -67,14 +67,15 @@ export class WhisperClient {
 
       const processingTime = Date.now() - startTime;
 
+      const transcriptionResult = transcription as any; // Type assertion for OpenAI response
       const result: WhisperResponse = {
-        text: transcription.text,
+        text: transcriptionResult.text,
         language: language || 'auto',
       };
 
       // Note: Whisper API doesn't directly provide confidence scores in all cases
       // We'll estimate confidence based on text quality and processing
-      result.confidence = this.estimateConfidence(transcription.text);
+      result.confidence = this.estimateConfidence(transcriptionResult.text);
 
       this.logger.log(
         `Transcription completed in ${processingTime}ms, confidence: ${result.confidence}`,
@@ -120,7 +121,7 @@ export class WhisperClient {
     audioPath: string,
     language?: string,
   ): Promise<WhisperResponse> {
-    let lastError: Error;
+    let lastError: Error = new Error('Unknown error');
 
     for (let attempt = 1; attempt <= audioConfig.WHISPER_RETRY_ATTEMPTS; attempt++) {
       try {

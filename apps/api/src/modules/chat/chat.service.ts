@@ -162,7 +162,7 @@ export class ChatService {
       }
 
       content = audioFile.transcription;
-      confidence = audioFile.confidence;
+      confidence = audioFile.confidence || undefined;
 
       this.logger.log(`Message created from audio transcription: ${audioFileId}`);
     }
