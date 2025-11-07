@@ -6,6 +6,7 @@ import { CorrelationIdInterceptor } from './common/interceptors/correlation-id.i
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { configureSentry } from './config/sentry.config';
 import * as bodyParser from 'body-parser';
+import helmet from 'helmet';
 
 async function bootstrap() {
   // Configure Sentry error tracking (only in production)
@@ -14,6 +15,31 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     rawBody: true, // Enable raw body for webhook signature verification
   });
+
+  // Configure Security Headers with Helmet
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'"], // Allow inline styles for UI libraries
+          scriptSrc: ["'self'"], // Only allow scripts from same origin
+          imgSrc: ["'self'", 'data:', 'https:'], // Allow images from same origin, data URIs, and HTTPS
+          connectSrc: ["'self'"], // API calls only to same origin
+          fontSrc: ["'self'", 'data:'],
+          objectSrc: ["'none'"],
+          mediaSrc: ["'self'"],
+          frameSrc: ["'none'"],
+        },
+      },
+      crossOriginEmbedderPolicy: false, // Disable for compatibility with third-party resources
+      hsts: {
+        maxAge: 31536000, // 1 year
+        includeSubDomains: true,
+        preload: true,
+      },
+    }),
+  );
 
   // Configurar CORS
   app.enableCors({
@@ -28,6 +54,7 @@ async function bootstrap() {
       'Content-Type',
       'Authorization',
       'X-Requested-With',
+      'X-CSRF-Token', // CSRF protection token
       'Accept',
       'Origin',
       'x-tenant-id',

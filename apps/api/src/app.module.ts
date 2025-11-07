@@ -47,6 +47,11 @@ import { CacheService } from './common/services/cache.service';
         ttl: 60000, // Time window: 60 seconds (1 minute)
         limit: 10, // Max 10 streaming requests per time window
       },
+      {
+        name: 'context-update',
+        ttl: 3600000, // Time window: 1 hour (3600 seconds)
+        limit: 10, // Max 10 context updates per hour per tenant
+      },
     ]),
     HttpModule.register({
       timeout: 300000, // 5 minutes

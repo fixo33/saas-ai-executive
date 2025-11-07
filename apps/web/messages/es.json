@@ -234,6 +234,37 @@
     "citations": {
       "title": "Fuentes"
     },
+    "audio": {
+      "recordButton": "Grabar audio",
+      "recording": "Grabando...",
+      "paused": "Pausado",
+      "send": "Enviar audio",
+      "cancel": "Cancelar",
+      "pause": "Pausa",
+      "resume": "Reanudar",
+      "play": "Reproducir",
+      "stop": "Detener",
+      "reRecord": "Re-grabar",
+      "fileSize": "Tamaño: {size} KB",
+      "duration": "Duración: {duration}",
+      "microphone": {
+        "good": "Bueno",
+        "ok": "Aceptable",
+        "poor": "Pobre",
+        "noSignal": "Sin señal"
+      },
+      "errors": {
+        "permissionDenied": "Permiso de micrófono denegado",
+        "notFound": "Micrófono no encontrado",
+        "notSupported": "Tu navegador no soporta grabación de audio",
+        "generic": "Error al grabar audio. Intenta de nuevo."
+      },
+      "limits": {
+        "recordingInProgress": "Grabación en progreso. Máximo 5 minutos.",
+        "almostComplete": "Grabación casi completa ({time} restantes)",
+        "maxDuration": "Duración máxima alcanzada"
+      }
+    },
     "trialBanner": "Estás en período de prueba. {days} días restantes.",
     "subscriptionRequired": "Tu suscripción ha expirado. Por favor contacta soporte para reactivar."
   },

@@ -2,11 +2,12 @@
 
 import { useState, useRef, KeyboardEvent, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Loader2, Send, Mic, Paperclip } from 'lucide-react';
+import { Loader2, Send, Mic, Paperclip, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useDocumentGroups } from '@/lib/api/document-groups';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Folder } from 'lucide-react';
+import AudioRecorder from './audio-recorder';
 
 interface MessageInputProps {
   value?: string;
@@ -15,6 +16,7 @@ interface MessageInputProps {
   disabled?: boolean;
   placeholder?: string;
   className?: string;
+  onAudioMessage?: (audioBlob: Blob) => void;
 }
 
 export function MessageInput({
@@ -23,7 +25,8 @@ export function MessageInput({
   onSubmit,
   disabled = false,
   placeholder = "Haz una pregunta estratégica sobre tu negocio...",
-  className
+  className,
+  onAudioMessage
 }: MessageInputProps) {
   const [isComposing, setIsComposing] = useState(false);
   const inputRef = useRef<any>(null);
@@ -34,6 +37,9 @@ export function MessageInput({
   const [suggestions, setSuggestions] = useState<Array<{id: string, name: string, mention: string, description?: string}>>([]);
   const [cursorPosition, setCursorPosition] = useState(0);
   const [mentionStartIndex, setMentionStartIndex] = useState(-1);
+
+  // Audio recorder state
+  const [showAudioRecorder, setShowAudioRecorder] = useState(false);
 
   const groups = groupsData?.groups || [];
 
@@ -148,6 +154,24 @@ export function MessageInput({
     if (value?.trim() && !disabled) {
       onSubmit(e);
     }
+  };
+
+  // Audio recorder handlers
+  const handleAudioRecorded = (audioBlob: Blob) => {
+    setShowAudioRecorder(false);
+    if (onAudioMessage) {
+      onAudioMessage(audioBlob);
+    }
+  };
+
+  const handleAudioError = (error: string) => {
+    console.error('Audio recording error:', error);
+    setShowAudioRecorder(false);
+    // You could show a toast notification here
+  };
+
+  const handleAudioCancel = () => {
+    setShowAudioRecorder(false);
   };
 
   const isSendDisabled = disabled || !value?.trim() || value.trim().length === 0;
@@ -265,6 +289,8 @@ export function MessageInput({
                     variant="ghost"
                     className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
                     aria-label="Grabar audio"
+                    onClick={() => setShowAudioRecorder(true)}
+                    disabled={disabled}
                   >
                     <Mic className="h-4 w-4" />
                   </Button>
@@ -303,6 +329,37 @@ export function MessageInput({
           <kbd className="px-1.5 py-0.5 bg-muted/50 rounded text-xs ml-1">Shift+Enter</kbd> nueva línea
         </div>
       </form>
+
+      {/* Audio Recorder Modal */}
+      {showAudioRecorder && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-background rounded-lg shadow-xl max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+            {/* Modal header */}
+            <div className="flex items-center justify-between p-4 border-b">
+              <h2 className="text-lg font-semibold">Grabar Audio</h2>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleAudioCancel}
+                className="h-8 w-8 p-0"
+                aria-label="Cerrar"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+
+            {/* Modal body */}
+            <div className="p-4">
+              <AudioRecorder
+                onAudioRecorded={handleAudioRecorded}
+                onError={handleAudioError}
+                onCancel={handleAudioCancel}
+                disabled={disabled}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

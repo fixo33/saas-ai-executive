@@ -251,3 +251,22 @@ model ContextVersion {
   @@index([tenantId, version])
   @@map("context_versions")
 }
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  tenantId    String   @map("tenant_id")
+  userId      String   @map("user_id")
+  operation   String   @db.VarChar(50)  // CREATE, UPDATE, PATCH, DELETE, REVERT
+  entityType  String   @map("entity_type") @db.VarChar(50)  // CONTEXT, USER, DOCUMENT, etc.
+  entityId    String?  @map("entity_id")  // ID of the entity being modified
+  oldValue    Json?    @map("old_value")  // Previous state
+  newValue    Json?    @map("new_value")  // New state
+  ipAddress   String?  @map("ip_address") @db.VarChar(45)  // IPv4 or IPv6
+  userAgent   String?  @map("user_agent") @db.VarChar(500)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([tenantId, createdAt])
+  @@index([userId])
+  @@index([operation])
+  @@map("audit_logs")
+}

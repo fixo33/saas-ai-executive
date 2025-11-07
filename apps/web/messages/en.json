@@ -234,6 +234,37 @@
     "citations": {
       "title": "Sources"
     },
+    "audio": {
+      "recordButton": "Record audio",
+      "recording": "Recording...",
+      "paused": "Paused",
+      "send": "Send audio",
+      "cancel": "Cancel",
+      "pause": "Pause",
+      "resume": "Resume",
+      "play": "Play",
+      "stop": "Stop",
+      "reRecord": "Re-record",
+      "fileSize": "Size: {size} KB",
+      "duration": "Duration: {duration}",
+      "microphone": {
+        "good": "Good",
+        "ok": "OK",
+        "poor": "Poor",
+        "noSignal": "No signal"
+      },
+      "errors": {
+        "permissionDenied": "Microphone permission denied",
+        "notFound": "No microphone found",
+        "notSupported": "Browser doesn't support audio recording",
+        "generic": "Audio recording error. Please try again."
+      },
+      "limits": {
+        "recordingInProgress": "Recording in progress. Maximum 5 minutes.",
+        "almostComplete": "Recording almost complete ({time} remaining)",
+        "maxDuration": "Maximum duration reached"
+      }
+    },
     "trialBanner": "You're on a trial. {days} days remaining.",
     "subscriptionRequired": "Your subscription has expired. Please contact support to reactivate."
   },
