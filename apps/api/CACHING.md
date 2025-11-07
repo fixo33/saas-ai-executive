@@ -187,35 +187,22 @@ sudo systemctl start redis
 
 ## Monitoring
 
-### Health Check Endpoint
+### Cache Health Monitoring
 
-```bash
-GET /health/redis
+To check Redis cache availability programmatically, use the `CacheService.isRedisAvailable()` method:
+
+```typescript
+const isHealthy = this.cacheService.isRedisAvailable()
 ```
 
-**Response (Healthy):**
-```json
-{
-  "status": "healthy",
-  "timestamp": "2025-01-06T18:00:00.000Z",
-  "details": {
-    "available": true,
-    "enabled": true
-  }
-}
+You can also retrieve detailed stats:
+
+```typescript
+const stats = await this.cacheService.getStats()
+// Returns: { available: boolean, enabled: boolean, info?: string }
 ```
 
-**Response (Unhealthy):**
-```json
-{
-  "status": "unhealthy",
-  "timestamp": "2025-01-06T18:00:00.000Z",
-  "details": {
-    "available": false,
-    "enabled": true
-  }
-}
-```
+**Note:** A dedicated `/health/redis` HTTP endpoint can be added in future if load balancer health checks require it.
 
 ### Metrics API
 

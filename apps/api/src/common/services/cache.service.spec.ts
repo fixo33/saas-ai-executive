@@ -1,5 +1,4 @@
 import { Test, TestingModule } from '@nestjs/testing'
-import { CacheService } from './cache.service'
 
 // Create a mock Redis class
 const mockRedisInstance = {
@@ -21,36 +20,48 @@ const mockRedisInstance = {
   }),
 }
 
+// CRITICAL: Mock config module BEFORE importing CacheService
+// This prevents real Redis connection attempts during test initialization
+jest.mock('../../config/cache.config', () => ({
+  cacheConfig: {
+    enabled: true, // Enable cache for tests (we'll inject mock Redis)
+    ttl: 3600,
+    redisUrl: 'redis://test', // Invalid URL prevents real connections
+    redisHost: 'test-host',
+    redisPort: 9999, // Non-standard port
+    redisPassword: undefined,
+    redisDb: 0,
+    maxRetries: 0, // CRITICAL: Zero retries prevents long timeouts
+    retryDelay: 1,
+  },
+}))
+
 // Mock ioredis module
 jest.mock('ioredis', () => {
   return jest.fn().mockImplementation(() => mockRedisInstance)
 })
 
+// Import AFTER mocks are configured
+import { CacheService } from './cache.service'
+
 describe('CacheService', () => {
   let service: CacheService
 
   beforeEach(async () => {
-    // Reset environment
-    process.env.CACHE_ENABLED = 'true'
-    process.env.REDIS_URL = 'redis://localhost:6379'
-
     // Clear all mocks
     jest.clearAllMocks()
 
-    // Create module
+    // Create module - constructor won't try to connect because cacheConfig.enabled = false
     const module: TestingModule = await Test.createTestingModule({
       providers: [CacheService],
     }).compile()
 
     service = module.get<CacheService>(CacheService)
 
-    // Simulate Redis being available
+    // Manually inject mock Redis instance and mark as available for tests
+    // This allows us to test Redis operations without real connections
+    ;(service as any).redis = mockRedisInstance
     ;(service as any).isAvailable = true
-  })
-
-  afterEach(() => {
-    delete process.env.CACHE_ENABLED
-    delete process.env.REDIS_URL
   })
 
   describe('get()', () => {
@@ -97,7 +108,7 @@ describe('CacheService', () => {
 
       await service.set('test-key', testData, 3600)
 
-      expect(mockRedis.setex).toHaveBeenCalledWith(
+      expect(mockRedisInstance.setex).toHaveBeenCalledWith(
         'test-key',
         3600,
         JSON.stringify(testData),
@@ -109,7 +120,7 @@ describe('CacheService', () => {
 
       await service.set('test-key', { foo: 'bar' })
 
-      expect(mockRedis.setex).toHaveBeenCalledWith(
+      expect(mockRedisInstance.setex).toHaveBeenCalledWith(
         'test-key',
         3600, // Default from config
         expect.any(String),
@@ -127,7 +138,7 @@ describe('CacheService', () => {
 
       await service.set('test-key', { foo: 'bar' })
 
-      expect(mockRedis.setex).not.toHaveBeenCalled()
+      expect(mockRedisInstance.setex).not.toHaveBeenCalled()
     })
   })
 
@@ -138,7 +149,7 @@ describe('CacheService', () => {
       const result = await service.del('test-key')
 
       expect(result).toBe(1)
-      expect(mockRedis.del).toHaveBeenCalledWith('test-key')
+      expect(mockRedisInstance.del).toHaveBeenCalledWith('test-key')
     })
 
     it('should delete multiple keys', async () => {
@@ -147,14 +158,14 @@ describe('CacheService', () => {
       const result = await service.del(['key1', 'key2', 'key3'])
 
       expect(result).toBe(3)
-      expect(mockRedis.del).toHaveBeenCalledWith('key1', 'key2', 'key3')
+      expect(mockRedisInstance.del).toHaveBeenCalledWith('key1', 'key2', 'key3')
     })
 
     it('should return 0 when empty array provided', async () => {
       const result = await service.del([])
 
       expect(result).toBe(0)
-      expect(mockRedis.del).not.toHaveBeenCalled()
+      expect(mockRedisInstance.del).not.toHaveBeenCalled()
     })
 
     it('should return 0 on Redis error', async () => {
@@ -173,8 +184,8 @@ describe('CacheService', () => {
 
       const result = await service.invalidatePattern('tenant:*')
 
-      expect(mockRedis.keys).toHaveBeenCalledWith('tenant:*')
-      expect(mockRedis.del).toHaveBeenCalledWith('key1', 'key2', 'key3')
+      expect(mockRedisInstance.keys).toHaveBeenCalledWith('tenant:*')
+      expect(mockRedisInstance.del).toHaveBeenCalledWith('key1', 'key2', 'key3')
       expect(result).toBe(3)
     })
 
@@ -184,7 +195,7 @@ describe('CacheService', () => {
       const result = await service.invalidatePattern('tenant:*')
 
       expect(result).toBe(0)
-      expect(mockRedis.del).not.toHaveBeenCalled()
+      expect(mockRedisInstance.del).not.toHaveBeenCalled()
     })
 
     it('should handle Redis error gracefully', async () => {
@@ -282,7 +293,7 @@ describe('CacheService', () => {
 
       await service.flushAll()
 
-      expect(mockRedis.flushall).toHaveBeenCalled()
+      expect(mockRedisInstance.flushall).toHaveBeenCalled()
     })
 
     it('should not flush in production', async () => {
@@ -290,7 +301,7 @@ describe('CacheService', () => {
 
       await service.flushAll()
 
-      expect(mockRedis.flushall).not.toHaveBeenCalled()
+      expect(mockRedisInstance.flushall).not.toHaveBeenCalled()
     })
   })
 
@@ -300,7 +311,7 @@ describe('CacheService', () => {
 
       await service.onModuleDestroy()
 
-      expect(mockRedis.quit).toHaveBeenCalled()
+      expect(mockRedisInstance.quit).toHaveBeenCalled()
     })
 
     it('should handle quit errors gracefully', async () => {
@@ -322,8 +333,8 @@ describe('CacheService', () => {
     })
 
     it('should fallback to working state on Redis failure', async () => {
-      mockRedis.get.mockRejectedValue(new Error('Connection lost'))
-      mockRedis.set.mockRejectedValue(new Error('Connection lost'))
+      mockRedisInstance.get.mockRejectedValue(new Error('Connection lost'))
+      mockRedisInstance.setex.mockRejectedValue(new Error('Connection lost'))
 
       // Should not throw errors
       await expect(service.get('key')).resolves.toBeNull()

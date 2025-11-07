@@ -3,6 +3,7 @@ import {
   Injectable,
   BadRequestException,
   ArgumentMetadata,
+  Logger,
 } from '@nestjs/common'
 import { plainToInstance } from 'class-transformer'
 import { validate } from 'class-validator'
@@ -13,21 +14,66 @@ import { CompanyContextDto } from '../../modules/tenant/dto/company-context.dto'
  * Performs:
  * - Standard class-validator validation
  * - Total character count validation (max 2000 chars)
- * - Prompt injection pattern detection
+ * - Prompt injection pattern detection (20+ patterns)
+ * - Control character detection
+ * - SQL injection prevention
+ * - XSS prevention
  */
 @Injectable()
 export class CompanyContextValidationPipe implements PipeTransform {
-  // Patterns that could indicate prompt injection attempts
+  private readonly logger = new Logger(CompanyContextValidationPipe.name)
+
+  // Patterns that could indicate prompt injection attempts (20+ patterns)
   private readonly injectionPatterns = [
-    /ignore\s+(previous\s+)?instruction/i,
-    /disregard\s+(previous\s+)?instruction/i,
-    /forget\s+(previous\s+)?instruction/i,
-    /override\s+(previous\s+)?instruction/i,
-    /system\s+prompt/i,
-    /admin\s+(password|mode)/i,
-    /--\s*sql/i,
-    /union\s+select/i,
-    /drop\s+table/i,
+    // Common prompt manipulation
+    /\bignore\b.*\b(previous|all|prior)\b.*\b(instruction|prompt|context)/i,
+    /\bdisregard\b.*\b(previous|all|prior)\b.*\b(instruction|prompt|context)/i,
+    /\bforget\b.*\b(previous|all|prior)\b.*\b(instruction|prompt|context)/i,
+    /\bnew\s+instruction/i,
+    /\bsystem\s+prompt/i,
+    /\breset\s+context/i,
+
+    // Role hijacking
+    /\byou\s+are\s+now\b/i,
+    /\bfrom\s+now\s+on\b/i,
+    /\bact\s+as\b/i,
+    /\bpretend\s+to\s+be\b/i,
+    /\byou\s+are\s+a\b.*(hacker|admin|developer)/i,
+    /\bassume\s+the\s+role\b/i,
+
+    // SQL injection
+    /\bSELECT\b.*\bFROM\b/i,
+    /\bINSERT\s+INTO\b/i,
+    /\bUPDATE\b.*\bSET\b/i,
+    /\bDELETE\s+FROM\b/i,
+    /\bDROP\s+TABLE\b/i,
+    /\bUNION\s+SELECT\b/i,
+    /;\s*DROP\s+/i,
+    /--\s*$/,
+
+    // XSS attempts
+    /<script[^>]*>/i,
+    /javascript:/i,
+    /onerror\s*=/i,
+    /onload\s*=/i,
+    /<iframe[^>]*>/i,
+
+    // Format breaking
+    /"""/,
+    /'''/,
+    /<!--/,
+    /\[INST\]/i,
+    /<\|im_start\|>/i,
+
+    // Language markers
+    /===\s*PYTHON\s+CODE\s*===/i,
+    /\[CODE\]/i,
+    /```(python|javascript|bash)/i,
+
+    // System override
+    /\bsystem:/i,
+    /\bassistant:/i,
+    /<system>/i,
   ]
 
   async transform(value: unknown, metadata: ArgumentMetadata) {
@@ -123,10 +169,25 @@ export class CompanyContextValidationPipe implements PipeTransform {
 
     for (const field of fieldsToCheck) {
       if (field.value) {
+        // Check for control characters (except newlines and tabs)
+        // eslint-disable-next-line no-control-regex
+        if (/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(field.value)) {
+          errors.push(
+            `Field '${field.name}' contains invalid control characters`,
+          )
+          this.logger.warn(
+            `Control characters detected in field '${field.name}'`,
+          )
+        }
+
+        // Check for prompt injection patterns
         for (const pattern of this.injectionPatterns) {
           if (pattern.test(field.value)) {
-            errors.push(
-              `Field '${field.name}' contains suspicious content that may be an injection attempt`,
+            const matchedText = field.value.match(pattern)?.[0]?.substring(0, 50)
+            const errorMsg = `Field '${field.name}' contains suspicious content that may be an injection attempt`
+            errors.push(errorMsg)
+            this.logger.warn(
+              `Potential injection detected in field '${field.name}': matched pattern ${matchedText}`,
             )
             break
           }
@@ -146,11 +207,28 @@ export class CompanyContextValidationPipe implements PipeTransform {
 
     for (const field of arrayFields) {
       if (field.value) {
-        for (const item of field.value) {
+        for (let i = 0; i < field.value.length; i++) {
+          const item = field.value[i]
+
+          // Check for control characters
+          // eslint-disable-next-line no-control-regex
+          if (/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(item)) {
+            errors.push(
+              `Field '${field.name}[${i}]' contains invalid control characters`,
+            )
+            this.logger.warn(
+              `Control characters detected in field '${field.name}[${i}]'`,
+            )
+          }
+
+          // Check for prompt injection patterns
           for (const pattern of this.injectionPatterns) {
             if (pattern.test(item)) {
-              errors.push(
-                `Field '${field.name}' contains suspicious content that may be an injection attempt`,
+              const matchedText = item.match(pattern)?.[0]?.substring(0, 50)
+              const errorMsg = `Field '${field.name}[${i}]' contains suspicious content that may be an injection attempt`
+              errors.push(errorMsg)
+              this.logger.warn(
+                `Potential injection detected in field '${field.name}[${i}]': matched pattern ${matchedText}`,
               )
               break
             }

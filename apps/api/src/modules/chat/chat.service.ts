@@ -137,13 +137,46 @@ export class ChatService {
       throw new ForbiddenException('Session does not belong to this tenant');
     }
 
+    // Handle audio file if provided
+    let content = dto.content;
+    let inputType = dto.input_type || 'text';
+    let audioFileId = dto.audio_file_id;
+    let confidence = dto.confidence;
+
+    // If audioFileId is provided, fetch the transcription
+    if (audioFileId && inputType === 'audio') {
+      const audioFile = await this.prisma.audioFile.findFirst({
+        where: {
+          id: audioFileId,
+          userId, // Ensure user owns the audio file
+          sessionId, // Ensure audio file belongs to this session
+        },
+      });
+
+      if (!audioFile) {
+        throw new ForbiddenException('Audio file not found or access denied');
+      }
+
+      if (!audioFile.transcription) {
+        throw new ForbiddenException('Audio transcription not available');
+      }
+
+      content = audioFile.transcription;
+      confidence = audioFile.confidence;
+
+      this.logger.log(`Message created from audio transcription: ${audioFileId}`);
+    }
+
     // Create message and update session timestamp in a transaction
     const result = await this.prisma.$transaction(async (tx) => {
       const message = await tx.chatMessage.create({
         data: {
           sessionId,
           role: dto.role,
-          content: dto.content,
+          content,
+          inputType,
+          audioFileId,
+          confidence,
           citations: (dto.citations as any) || undefined,
         },
       });

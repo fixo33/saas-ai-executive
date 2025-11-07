@@ -59,6 +59,7 @@ model User {
   updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
   chatSessions          ChatSession[]
   sessions              Session[]
+  audioFiles            AudioFile[]
   tenant                Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId])
@@ -154,9 +155,10 @@ model ChatSession {
   title     String        @db.VarChar(255)
   createdAt DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
-  messages  ChatMessage[]
-  tenant    Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages   ChatMessage[]
+  audioFiles AudioFile[]
+  tenant     Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, userId])
   @@map("chat_sessions")
@@ -167,13 +169,46 @@ model ChatMessage {
   sessionId          String      @map("session_id")
   role               String      @db.VarChar(20)
   content            String
+  inputType          String      @default("text") @map("input_type") @db.VarChar(10)
+  audioFileId        String?     @map("audio_file_id") @unique
+  confidence         Float?      @db.Real
   citations          Json?
   contextVersionUsed Int?        @map("context_version_used")
   createdAt          DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
   session            ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  audioFile          AudioFile?  @relation(fields: [audioFileId], references: [id], onDelete: SetNull)
 
   @@index([sessionId, createdAt])
   @@map("chat_messages")
+}
+
+model AudioFile {
+  id            String   @id @default(uuid())
+  sessionId     String   @map("session_id")
+  userId        String   @map("user_id")
+  fileName      String   @map("file_name") @db.VarChar(255)
+  mimeType      String   @map("mime_type") @db.VarChar(50)
+  fileSize      Int      @map("file_size")
+  transcription String?  @db.Text
+  confidence    Float?   @db.Real
+  duration      Float?   @db.Real
+  language      String?  @db.VarChar(10)
+  status        String   @default("pending") @db.VarChar(20)
+  errorMessage  String?  @map("error_message")
+  filePath      String   @map("file_path") @db.VarChar(500)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt     DateTime @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  session     ChatSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chatMessage ChatMessage?
+
+  @@index([sessionId, createdAt])
+  @@index([userId, status])
+  @@index([expiresAt])
+  @@map("audio_files")
 }
 
 model DocumentChunk {

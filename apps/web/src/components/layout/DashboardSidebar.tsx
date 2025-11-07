@@ -56,6 +56,7 @@ const ChatSessionItem = memo(({
 }) => {
   const [isHovered, setIsHovered] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const deleteSession = useDeleteSession();
   const removeSession = useChatStore((state) => state.removeSession);
   const pathname = usePathname();
@@ -65,11 +66,34 @@ const ChatSessionItem = memo(({
     return text.substring(0, maxLength) + '...';
   };
 
+  const handleMouseEnter = () => {
+    setIsHovered(true);
+  };
+
+  const handleMouseLeave = () => {
+    // Don't hide the menu if it's open - let the user interact with the dropdown
+    if (!isMenuOpen) {
+      setIsHovered(false);
+    }
+  };
+
+  const handleMenuOpenChange = (open: boolean) => {
+    setIsMenuOpen(open);
+    if (!open) {
+      // Small delay to allow menu to close before hiding the trigger
+      setTimeout(() => {
+        setIsHovered(false);
+      }, 100);
+    }
+  };
+
   const handleDeleteSession = async () => {
     try {
       await deleteSession.mutateAsync(session.id);
       removeSession(session.id);
       setShowDeleteDialog(false);
+      setIsMenuOpen(false);
+      setIsHovered(false);
 
       // If deleted session was current, redirect to chat
       if (pathname === `/chat/${session.id}`) {
@@ -78,6 +102,8 @@ const ChatSessionItem = memo(({
     } catch (error) {
       console.error('Failed to delete session:', error);
       setShowDeleteDialog(false);
+      setIsMenuOpen(false);
+      setIsHovered(false);
     }
   };
 
@@ -88,8 +114,8 @@ const ChatSessionItem = memo(({
           ? 'bg-primary/10 text-primary'
           : 'hover:bg-card/80 text-sidebar-accent-foreground hover:text-primary'
       } ${isCollapsed ? 'flex justify-center' : ''}`}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
       role="listitem"
     >
       <Link
@@ -113,7 +139,7 @@ const ChatSessionItem = memo(({
       {/* Three-dots menu - Only show when not collapsed and hovered */}
       {!isCollapsed && isHovered && (
         <div className="absolute top-2 right-2">
-          <DropdownMenu>
+          <DropdownMenu open={isMenuOpen} onOpenChange={handleMenuOpenChange}>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
@@ -142,7 +168,16 @@ const ChatSessionItem = memo(({
       )}
 
       {/* Delete Confirmation Dialog */}
-      <Dialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+      <Dialog
+        open={showDeleteDialog}
+        onOpenChange={(open) => {
+          setShowDeleteDialog(open);
+          if (!open) {
+            setIsMenuOpen(false);
+            setIsHovered(false);
+          }
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Delete Conversation</DialogTitle>
@@ -154,7 +189,11 @@ const ChatSessionItem = memo(({
           <DialogFooter>
             <Button
               variant="outline"
-              onClick={() => setShowDeleteDialog(false)}
+              onClick={() => {
+                setShowDeleteDialog(false);
+                setIsMenuOpen(false);
+                setIsHovered(false);
+              }}
               disabled={deleteSession.isPending}
             >
               Cancel
