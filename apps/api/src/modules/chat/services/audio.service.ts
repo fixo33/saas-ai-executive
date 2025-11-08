@@ -5,6 +5,7 @@ import { promises as fs } from 'fs';
 import { join } from 'path';
 import { audioConfig } from '../../../config/audio.config';
 import { WhisperClient } from './whisper.client';
+import { AudioCacheService } from './audio-cache.service';
 
 export interface ValidationResult {
   valid: boolean;
@@ -27,6 +28,7 @@ export class AudioService {
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     private readonly whisperClient: WhisperClient,
+    private readonly audioCacheService: AudioCacheService,
   ) {
     this.tempDir = audioConfig.AUDIO_TEMP_DIR;
     this.ensureTempDirectory();
@@ -134,6 +136,38 @@ export class AudioService {
 
       this.logger.log(`Starting transcription for audio file: ${audioFileId}`);
 
+      // Generate file hash for caching
+      const fileHash = await this.audioCacheService.generateFileHash(audioFile.filePath);
+
+      // Check cache first
+      const cachedResult = await this.audioCacheService.getFromCache(fileHash);
+      if (cachedResult) {
+        this.logger.log(`Cache hit for audio file: ${audioFileId}, confidence: ${cachedResult.confidence}`);
+
+        const result: TranscriptionResult = {
+          transcription: cachedResult.transcription,
+          confidence: cachedResult.confidence,
+          duration: 0, // Not stored in cache
+          language: cachedResult.language,
+        };
+
+        // Update database with cached result
+        await this.prisma.audioFile.update({
+          where: { id: audioFileId },
+          data: {
+            transcription: result.transcription,
+            confidence: result.confidence,
+            duration: result.duration,
+            language: result.language,
+            status: 'completed',
+          },
+        });
+
+        return result;
+      }
+
+      this.logger.log(`Cache miss for audio file: ${audioFileId}, calling Whisper API`);
+
       // Call Whisper API with retry logic
       const whisperResult = await this.whisperClient.transcribeWithRetry(
         audioFile.filePath,
@@ -147,6 +181,18 @@ export class AudioService {
         language: whisperResult.language,
       };
 
+      // Save to cache for future use
+      await this.audioCacheService.saveToCache(
+        fileHash,
+        result.transcription,
+        result.confidence,
+        result.language,
+      );
+
+      this.logger.log(
+        `Transcription completed and cached for audio file: ${audioFileId}, confidence: ${result.confidence}`,
+      );
+
       // Update database with transcription result
       await this.prisma.audioFile.update({
         where: { id: audioFileId },
@@ -158,10 +204,6 @@ export class AudioService {
           status: 'completed',
         },
       });
-
-      this.logger.log(
-        `Transcription completed for audio file: ${audioFileId}, confidence: ${result.confidence}`,
-      );
 
       return result;
     } catch (error) {

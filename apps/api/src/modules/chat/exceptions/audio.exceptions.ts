@@ -4,11 +4,12 @@ import { HttpException, HttpStatus } from '@nestjs/common';
  * Exception thrown when an invalid audio file is provided
  */
 export class InvalidAudioFileException extends HttpException {
-  constructor(message: string) {
+  constructor(message: string, userMessage?: string) {
     super(
       {
         error: 'InvalidAudioFile',
         message,
+        userMessage: userMessage || 'Unable to upload audio. Please try again.',
         code: 'AUDIO_INVALID_FILE',
       },
       HttpStatus.BAD_REQUEST,
@@ -25,6 +26,7 @@ export class AudioFileTooLargeException extends HttpException {
       {
         error: 'AudioFileTooLarge',
         message: `Audio file size ${actualSize} bytes exceeds maximum allowed size of ${maxSize} bytes`,
+        userMessage: 'This audio file is too large (max 25MB). Please record a shorter message.',
         code: 'AUDIO_FILE_TOO_LARGE',
         maxSize,
         actualSize,
@@ -43,6 +45,7 @@ export class AudioProcessingException extends HttpException {
       {
         error: 'AudioProcessingError',
         message,
+        userMessage: 'Transcription failed. Please try again.',
         code: 'AUDIO_PROCESSING_ERROR',
         details,
       },
@@ -56,14 +59,18 @@ export class AudioProcessingException extends HttpException {
  */
 export class WhisperApiException extends HttpException {
   constructor(message: string, apiStatus?: number) {
+    const isServiceUnavailable = apiStatus === 503 || apiStatus === 429;
     super(
       {
         error: 'WhisperApiError',
         message,
+        userMessage: isServiceUnavailable
+          ? 'Server is busy. Try again in a moment.'
+          : 'Network error. Check connection and retry.',
         code: 'WHISPER_API_ERROR',
         apiStatus,
       },
-      apiStatus === 503 ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.INTERNAL_SERVER_ERROR,
+      isServiceUnavailable ? HttpStatus.SERVICE_UNAVAILABLE : HttpStatus.INTERNAL_SERVER_ERROR,
     );
   }
 }
@@ -111,6 +118,7 @@ export class UnsupportedAudioFormatException extends HttpException {
       {
         error: 'UnsupportedAudioFormat',
         message: `Unsupported audio format: ${mimeType}. Supported formats: ${supportedTypes.join(', ')}`,
+        userMessage: 'Audio format not supported. Try MP3 or WAV.',
         code: 'UNSUPPORTED_AUDIO_FORMAT',
         mimeType,
         supportedTypes,
@@ -145,6 +153,7 @@ export class AudioRateLimitExceededException extends HttpException {
       {
         error: 'AudioRateLimitExceeded',
         message: `Audio upload rate limit exceeded. Maximum ${limit} uploads per ${windowMs / 1000} seconds`,
+        userMessage: 'Too many audio uploads. Please wait a moment before trying again.',
         code: 'AUDIO_RATE_LIMIT_EXCEEDED',
         limit,
         windowMs,

@@ -1,8 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AudioService } from './audio.service';
-import { PrismaService } from '../../../common/services/prisma.service';
+import { PrismaService } from '../../../prisma/prisma.service';
 import { ConfigService } from '@nestjs/config';
 import { WhisperClient } from './whisper.client';
+import { AudioCacheService } from './audio-cache.service';
 import { promises as fs } from 'fs';
 import { join } from 'path';
 import { audioConfig } from '../../../config/audio.config';
@@ -54,6 +55,14 @@ describe('AudioService', () => {
     get: jest.fn(),
   };
 
+  const mockAudioCacheService = {
+    generateFileHash: jest.fn(),
+    getFromCache: jest.fn(),
+    saveToCache: jest.fn(),
+    invalidateCache: jest.fn(),
+    getCacheStats: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -69,6 +78,10 @@ describe('AudioService', () => {
         {
           provide: WhisperClient,
           useValue: mockWhisperClient,
+        },
+        {
+          provide: AudioCacheService,
+          useValue: mockAudioCacheService,
         },
       ],
     }).compile();
@@ -446,6 +459,112 @@ describe('AudioService', () => {
         where: { id: 'session-123' },
       });
       expect(result).toEqual(mockSession);
+    });
+  });
+
+  describe('Audio Caching Integration', () => {
+    const mockFileHash = 'file-hash-123';
+    const mockTranscription = 'Cached transcription text';
+    const mockConfidence = 0.95;
+
+    it('should use cached transcription when available', async () => {
+      const mockAudioFile = {
+        id: 'audio-file-123',
+        filePath: '/path/to/audio.wav',
+        status: 'pending',
+      };
+
+      mockPrismaService.audioFile.findUnique.mockResolvedValue(mockAudioFile);
+      mockAudioCacheService.generateFileHash.mockResolvedValue(mockFileHash);
+      mockAudioCacheService.getFromCache.mockResolvedValue({
+        transcription: mockTranscription,
+        confidence: mockConfidence,
+        timestamp: new Date(),
+        fileHash: mockFileHash,
+      });
+
+      const result = await service.transcribeAudio('audio-file-123');
+
+      expect(mockAudioCacheService.generateFileHash).toHaveBeenCalledWith(mockAudioFile.filePath);
+      expect(mockAudioCacheService.getFromCache).toHaveBeenCalledWith(mockFileHash);
+      expect(mockAudioCacheService.saveToCache).not.toHaveBeenCalled();
+      expect(mockWhisperClient.transcribeWithRetry).not.toHaveBeenCalled();
+
+      expect(result).toEqual({
+        transcription: mockTranscription,
+        confidence: mockConfidence,
+        duration: 0,
+        language: undefined,
+      });
+    });
+
+    it('should save transcription to cache when not cached', async () => {
+      const mockAudioFile = {
+        id: 'audio-file-456',
+        filePath: '/path/to/audio.wav',
+        status: 'pending',
+      };
+
+      const mockTranscriptionResult = {
+        text: 'New transcription',
+        confidence: 0.88,
+        duration: 3.2,
+        language: 'en',
+      };
+
+      mockPrismaService.audioFile.findUnique.mockResolvedValue(mockAudioFile);
+      mockAudioCacheService.generateFileHash.mockResolvedValue('different-hash');
+      mockAudioCacheService.getFromCache.mockResolvedValue(null);
+      mockWhisperClient.transcribeWithRetry.mockResolvedValue(mockTranscriptionResult);
+      mockAudioCacheService.saveToCache.mockResolvedValue(undefined);
+
+      const result = await service.transcribeAudio('audio-file-456');
+
+      expect(mockAudioCacheService.generateFileHash).toHaveBeenCalledWith(mockAudioFile.filePath);
+      expect(mockAudioCacheService.getFromCache).toHaveBeenCalledWith('different-hash');
+      expect(mockWhisperClient.transcribeWithRetry).toHaveBeenCalled();
+      expect(mockAudioCacheService.saveToCache).toHaveBeenCalledWith(
+        'different-hash',
+        mockTranscriptionResult.text,
+        mockTranscriptionResult.confidence,
+        mockTranscriptionResult.language,
+      );
+
+      expect(result).toEqual({
+        transcription: mockTranscriptionResult.text,
+        confidence: mockTranscriptionResult.confidence,
+        duration: mockTranscriptionResult.duration,
+        language: mockTranscriptionResult.language,
+      });
+    });
+
+    it('should handle cache service errors gracefully', async () => {
+      const mockAudioFile = {
+        id: 'audio-file-789',
+        filePath: '/path/to/audio.wav',
+        status: 'pending',
+      };
+
+      mockPrismaService.audioFile.findUnique.mockResolvedValue(mockAudioFile);
+      mockAudioCacheService.generateFileHash.mockRejectedValue(new Error('Cache service error'));
+      mockWhisperClient.transcribeWithRetry.mockResolvedValue({
+        text: 'Transcription despite cache error',
+        confidence: 0.9,
+        duration: 2.1,
+        language: 'en',
+      });
+
+      const result = await service.transcribeAudio('audio-file-789');
+
+      expect(mockAudioCacheService.generateFileHash).toHaveBeenCalled();
+      expect(mockAudioCacheService.getFromCache).toHaveBeenCalled();
+      expect(mockWhisperClient.transcribeWithRetry).toHaveBeenCalled();
+      expect(result).toEqual({
+        transcription: 'Transcription despite cache error',
+        confidence: 0.9,
+        duration: 2.1,
+        language: 'en',
+      });
     });
   });
 });

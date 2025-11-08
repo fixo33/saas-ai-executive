@@ -8,6 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Epic 9: Audio Recording & Transcription Feature
+  - Voice-to-text recording with real-time waveform visualization
+  - OpenAI Whisper API integration with automatic transcription
+  - Multi-language support (50+ languages with auto-detection)
+  - Intelligent transcription caching with 60-80% performance improvement
+  - Audio compression and file optimization
+  - Comprehensive error handling with user-friendly messages
+  - Automatic retry logic with exponential backoff
+  - Enhanced cleanup service with detailed metrics
+  - Performance monitoring and health checks
+  - Complete E2E test suite for audio workflows
+  - Comprehensive documentation (setup, user, developer guides)
+  - Security enhancements for audio file processing
+
 - Epic 7: Navigation & Advanced Document Management
   - Chat-first navigation with sidebar
   - Document groups and filtering

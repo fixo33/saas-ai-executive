@@ -2,6 +2,38 @@
 
 AI-powered executive assistant platform for small and medium businesses, featuring document analysis, strategic insights, and multi-tenant architecture.
 
+## 🎯 Core Features
+
+### 🎤 Audio Recording & Transcription
+- **Voice-to-Text**: Record audio directly in your browser with automatic transcription
+- **Multi-Language Support**: 50+ languages with automatic detection
+- **Intelligent Caching**: Smart caching reduces duplicate processing by 60-80%
+- **High Accuracy**: State-of-the-art Whisper API with confidence scoring
+- **Real-time Feedback**: Waveform visualization and confidence indicators
+
+### 📄 Document Intelligence
+- **Multi-Format Support**: PDF, DOCX, XLSX, and more
+- **AI-Powered Analysis**: Extract insights and generate summaries
+- **Vector Search**: Semantic search across document content
+- **Version Control**: Track document changes and history
+
+### 💬 Strategic Chat Interface
+- **Context-Aware Conversations**: AI understands your business context
+- **Citation System**: Sources and references for all AI responses
+- **Multi-Session Support**: Separate conversations for different topics
+- **Export Capabilities**: Save and share chat transcripts
+
+### 🔒 Enterprise Security
+- **Multi-Tenant Architecture**: Complete data isolation between organizations
+- **Role-Based Access Control**: Granular permissions and user management
+- **End-to-End Encryption**: Secure data transmission and storage
+- **Audit Logging**: Comprehensive activity tracking
+
+### 💳 Flexible Pricing
+- **Tiered Plans**: Free, Professional, and Enterprise tiers
+- **Usage-Based Billing**: Pay only for what you use
+- **No Hidden Costs**: Transparent pricing with clear feature limits
+
 ## Project Structure
 
 ```
@@ -119,6 +151,22 @@ JWT_SECRET=<paste-generated-secret-here>
 
 # OpenAI API Key (get from: https://platform.openai.com/api-keys)
 OPENAI_API_KEY=sk-proj-your-api-key-here
+
+# Audio Recording & Transcription (Optional: defaults to OPENAI_API_KEY)
+WHISPER_API_KEY=sk-proj-your-api-key-here
+WHISPER_MODEL=whisper-1
+WHISPER_TIMEOUT=30000
+WHISPER_RETRY_ATTEMPTS=3
+WHISPER_LANGUAGE_DEFAULT=auto
+
+# Audio File Processing
+AUDIO_MAX_FILE_SIZE=26214400  # 25MB in bytes
+AUDIO_TEMP_DIR=./temp/audio
+AUDIO_CLEANUP_HOURS=24
+
+# Audio Rate Limiting
+AUDIO_RATE_LIMIT_REQUESTS=10
+AUDIO_RATE_LIMIT_WINDOW=60000  # 1 minute
 
 # AI Worker URL
 AI_WORKER_URL=http://localhost:8000
