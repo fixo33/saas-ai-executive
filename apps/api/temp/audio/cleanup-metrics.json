@@ -2,7 +2,7 @@
   "filesDeleted": 0,
   "bytesFreed": 0,
   "cleanupRuns": 0,
-  "cleanupErrors": 6,
+  "cleanupErrors": 8,
   "avgDuration": 0,
   "lastCleanupDuration": 0,
   "currentTempDirSize": 0
