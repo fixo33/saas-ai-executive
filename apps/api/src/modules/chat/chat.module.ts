@@ -10,6 +10,7 @@ import { AudioController } from './controllers/audio.controller';
 import { AudioService } from './services/audio.service';
 import { WhisperClient } from './services/whisper.client';
 import { AudioCleanupService } from './services/audio-cleanup.service';
+import { AudioCacheService } from './services/audio-cache.service';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MessageLimitGuard } from '../../common/guards/message-limit.guard';
 import { SubscriptionModule } from '../subscription/subscription.module';
@@ -34,6 +35,7 @@ import { UsageModule } from '../usage/usage.module';
     AudioService,
     WhisperClient,
     AudioCleanupService,
+    AudioCacheService,
     PrismaService,
     MessageLimitGuard,
   ],

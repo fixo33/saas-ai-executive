@@ -381,9 +381,6 @@ export class ChatService {
           tenant_id: tenantId,
           language,
           session_id: dto.session_id,
-          message_id: null, // Will be set after message creation
-          input_type: dto.input_type || 'text',
-          confidence: dto.confidence,
           group_ids: dto.group_ids, // 🆕 Epic 7: Pass selected groups to AI worker
           stream: true,
         },

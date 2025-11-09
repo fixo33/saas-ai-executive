@@ -33,9 +33,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { useChatSessions } from '@/lib/hooks/useChatSessions';
-import { useDeleteSession } from '@/lib/api/chat';
-import { useChatStore } from '@/lib/stores/chatStore';
+import { useChatSessions, useDeleteSession } from '@/lib/api/chat';
 import { formatDistanceToNow } from 'date-fns';
 import type { ChatSession } from '@/lib/stores/chatStore';
 
@@ -43,6 +41,8 @@ import { useNavigation } from '@/lib/hooks/useNavigation';
 import { useResponsiveSidebar } from '@/lib/hooks/useResponsiveSidebar';
 import { AllChatsSheet } from '@/components/chat/AllChatsSheet';
 import { useAuth } from '@/lib/contexts/auth-context';
+import { useToast } from '@/components/ui/use-toast';
+import type { EnhancedApiError } from '@/lib/api/api-client';
 
 // Memoize chat session item to prevent unnecessary re-renders
 const ChatSessionItem = memo(({
@@ -58,8 +58,8 @@ const ChatSessionItem = memo(({
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const deleteSession = useDeleteSession();
-  const removeSession = useChatStore((state) => state.removeSession);
   const pathname = usePathname();
+  const { toast } = useToast();
 
   const truncateText = (text: string, maxLength: number) => {
     if (text.length <= maxLength) return text;
@@ -90,10 +90,16 @@ const ChatSessionItem = memo(({
   const handleDeleteSession = async () => {
     try {
       await deleteSession.mutateAsync(session.id);
-      removeSession(session.id);
       setShowDeleteDialog(false);
       setIsMenuOpen(false);
       setIsHovered(false);
+
+      // Show success toast
+      toast({
+        title: 'Conversación eliminada',
+        description: 'La conversación se eliminó correctamente.',
+        variant: 'default',
+      });
 
       // If deleted session was current, redirect to chat
       if (pathname === `/chat/${session.id}`) {
@@ -104,6 +110,29 @@ const ChatSessionItem = memo(({
       setShowDeleteDialog(false);
       setIsMenuOpen(false);
       setIsHovered(false);
+
+      // Handle specific error cases
+      const apiError = error as EnhancedApiError;
+
+      if (apiError.errorCode === 'NOT_FOUND') {
+        // Session already deleted - the optimistic update will handle UI removal
+        toast({
+          title: 'Conversación no encontrada',
+          description: 'La conversación ya fue eliminada.',
+          variant: 'default',
+        });
+
+        if (pathname === `/chat/${session.id}`) {
+          window.location.href = '/chat';
+        }
+      } else {
+        // Show error toast for other errors
+        toast({
+          title: 'Error al eliminar conversación',
+          description: apiError.userMessage || 'No se pudo eliminar la conversación. Por favor, intenta de nuevo.',
+          variant: 'destructive',
+        });
+      }
     }
   };
 
@@ -292,7 +321,8 @@ NavigationLinkItem.displayName = 'NavigationLinkItem';
 
 export function DashboardSidebar() {
   const pathname = usePathname();
-  const { sessions, isLoading } = useChatSessions();
+  const { data: sessionsData, isLoading } = useChatSessions();
+  const sessions = sessionsData?.sessions || [];
   const { isSidebarOpen, closeSidebar, isCollapsed, toggleCollapse } = useNavigation();
   const { user } = useAuth();
 

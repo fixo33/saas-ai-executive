@@ -187,7 +187,29 @@ export async function apiClient<T>(
     });
   }
 
-  return response.json();
+  // Handle 204 No Content responses (e.g., DELETE operations)
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  // Check if response has content before parsing
+  const contentType = response.headers.get('content-type');
+  if (contentType && contentType.includes('application/json')) {
+    return response.json();
+  }
+
+  // If no content-type or not JSON, try to parse anyway (fallback for missing headers)
+  const text = await response.text();
+  if (!text || text.trim() === '') {
+    return undefined as T;
+  }
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    // If parsing fails, return the text as-is wrapped in a generic object
+    return { data: text } as T;
+  }
 }
 
 // Helper function to generate correlation ID
