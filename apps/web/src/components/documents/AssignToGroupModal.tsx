@@ -100,7 +100,7 @@ export function AssignToGroupModal({
   const allSelected = hasGroups && selectedGroupIds.length === groupsData.groups.length;
   const someSelected = selectedGroupIds.length > 0;
 
-  const getGroupIcon = () => {
+  const getGroupIcon = (_icon?: string) => {
     // Simple icon mapping for display
     return <Folder className="w-4 h-4" />;
   };
@@ -156,8 +156,10 @@ export function AssignToGroupModal({
                     return (
                       <div
                         key={group.id}
-                        className={`flex items-center space-x-3 p-3 rounded-lg border transition-colors ${
-                          isSelected ? 'bg-blue-50 border-blue-200' : 'hover:bg-gray-50'
+                        className={`flex items-center space-x-3 p-3 rounded-lg border transition-colors bg-white ${
+                          isSelected
+                            ? 'bg-blue-50 border-blue-200'
+                            : 'border-gray-200 hover:bg-accent hover:text-accent-foreground hover:border-accent'
                         }`}
                       >
                         <Checkbox
