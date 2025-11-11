@@ -1,0 +1,156 @@
+# Quality Gate Decision for Bug #10
+# Audio Recording Button Not Integrated with Whisper Transcription
+
+schema: 1
+story: "bugs.10"
+story_title: "Audio Recording Button Not Integrated with Whisper Transcription"
+gate: CONCERNS
+status_reason: "Implementation complete with critical auth bug fixed by QA, but missing P0 unit tests for uploadAudio() function prevents production deployment confidence."
+reviewer: "Quinn (Test Architect)"
+updated: "2025-11-10T00:00:00Z"
+
+# Waiver status
+waiver:
+  active: false
+
+# Critical issues identified
+top_issues:
+  - id: "TEST-001"
+    severity: high
+    finding: "Missing unit tests for uploadAudio() function in apps/web/src/lib/api/chat.ts"
+    suggested_action: "Add comprehensive unit tests covering XHR lifecycle, authorization header, FormData construction, error handling, and timeout scenarios"
+    suggested_owner: dev
+
+  - id: "TEST-002"
+    severity: medium
+    finding: "Missing integration test for ChatInterface.handleAudioMessage()"
+    suggested_action: "Add integration test with mocked uploadAudio() to verify state management and message sending flow"
+    suggested_owner: dev
+
+  - id: "REL-001"
+    severity: medium
+    finding: "No automatic retry logic for transient failures (network errors, timeouts)"
+    suggested_action: "Implement exponential backoff retry for 5xx errors and timeouts (max 3 attempts)"
+    suggested_owner: dev
+
+# Risk assessment
+risk_summary:
+  totals:
+    critical: 1  # XMLHttpRequest header timing bug (FIXED by QA)
+    high: 1      # Missing unit tests
+    medium: 2    # Missing integration tests, no retry logic
+    low: 2       # Error message sanitization, missing JSDoc
+  highest: critical
+  recommendations:
+    must_fix:
+      - "Add unit tests for uploadAudio() before production deployment (TEST-001)"
+      - "Verify XMLHttpRequest header timing fix in integration environment"
+    monitor:
+      - "Test coverage ratio (currently ~60% unit, should be 70%)"
+      - "E2E test execution time and flakiness"
+
+# Quality metrics
+quality_score: 75
+expires: "2025-11-24T00:00:00Z"
+
+# Evidence from review
+evidence:
+  tests_reviewed: 18  # 11 E2E scenarios + 7 component unit tests
+  risks_identified: 6
+  trace:
+    ac_covered: [1, 3, 4, 5, 6, 7, 8]  # ACs with test coverage
+    ac_gaps: [2]  # AC2 (Authorization header) lacks unit test
+
+# Non-functional requirements validation
+nfr_validation:
+  security:
+    status: PASS
+    notes: "JwtAuthGuard, TenantOwnershipGuard, ThrottlerGuard in place. File validation robust. XHR auth header bug fixed by QA. Minor concern: error messages could leak internal details."
+  performance:
+    status: PASS
+    notes: "MP3 compression, 5-min timeout, progress tracking, AudioCacheService. E2E test verifies <50ms page load impact and 30+ FPS waveform. Minor concern: no request debouncing."
+  reliability:
+    status: CONCERNS
+    notes: "Good error handling and state management. Session validation present. Missing automatic retry for transient failures reduces resilience."
+  maintainability:
+    status: PASS
+    notes: "Clean code, full TypeScript, good separation of concerns. Comprehensive documentation. Minor: uploadAudio() lacks JSDoc."
+
+# Recommendations
+recommendations:
+  immediate:
+    - action: "Add unit tests for uploadAudio() function (P0 - CRITICAL)"
+      refs:
+        - "apps/web/src/lib/api/chat.ts:257-313"
+      details: "Test XHR lifecycle (open → setRequestHeader → send), auth header, FormData, error cases (400/401/413/500), timeout, abort"
+
+    - action: "Verify fixed auth header works in integration environment"
+      refs:
+        - "apps/web/src/lib/api/chat.ts:304-309"
+      details: "Test with real backend to confirm 401 errors resolved"
+
+  future:
+    - action: "Add integration test for ChatInterface.handleAudioMessage() (P1)"
+      refs:
+        - "apps/web/src/components/chat/ChatInterface.tsx:509-543"
+
+    - action: "Implement automatic retry with exponential backoff (P2)"
+      refs:
+        - "apps/web/src/lib/api/chat.ts:257-313"
+      details: "Retry on 5xx/timeout (max 3 attempts), skip 4xx errors"
+
+    - action: "Add request debouncing to prevent double-upload (P2)"
+      refs:
+        - "apps/web/src/components/chat/ChatInterface.tsx:509-543"
+
+    - action: "Sanitize error messages for production (P3)"
+      refs:
+        - "apps/web/src/lib/api/chat.ts:282, 288"
+      details: "Log details server-side, show generic messages to users"
+
+    - action: "Add JSDoc comments to uploadAudio() (P3)"
+      refs:
+        - "apps/web/src/lib/api/chat.ts:257"
+
+# Audit trail
+history:
+  - at: "2025-11-10T00:00:00Z"
+    gate: CONCERNS
+    note: "Initial QA review. Critical XHR auth header bug found and fixed. Missing unit tests prevent PASS gate. Implementation functionally complete."
+
+# Additional context
+notes: |
+  CRITICAL FINDING: Discovered XMLHttpRequest header timing bug during code review.
+  The authorization header was being set BEFORE xhr.open(), violating W3C spec.
+  This would have caused 100% authentication failure in production.
+
+  BUG FIXED: Moved setRequestHeader() to correct position (after open, before send).
+  Build verified successful. Ready for integration testing.
+
+  BLOCKER: Missing unit tests for uploadAudio() mean future refactoring could
+  reintroduce similar bugs without fast feedback. E2E tests alone insufficient
+  for low-level API usage validation.
+
+  POSITIVE: E2E test suite is exemplary (11 scenarios, 502 lines). Error handling
+  well-designed. Security controls comprehensive. Bug report thorough (453 lines).
+
+  REFACTORING APPLIED BY QA:
+  - Fixed XHR auth header timing (apps/web/src/lib/api/chat.ts:304-309)
+  - Implemented centralized env config usage (chat.ts:3, 302)
+  - Added explanatory comments for future maintainers
+
+  RECOMMENDATION: Add P0 unit tests, then re-gate. Alternative: waive with explicit
+  commitment to add tests in follow-up story (risk: regression during refactoring).
+
+files_modified_by_qa:
+  - path: "apps/web/src/lib/api/chat.ts"
+    changes:
+      - line: 3
+        type: "import"
+        description: "Added import for centralized env config"
+      - line: "265-309"
+        type: "refactor"
+        description: "Fixed XMLHttpRequest authorization header timing bug (CRITICAL)"
+      - line: 302
+        type: "refactor"
+        description: "Changed to use env.apiUrl instead of direct process.env access"

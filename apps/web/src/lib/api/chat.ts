@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from './api-client';
+import { env } from '../env';
 import { ChatSession, ChatSessionWithStats, ChatMessage, Citation, ResponseType, FallbackReason } from '@saas-ai-executive/shared';
 
 // Response types that match the backend API responses
@@ -56,8 +57,14 @@ export interface UploadAudioParams {
 
 export interface UploadAudioResponse {
   fileId: string;
+  status: string;
+  fileName: string;
+  fileSize: number;
+  mimeType: string;
+  message: string;
   transcription: string;
   confidence: number;
+  language: string;
   duration: number;
 }
 
@@ -265,7 +272,7 @@ export async function uploadAudio(params: UploadAudioParams): Promise<UploadAudi
     });
 
     xhr.addEventListener('load', () => {
-      if (xhr.status === 200) {
+      if (xhr.status === 200 || xhr.status === 201) {
         try {
           const response = JSON.parse(xhr.responseText);
           resolve(response);
@@ -273,27 +280,34 @@ export async function uploadAudio(params: UploadAudioParams): Promise<UploadAudi
           reject(new Error('Invalid response from server'));
         }
       } else {
-        reject(new Error(`Upload failed: ${xhr.statusText}`));
+        reject(new Error(`Upload failed with status: ${xhr.status}`));
       }
     });
 
     xhr.addEventListener('error', () => {
-      reject(new Error('Network error during upload'));
+      reject(new Error('Upload failed'));
     });
+
+    xhr.addEventListener('abort', () => {
+      reject(new Error('Upload aborted'));
+    });
+
+    xhr.timeout = 300000; // 5 minutes timeout
 
     xhr.addEventListener('timeout', () => {
       reject(new Error('Upload timeout'));
     });
 
-    xhr.timeout = 300000; // 5 minutes timeout
+    // Use centralized environment configuration (follows coding standards)
+    xhr.open('POST', `${env.apiUrl}/chat/upload-audio`);
 
-    // Get auth token
+    // CRITICAL: Set authorization header AFTER open() and BEFORE send()
+    // Per XMLHttpRequest spec, setRequestHeader() must be called after open()
     const token = localStorage.getItem('auth_token');
     if (token) {
       xhr.setRequestHeader('Authorization', `Bearer ${token}`);
     }
 
-    xhr.open('POST', '/api/chat/upload-audio');
     xhr.send(formData);
   });
 }

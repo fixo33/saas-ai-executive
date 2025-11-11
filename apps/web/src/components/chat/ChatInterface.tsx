@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { MessageList } from './MessageList';
 import { MessageInput } from './MessageInput';
 import { GroupSelector } from './GroupSelector';
-import { useChatHistory, useRenameSession } from '@/lib/api/chat';
+import { useChatHistory, useRenameSession, uploadAudio } from '@/lib/api/chat';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/lib/hooks/useAuth';
 import { useAuth as useAuthContext } from '@/lib/contexts/auth-context';
@@ -503,6 +503,45 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
     }
   };
 
+  /**
+   * Handle audio message submission
+   */
+  const handleAudioMessage = async (audioBlob: Blob) => {
+    if (!sessionId) {
+      console.error('No session ID available for audio upload');
+      setStreamingError('Session not initialized. Please refresh the page.');
+      return;
+    }
+
+    try {
+      setIsStreaming(true);
+      setStreamingError(null);
+
+      // Upload audio and get transcription from Whisper
+      const result = await uploadAudio({
+        sessionId,
+        file: audioBlob,
+      });
+
+      // Set input with transcription
+      const messageContent = result.transcription;
+      setInput(messageContent);
+
+      // Send transcribed message to chat
+      await handleSendMessage(messageContent);
+
+    } catch (error) {
+      console.error('Audio processing failed:', error);
+      setStreamingError(
+        error instanceof Error
+          ? `Failed to transcribe audio: ${error.message}`
+          : 'Failed to transcribe audio. Please try again.'
+      );
+    } finally {
+      setIsStreaming(false);
+    }
+  };
+
   // Loading state while fetching chat history
   if (historyLoading) {
     return (
@@ -626,6 +665,7 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
               ? "Haz una pregunta estratégica sobre tu negocio..."
               : "Ask a strategic question about your business..."
           }
+          onAudioMessage={handleAudioMessage}
         />
       </div>
 
