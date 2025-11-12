@@ -197,7 +197,7 @@ model AudioFile {
   errorMessage  String?  @map("error_message")
   filePath      String   @map("file_path") @db.VarChar(500)
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  expiresAt     DateTime @db.Timestamptz(6)
+  expiresAt     DateTime @map("expires_at") @db.Timestamptz(6)
   updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   // Relations

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, KeyboardEvent, useEffect } from 'react';
+import { useState, KeyboardEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Send, Mic, Paperclip, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -8,6 +8,7 @@ import { useDocumentGroups } from '@/lib/api/document-groups';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Folder } from 'lucide-react';
 import AudioRecorder from './audio-recorder';
+import InlineAudioRecorder from './InlineAudioRecorder';
 
 interface MessageInputProps {
   value?: string;
@@ -17,6 +18,7 @@ interface MessageInputProps {
   placeholder?: string;
   className?: string;
   onAudioMessage?: (audioBlob: Blob) => void;
+  useInlineRecorder?: boolean; // Toggle between inline and modal recorder
 }
 
 export function MessageInput({
@@ -24,12 +26,11 @@ export function MessageInput({
   onChange,
   onSubmit,
   disabled = false,
-  placeholder = "Haz una pregunta estratégica sobre tu negocio...",
   className,
-  onAudioMessage
+  onAudioMessage,
+  useInlineRecorder = true // Default to inline recorder
 }: MessageInputProps) {
   const [isComposing, setIsComposing] = useState(false);
-  const inputRef = useRef<any>(null);
   const { data: groupsData } = useDocumentGroups();
 
   // @mentions state
@@ -40,6 +41,7 @@ export function MessageInput({
 
   // Audio recorder state
   const [showAudioRecorder, setShowAudioRecorder] = useState(false);
+  const [isInlineRecording, setIsInlineRecording] = useState(false);
 
   const groups = groupsData?.groups || [];
 
@@ -159,6 +161,7 @@ export function MessageInput({
   // Audio recorder handlers
   const handleAudioRecorded = (audioBlob: Blob) => {
     setShowAudioRecorder(false);
+    setIsInlineRecording(false);
     if (onAudioMessage) {
       onAudioMessage(audioBlob);
     }
@@ -167,11 +170,21 @@ export function MessageInput({
   const handleAudioError = (error: string) => {
     console.error('Audio recording error:', error);
     setShowAudioRecorder(false);
+    setIsInlineRecording(false);
     // You could show a toast notification here
   };
 
   const handleAudioCancel = () => {
     setShowAudioRecorder(false);
+    setIsInlineRecording(false);
+  };
+
+  const handleMicrophoneClick = () => {
+    if (useInlineRecorder) {
+      setIsInlineRecording(true);
+    } else {
+      setShowAudioRecorder(true);
+    }
   };
 
   const isSendDisabled = disabled || !value?.trim() || value.trim().length === 0;
@@ -179,16 +192,24 @@ export function MessageInput({
   return (
     <div className={cn("p-3", className)}>
       <form onSubmit={handleSubmit} className="max-w-3xl mx-auto">
-        
-        {/* Single glassmorphic container for textarea and controls */}
+
+        {/* Single glassmorphic container for textarea/recorder and controls */}
         <div className="relative group">
           {/* Angled border background */}
           <div className="absolute inset-0 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
 
-          {/* Main container with glassmorphism */}
-          <div className="relative bg-card-glassmorphism backdrop-blur-glassmorphism border border-border-glassmorphism rounded-xl shadow-lg hover:shadow-xl transition-all duration-300">
-            {/* Textarea section */}
-            <div className="p-3 pb-2">
+          {/* Conditional Render: Inline Recorder OR Textarea */}
+          {isInlineRecording ? (
+            <InlineAudioRecorder
+              onComplete={handleAudioRecorded}
+              onCancel={handleAudioCancel}
+              disabled={disabled}
+              className="transition-all duration-300"
+            />
+          ) : (
+            <div className="relative bg-card-glassmorphism backdrop-blur-glassmorphism border border-border-glassmorphism rounded-xl shadow-lg hover:shadow-xl transition-all duration-300">
+              {/* Textarea section */}
+              <div className="p-3 pb-2">
               <div className="relative">
                 <div className="relative">
                   <textarea
@@ -289,7 +310,7 @@ export function MessageInput({
                     variant="ghost"
                     className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
                     aria-label="Grabar audio"
-                    onClick={() => setShowAudioRecorder(true)}
+                    onClick={handleMicrophoneClick}
                     disabled={disabled}
                   >
                     <Mic className="h-4 w-4" />
@@ -318,9 +339,10 @@ export function MessageInput({
               </div>
             </div>
 
-            {/* Subtle bottom accent line */}
-            <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-primary/20 via-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-          </div>
+              {/* Subtle bottom accent line */}
+              <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-primary/20 via-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+            </div>
+          )}
         </div>
 
         {/* Helper text outside the glassmorphic container */}

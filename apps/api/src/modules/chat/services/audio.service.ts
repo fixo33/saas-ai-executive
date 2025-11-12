@@ -87,17 +87,21 @@ export class AudioService {
       const expiresAt = new Date();
       expiresAt.setHours(expiresAt.getHours() + audioConfig.AUDIO_CLEANUP_HOURS);
 
-      // Create database record
+      // Create database record with proper Prisma relations
       const audioFile = await this.prisma.audioFile.create({
         data: {
-          sessionId,
-          userId,
           fileName: file.originalname,
           mimeType: file.mimetype,
           fileSize: file.size,
           filePath,
           status: 'pending',
           expiresAt,
+          session: {
+            connect: { id: sessionId },
+          },
+          user: {
+            connect: { id: userId },
+          },
         },
       });
 

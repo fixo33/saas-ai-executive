@@ -62,5 +62,6 @@ coverage/
 *screenshot.png
 
 apps/api/uploads
+apps/api/temp/
 
 .playwright-mcp/

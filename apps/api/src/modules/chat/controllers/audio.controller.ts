@@ -107,10 +107,9 @@ export class AudioController {
         throw new InvalidAudioFileException(validation.error || 'Invalid audio file');
       }
 
-      // Get user info from JWT token
+      // Get user info from JWT token (validated by JwtStrategy)
       const user = req.user;
-      const userId = user.sub;
-      const tenantId = user.tenantId;
+      const userId = user.userId; // JwtStrategy returns userId from payload.sub
 
       // Verify session belongs to the same tenant
       // This will be enforced by TenantOwnershipGuard, but we double-check here
@@ -182,7 +181,7 @@ export class AudioController {
     @Request() req: any,
   ): Promise<AudioUploadResponseDto> {
     const user = req.user;
-    const userId = user.sub;
+    const userId = user.userId;
 
     const audioFile = await this.audioService.getAudioFile(audioFileId);
     if (!audioFile) {
@@ -230,7 +229,7 @@ export class AudioController {
     @Request() req: any,
   ): Promise<void> {
     const user = req.user;
-    const userId = user.sub;
+    const userId = user.userId;
 
     const audioFile = await this.audioService.getAudioFile(audioFileId);
     if (!audioFile) {
