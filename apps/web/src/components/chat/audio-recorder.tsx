@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useAudioRecorder } from '@/hooks/useAudioRecorder';
 import { compressAudioToMP3, getFileSizeString, formatDuration, isPauseResumeSupported } from '@/lib/audio/audio-compression';
-import WaveformVisualizer from './waveform-visualizer';
+import { SimpleLevelIndicator } from './SimpleLevelIndicator';
 import MicrophoneLevel from './microphone-level';
 import type { AudioRecorderProps } from '@/types/audio';
 
@@ -26,7 +26,6 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
     isRecording,
     isPaused,
     elapsedTime,
-    waveformData,
     recordedBlob,
     error,
     audioLevel,
@@ -189,10 +188,9 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({
           </div>
         )}
 
-        {/* Waveform visualization */}
-        <WaveformVisualizer
-          frequencyData={waveformData}
-          isRecording={true}
+        {/* Audio level visualization */}
+        <SimpleLevelIndicator
+          audioLevel={isPaused ? 0 : audioLevel}
           className="mb-4"
         />
 

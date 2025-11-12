@@ -258,7 +258,15 @@ export function useCreateMessage() {
 export async function uploadAudio(params: UploadAudioParams): Promise<UploadAudioResponse> {
   return new Promise((resolve, reject) => {
     const formData = new FormData();
-    formData.append('audio', params.file);
+
+    // Extract extension from mimeType (e.g., "audio/webm;codecs=opus" → "webm")
+    const mimeType = params.file.type || 'audio/webm';
+    const baseType = mimeType.split(';')[0]; // Remove codec info
+    const extension = baseType.split('/')[1] || 'webm'; // Extract format
+    const filename = `audio-${Date.now()}.${extension}`;
+
+    // Append with proper filename so backend can detect format
+    formData.append('audio', params.file, filename);
     formData.append('sessionId', params.sessionId);
 
     const xhr = new XMLHttpRequest();

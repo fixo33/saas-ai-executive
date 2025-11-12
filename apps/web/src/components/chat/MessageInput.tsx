@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, KeyboardEvent } from 'react';
+import { useState, KeyboardEvent, useCallback, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Loader2, Send, Mic, Paperclip, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -158,26 +158,26 @@ export function MessageInput({
     }
   };
 
-  // Audio recorder handlers
-  const handleAudioRecorded = (audioBlob: Blob) => {
+  // Audio recorder handlers - Memoized to prevent InlineAudioRecorder re-renders
+  const handleAudioRecorded = useCallback((audioBlob: Blob) => {
     setShowAudioRecorder(false);
     setIsInlineRecording(false);
     if (onAudioMessage) {
       onAudioMessage(audioBlob);
     }
-  };
+  }, [onAudioMessage]);
 
-  const handleAudioError = (error: string) => {
+  const handleAudioError = useCallback((error: string) => {
     console.error('Audio recording error:', error);
     setShowAudioRecorder(false);
     setIsInlineRecording(false);
     // You could show a toast notification here
-  };
+  }, []);
 
-  const handleAudioCancel = () => {
+  const handleAudioCancel = useCallback(() => {
     setShowAudioRecorder(false);
     setIsInlineRecording(false);
-  };
+  }, []);
 
   const handleMicrophoneClick = () => {
     if (useInlineRecorder) {
@@ -188,6 +188,22 @@ export function MessageInput({
   };
 
   const isSendDisabled = disabled || !value?.trim() || value.trim().length === 0;
+
+  // 🔍 DEBUG: Log MessageInput renders
+  useEffect(() => {
+    console.log('🔵 MessageInput RENDER', {
+      isInlineRecording,
+      showAudioRecorder,
+      disabled,
+      valueLength: value?.length,
+      isSendDisabled
+    });
+  });
+
+  // 🔍 DEBUG: Log when isInlineRecording changes
+  useEffect(() => {
+    console.log('🎙️ isInlineRecording changed:', isInlineRecording);
+  }, [isInlineRecording]);
 
   return (
     <div className={cn("p-3", className)}>
@@ -201,10 +217,10 @@ export function MessageInput({
           {/* Conditional Render: Inline Recorder OR Textarea */}
           {isInlineRecording ? (
             <InlineAudioRecorder
+              key="audio-recorder-stable" // ⭐ Stable key prevents remounting
               onComplete={handleAudioRecorded}
               onCancel={handleAudioCancel}
               disabled={disabled}
-              className="transition-all duration-300"
             />
           ) : (
             <div className="relative bg-card-glassmorphism backdrop-blur-glassmorphism border border-border-glassmorphism rounded-xl shadow-lg hover:shadow-xl transition-all duration-300">

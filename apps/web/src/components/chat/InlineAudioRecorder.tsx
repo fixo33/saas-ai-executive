@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { Check, X, Pause, Play, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAudioRecorder } from '@/hooks/useAudioRecorder';
-import { WaveformVisualizer } from './waveform-visualizer';
 import { formatDuration } from '@/lib/audio/audio-compression';
 
 interface InlineAudioRecorderProps {
@@ -24,25 +23,41 @@ interface PermissionState {
 
 const MAX_DURATION = 300; // 5 minutes
 
-export const InlineAudioRecorder: React.FC<InlineAudioRecorderProps> = ({
+const InlineAudioRecorderComponent: React.FC<InlineAudioRecorderProps> = ({
   onComplete,
   onCancel,
   disabled = false,
   className
 }) => {
+  // 🔍 DEBUG: Log component lifecycle
+  useEffect(() => {
+    console.log('🟢 InlineAudioRecorder MOUNTED');
+    return () => {
+      console.log('🔴 InlineAudioRecorder UNMOUNTED - THIS SHOULD NOT HAPPEN DURING RECORDING!');
+    };
+  }, []);
+
+  // 🔍 DEBUG: Log every re-render
+  useEffect(() => {
+    console.log('🔄 InlineAudioRecorder RENDER');
+  });
+
   const {
     isRecording,
     isPaused,
     elapsedTime,
-    waveformData,
     error: recorderError,
-    audioLevel,
     startRecording,
     stopRecording,
     pauseRecording,
     resumeRecording,
     cancelRecording,
   } = useAudioRecorder();
+
+  // 🔍 DEBUG: Log recording state changes
+  useEffect(() => {
+    console.log('📊 Recording State:', { isRecording, isPaused, elapsedTime });
+  }, [isRecording, isPaused, elapsedTime]);
 
   const [permissionState, setPermissionState] = useState<PermissionState>({
     status: 'checking',
@@ -314,70 +329,60 @@ export const InlineAudioRecorder: React.FC<InlineAudioRecorderProps> = ({
 
       {/* Recording Interface */}
       {permissionState.status === 'granted' && (isRecording || isPaused) && (
-        <div className="space-y-4">
-          {/* Header */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+        <div className="space-y-6">
+          {/* Recording Status - Centered with Pulsing Dot */}
+          <div className="flex flex-col items-center justify-center space-y-3 py-8">
+            {/* Large Pulsing Dot */}
+            <div className="relative flex items-center justify-center">
               <div className={cn(
-                'w-3 h-3 rounded-full',
-                isPaused ? 'bg-yellow-500' : 'bg-red-500 animate-pulse'
-              )} />
-              <span className="text-sm font-medium">
-                {isPaused ? 'Paused' : 'Recording...'}
-              </span>
+                'w-16 h-16 rounded-full flex items-center justify-center',
+                isPaused ? 'bg-yellow-500' : 'bg-red-500'
+              )}>
+                {/* Pulsing ring animation (CSS only, no React re-renders) */}
+                {!isPaused && (
+                  <style jsx>{`
+                    @keyframes pulse-ring {
+                      0% {
+                        transform: scale(1);
+                        opacity: 1;
+                      }
+                      100% {
+                        transform: scale(1.5);
+                        opacity: 0;
+                      }
+                    }
+                  `}</style>
+                )}
+                <div className={cn(
+                  'absolute inset-0 rounded-full',
+                  !isPaused && 'animate-ping bg-red-500 opacity-75'
+                )} />
+              </div>
             </div>
+
+            {/* Status Text */}
+            <span className="text-lg font-medium">
+              {isPaused ? 'Paused' : 'Recording...'}
+            </span>
 
             {/* Timer */}
             <div className="flex items-center gap-2">
               <span className={cn(
-                'text-sm font-mono',
-                showCountdown && 'text-destructive font-bold animate-pulse'
+                'text-2xl font-mono font-semibold',
+                showCountdown && 'text-destructive'
               )}>
-                {formatDuration(elapsedTime)} / {formatDuration(MAX_DURATION)}
+                {formatDuration(elapsedTime)}
               </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleCancel}
-                className="h-6 w-6 p-0"
-                aria-label="Cancel recording"
-              >
-                <X className="h-4 w-4" />
-              </Button>
+              <span className="text-sm text-muted-foreground">
+                / {formatDuration(MAX_DURATION)}
+              </span>
             </div>
-          </div>
-
-          {/* Waveform Visualization */}
-          <div className="relative">
-            <WaveformVisualizer
-              frequencyData={waveformData}
-              isRecording={!isPaused}
-              className="h-20 rounded-lg"
-            />
-
-            {/* Audio Level Indicator Overlay */}
-            {!isPaused && (
-              <div className="absolute bottom-2 left-2 flex items-center gap-2 bg-black/50 backdrop-blur-sm px-2 py-1 rounded-md">
-                <div className="flex items-center gap-1">
-                  {[...Array(5)].map((_, i) => (
-                    <div
-                      key={i}
-                      className={cn(
-                        'w-1 h-3 rounded-full transition-colors',
-                        audioLevel > (i * 20) ? 'bg-green-500' : 'bg-gray-600'
-                      )}
-                    />
-                  ))}
-                </div>
-                <span className="text-xs text-white">{audioLevel}%</span>
-              </div>
-            )}
 
             {/* Countdown Warning */}
             {showCountdown && (
-              <div className="absolute top-2 right-2 bg-destructive/90 backdrop-blur-sm px-2 py-1 rounded-md">
+              <div className="bg-destructive/90 backdrop-blur-sm px-3 py-1.5 rounded-full">
                 <span className="text-xs text-destructive-foreground font-bold">
-                  -{formatDuration(remainingTime)}
+                  {formatDuration(remainingTime)} remaining
                 </span>
               </div>
             )}
@@ -385,6 +390,17 @@ export const InlineAudioRecorder: React.FC<InlineAudioRecorderProps> = ({
 
           {/* Control Buttons */}
           <div className="flex items-center justify-center gap-3">
+            {/* Cancel Button */}
+            <Button
+              onClick={handleCancel}
+              variant="outline"
+              size="lg"
+              className="h-12 w-12 rounded-full"
+              aria-label="Cancel recording"
+            >
+              <X className="h-5 w-5" />
+            </Button>
+
             {/* Pause/Resume Button (if supported) */}
             {'pause' in MediaRecorder.prototype && (
               <Button
@@ -433,5 +449,8 @@ export const InlineAudioRecorder: React.FC<InlineAudioRecorderProps> = ({
     </div>
   );
 };
+
+// Memoize to prevent unnecessary re-renders when parent updates
+export const InlineAudioRecorder = React.memo(InlineAudioRecorderComponent);
 
 export default InlineAudioRecorder;

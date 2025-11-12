@@ -1,8 +1,27 @@
 'use client';
 
 import React from 'react';
-import { getMicrophoneLevelColor, getMicrophoneLevelText } from '@/lib/audio/waveform-visualizer';
 import type { MicrophoneLevelProps } from '@/types/audio';
+
+/**
+ * Get microphone level color based on amplitude
+ */
+function getMicrophoneLevelColor(level: number): string {
+  if (level === 0) return 'bg-gray-400'; // No signal
+  if (level < 40) return 'bg-green-500'; // Good
+  if (level < 70) return 'bg-yellow-500'; // OK
+  return 'bg-red-500'; // Poor or too loud
+}
+
+/**
+ * Get microphone level text based on amplitude
+ */
+function getMicrophoneLevelText(level: number): string {
+  if (level === 0) return 'No signal';
+  if (level < 40) return 'Good';
+  if (level < 70) return 'OK';
+  return 'Poor';
+}
 
 export const MicrophoneLevel: React.FC<MicrophoneLevelProps> = ({
   level,

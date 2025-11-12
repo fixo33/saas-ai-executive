@@ -12,6 +12,10 @@ export const useAudioRecorder = (): AudioRecorderReturn => {
   const [error, setError] = useState<string | null>(null);
   const [audioLevel, setAudioLevel] = useState(0);
 
+  // Refs for throttling state updates to prevent excessive re-renders
+  const lastAudioLevelRef = useRef(0);
+  const lastLevelUpdateRef = useRef(0);
+
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
@@ -19,6 +23,8 @@ export const useAudioRecorder = (): AudioRecorderReturn => {
   const animationFrameRef = useRef<number | null>(null);
   const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const recordingStartTimeRef = useRef<number>(0);
+  const pausedTimeRef = useRef<number>(0);
 
   // Clean up resources
   const cleanup = useCallback(() => {
@@ -47,7 +53,7 @@ export const useAudioRecorder = (): AudioRecorderReturn => {
     chunksRef.current = [];
   }, []);
 
-  // Analyze audio data for waveform and level
+  // Analyze audio data - OPTIMIZED: Only update level, throttled updates
   const analyzeAudio = useCallback(() => {
     if (!analyserRef.current) return;
 
@@ -57,29 +63,56 @@ export const useAudioRecorder = (): AudioRecorderReturn => {
     // Calculate audio level (average frequency amplitude)
     const sum = dataArray.reduce((acc, value) => acc + value, 0);
     const average = sum / dataArray.length;
-    const level = Math.min(100, (average / 255) * 100 * 2); // Normalize to 0-100
-    setAudioLevel(Math.round(level));
+    const level = Math.min(100, Math.round((average / 255) * 100 * 2)); // Normalize to 0-100
 
-    // Set waveform data for visualization
-    setWaveformData(dataArray.slice(0, 128)); // Use first 128 frequency bins
+    // OPTIMIZATION: Only update state if level changed by 5% or more
+    // This reduces re-renders from 60/sec to ~10/sec
+    const now = Date.now();
+    const timeSinceLastUpdate = now - lastLevelUpdateRef.current;
+    const levelDifference = Math.abs(level - lastAudioLevelRef.current);
+
+    // Update if: level changed by 5+ OR 150ms passed (min ~7 updates/sec)
+    if (levelDifference >= 5 || timeSinceLastUpdate >= 150) {
+      setAudioLevel(level);
+      lastAudioLevelRef.current = level;
+      lastLevelUpdateRef.current = now;
+    }
+
+    // Keep waveform data for backward compatibility (not used in UI anymore)
+    if (timeSinceLastUpdate >= 150) {
+      setWaveformData(dataArray.slice(0, 128));
+    }
 
     animationFrameRef.current = requestAnimationFrame(analyzeAudio);
   }, []);
 
-  // Timer for elapsed time
+  // Timer for elapsed time - FIXED: No dependencies to prevent infinite loop
   const startTimer = useCallback(() => {
-    const startTime = Date.now() - (isPaused ? elapsedTime * 1000 : 0);
+    // Clear any existing timer
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+    }
+
+    // Record start time
+    recordingStartTimeRef.current = Date.now() - pausedTimeRef.current;
 
     timerIntervalRef.current = setInterval(() => {
-      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const elapsed = Math.floor((Date.now() - recordingStartTimeRef.current) / 1000);
       setElapsedTime(elapsed);
 
       // Auto-stop at max duration
       if (elapsed >= MAX_DURATION) {
-        stopRecording();
+        // Use ref to avoid dependency on stopRecording
+        if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
+          mediaRecorderRef.current.stop();
+        }
+        if (timerIntervalRef.current) {
+          clearInterval(timerIntervalRef.current);
+          timerIntervalRef.current = null;
+        }
       }
-    }, 1000); // Update every second instead of 100ms for better performance
-  }, [elapsedTime, isPaused]);
+    }, 1000);
+  }, []); // Empty deps - prevents infinite loop
 
   // Start recording
   const startRecording = useCallback(async () => {
@@ -87,6 +120,10 @@ export const useAudioRecorder = (): AudioRecorderReturn => {
       setError(null);
       setRecordedBlob(null);
       setElapsedTime(0);
+
+      // Reset time tracking refs
+      recordingStartTimeRef.current = 0;
+      pausedTimeRef.current = 0;
 
       // Request microphone permission
       const stream = await navigator.mediaDevices.getUserMedia({
@@ -204,8 +241,12 @@ export const useAudioRecorder = (): AudioRecorderReturn => {
         mediaRecorderRef.current.pause();
         setIsPaused(true);
 
+        // Save elapsed time when pausing
+        pausedTimeRef.current = Date.now() - recordingStartTimeRef.current;
+
         if (timerIntervalRef.current) {
           clearInterval(timerIntervalRef.current);
+          timerIntervalRef.current = null;
         }
       }
     } catch (err) {
@@ -221,6 +262,7 @@ export const useAudioRecorder = (): AudioRecorderReturn => {
       if ('resume' in mediaRecorderRef.current && typeof mediaRecorderRef.current.resume === 'function') {
         mediaRecorderRef.current.resume();
         setIsPaused(false);
+        // Restart timer with saved elapsed time
         startTimer();
       }
     } catch (err) {
@@ -242,6 +284,10 @@ export const useAudioRecorder = (): AudioRecorderReturn => {
     setError(null);
     setAudioLevel(0);
     setWaveformData(new Uint8Array(128));
+
+    // Reset time refs
+    recordingStartTimeRef.current = 0;
+    pausedTimeRef.current = 0;
   }, [isRecording, cleanup]);
 
   // Get current audio level
