@@ -52,6 +52,10 @@ class GenerateRequest(BaseModel):
         default=True,
         description="Enable context inclusion in prompt (default: true)"
     )
+    chat_history: Optional[List[Dict[str, str]]] = Field(
+        default=None,
+        description="Conversation history for multi-turn context (Bug #12 fix). Format: [{'role': 'user', 'content': '...'}, {'role': 'assistant', 'content': '...'}]"
+    )
 
     @field_validator('tenant_id', 'session_id')
     @classmethod
@@ -153,7 +157,8 @@ async def stream_generator(
             db_session=db_session,
             correlation_id=correlation_id,
             company_context=request.company_context,
-            use_context=request.use_context
+            use_context=request.use_context,
+            chat_history=request.chat_history  # Bug #12: Pass conversation history
         ):
             event_count += 1
             event_type = event.get("type", "unknown")
@@ -301,7 +306,8 @@ async def generate_response(
             db_session=db_session,
             correlation_id=correlation_id,
             company_context=request.company_context,
-            use_context=request.use_context
+            use_context=request.use_context,
+            chat_history=request.chat_history  # Bug #12: Pass conversation history
         )
 
         # Note: API backend handles saving assistant message to database

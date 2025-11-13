@@ -119,7 +119,8 @@ Provided context:
         context: str,
         query: str,
         language: str,
-        company_context: Optional['CompanyContext'] = None
+        company_context: Optional['CompanyContext'] = None,
+        chat_history: Optional[List[Dict[str, str]]] = None  # Bug #12: Conversation history
     ) -> Dict[str, Any]:
         """
         Render the prompt template with provided variables.
@@ -211,12 +212,33 @@ Additional personalization:
             {
                 "role": "system",
                 "content": full_system_message
-            },
-            {
-                "role": "user",
-                "content": query
             }
         ]
+
+        # Bug #12: Include conversation history if provided
+        if chat_history:
+            # Apply truncation if needed to manage token limits
+            truncated_history = self._truncate_history_if_needed(
+                history=chat_history,
+                system_tokens=len(full_system_message) // 4,  # Rough estimate: 4 chars ≈ 1 token
+                context_tokens=len(context) // 4,
+                max_total_tokens=100000  # GPT-4 Turbo context window
+            )
+            messages.extend(truncated_history)
+
+            logger.info(
+                f"Added conversation history to prompt",
+                extra={
+                    "original_history_count": len(chat_history) if chat_history else 0,
+                    "truncated_history_count": len(truncated_history),
+                }
+            )
+
+        # Add current query
+        messages.append({
+            "role": "user",
+            "content": query
+        })
 
         logger.info(
             f"Successfully rendered strategic response prompt",
@@ -224,7 +246,8 @@ Additional personalization:
                 "message_count": len(messages),
                 "system_prompt_length": len(full_system_message),
                 "section_headers": section_headers,
-                "company_context_included": bool(company_context_section)
+                "company_context_included": bool(company_context_section),
+                "history_included": bool(chat_history)
             }
         )
 
@@ -265,3 +288,108 @@ Additional personalization:
             formatted_chunks.append(formatted_chunk)
 
         return "\n---\n\n".join(formatted_chunks)
+
+    def _truncate_history_if_needed(
+        self,
+        history: List[Dict[str, str]],
+        system_tokens: int,
+        context_tokens: int,
+        max_total_tokens: int = 100000
+    ) -> List[Dict[str, str]]:
+        """
+        Truncate conversation history intelligently to fit within token limits.
+
+        Strategy (Sliding Window - Best Practice from LangChain):
+        - Always preserve first 2 messages (initial context)
+        - Always preserve last 10 messages (recent context)
+        - Truncate middle messages if necessary
+
+        Args:
+            history: List of message dicts with 'role' and 'content' keys
+            system_tokens: Estimated tokens in system prompt
+            context_tokens: Estimated tokens in RAG context
+            max_total_tokens: Maximum tokens for the entire prompt (default: 100k for GPT-4 Turbo)
+
+        Returns:
+            Truncated history list
+        """
+        if not history:
+            return []
+
+        # Calculate available tokens for history
+        reserved_for_response = 4000  # Reserve space for LLM response
+        available_tokens = max_total_tokens - system_tokens - context_tokens - reserved_for_response
+
+        # Rough token estimation: ~4 characters per token
+        def estimate_tokens(text: str) -> int:
+            return len(text) // 4
+
+        # Calculate total tokens in history
+        history_tokens = sum(estimate_tokens(msg.get("content", "")) for msg in history)
+
+        # If everything fits, return complete history
+        if history_tokens <= available_tokens:
+            logger.info(
+                f"Full history fits within token budget",
+                extra={
+                    "history_messages": len(history),
+                    "history_tokens": history_tokens,
+                    "available_tokens": available_tokens
+                }
+            )
+            return history
+
+        # Apply Sliding Window truncation
+        logger.info(
+            f"Applying sliding window truncation",
+            extra={
+                "history_tokens": history_tokens,
+                "available_tokens": available_tokens,
+                "overflow_tokens": history_tokens - available_tokens
+            }
+        )
+
+        # If history is small enough, return all
+        if len(history) <= 12:
+            return history
+
+        # Preserve structure: [first 2] + [selected middle] + [last 10]
+        initial_messages = history[:2]
+        recent_messages = history[-10:]
+        middle_messages = history[2:-10]
+
+        # Calculate tokens used by preserved messages
+        initial_tokens = sum(estimate_tokens(msg.get("content", "")) for msg in initial_messages)
+        recent_tokens = sum(estimate_tokens(msg.get("content", "")) for msg in recent_messages)
+        preserved_tokens = initial_tokens + recent_tokens
+
+        # Tokens available for middle messages
+        middle_budget = available_tokens - preserved_tokens
+
+        # Select middle messages that fit (prioritize recent ones)
+        selected_middle = []
+        current_tokens = 0
+        for msg in reversed(middle_messages):
+            msg_tokens = estimate_tokens(msg.get("content", ""))
+            if current_tokens + msg_tokens <= middle_budget:
+                selected_middle.insert(0, msg)  # Insert at beginning to maintain order
+                current_tokens += msg_tokens
+            else:
+                break
+
+        # Construct final truncated history
+        result = initial_messages + selected_middle + recent_messages
+        result_tokens = sum(estimate_tokens(msg.get("content", "")) for msg in result)
+
+        logger.info(
+            f"History truncated successfully",
+            extra={
+                "original_count": len(history),
+                "truncated_count": len(result),
+                "original_tokens": history_tokens,
+                "truncated_tokens": result_tokens,
+                "tokens_saved": history_tokens - result_tokens
+            }
+        )
+
+        return result

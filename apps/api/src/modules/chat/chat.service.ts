@@ -352,6 +352,20 @@ export class ChatService {
       throw new ForbiddenException('Session does not belong to this tenant');
     }
 
+    // Step 1b: Retrieve conversation history for context (Bug #12 fix)
+    const chatHistory = await this.getMessages(dto.session_id, tenantId);
+
+    // Convert to format expected by AI Worker
+    const historyMessages = chatHistory.messages.map(msg => ({
+      role: msg.role,
+      content: msg.content
+    }));
+
+    this.logger.log(`Retrieved conversation history`, {
+      correlationId: effectiveCorrelationId,
+      messageCount: historyMessages.length,
+    });
+
     // Step 2: Save user ChatMessage to database immediately
     const userMessageDto: CreateMessageDto = {
       session_id: dto.session_id,
@@ -382,6 +396,7 @@ export class ChatService {
           language,
           session_id: dto.session_id,
           group_ids: dto.group_ids, // 🆕 Epic 7: Pass selected groups to AI worker
+          chat_history: historyMessages, // 🆕 Bug #12: Pass conversation history for context
           stream: true,
         },
         effectiveCorrelationId,

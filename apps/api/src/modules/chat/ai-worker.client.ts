@@ -33,6 +33,7 @@ export interface StreamGenerateRequest {
   language?: 'es' | 'en'; // User's preferred language (defaults to 'es')
   session_id: string;
   group_ids?: string[]; // 🆕 Epic 7: Selected document groups for RAG
+  chat_history?: Array<{ role: string; content: string }>; // 🆕 Bug #12: Conversation history for context
   stream: boolean;
 }
 

@@ -215,7 +215,8 @@ class ChatService:
         db_session: AsyncSession,
         correlation_id: Optional[str] = None,
         company_context: Optional[CompanyContext] = None,
-        use_context: bool = True
+        use_context: bool = True,
+        chat_history: Optional[List[Dict[str, str]]] = None  # Bug #12: Conversation history
     ) -> Dict[str, Any]:
         """
         Execute full RAG pipeline and return response with citations.
@@ -336,7 +337,8 @@ class ChatService:
                 context=formatted_context,
                 query=query_text,
                 language=language,
-                company_context=effective_company_context
+                company_context=effective_company_context,
+                chat_history=chat_history  # Bug #12: Include conversation history
             )
 
             # Step 4b: Track token usage
@@ -418,7 +420,8 @@ class ChatService:
         db_session: AsyncSession,
         correlation_id: Optional[str] = None,
         company_context: Optional[CompanyContext] = None,
-        use_context: bool = True
+        use_context: bool = True,
+        chat_history: Optional[List[Dict[str, str]]] = None  # Bug #12: Conversation history
     ) -> AsyncIterator[Dict[str, Any]]:
         """
         Execute full RAG pipeline with streaming response.
@@ -588,7 +591,8 @@ class ChatService:
                 context=formatted_context,
                 query=query_text,
                 language=language,
-                company_context=effective_company_context
+                company_context=effective_company_context,
+                chat_history=chat_history  # Bug #12: Include conversation history
             )
 
             # Step 8b: Track token usage
