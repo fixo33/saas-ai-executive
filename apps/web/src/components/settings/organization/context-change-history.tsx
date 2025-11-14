@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AlertCircle, ChevronDown, ChevronUp, Undo2, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/hooks/use-toast';
+import { env } from '@/lib/env';
 
 interface ContextChange {
   field: string;
@@ -50,7 +51,7 @@ export function ContextChangeHistory({ tenantId }: ContextChangeHistoryProps) {
     const fetchHistory = async () => {
       try {
         setIsLoading(true);
-        const response = await fetch('/v1/api/tenant/context/history?limit=5&offset=0', {
+        const response = await fetch(`${env.apiUrl}/api/tenant/context/history?limit=5&offset=0`, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
@@ -108,7 +109,7 @@ export function ContextChangeHistory({ tenantId }: ContextChangeHistoryProps) {
   const handleRevert = async (version: number) => {
     try {
       setIsReverting(true);
-      const response = await fetch(`/v1/api/tenant/context/revert/${version}`, {
+      const response = await fetch(`${env.apiUrl}/api/tenant/context/revert/${version}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -127,7 +128,7 @@ export function ContextChangeHistory({ tenantId }: ContextChangeHistoryProps) {
       });
 
       // Refresh history
-      const historyResponse = await fetch('/v1/api/tenant/context/history?limit=5&offset=0');
+      const historyResponse = await fetch(`${env.apiUrl}/api/tenant/context/history?limit=5&offset=0`);
       const historyData = await historyResponse.json();
       setHistory(historyData.data || []);
 
