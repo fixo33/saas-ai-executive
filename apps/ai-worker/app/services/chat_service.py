@@ -108,7 +108,8 @@ class ChatService:
         self,
         query: str,
         language: str,
-        fallback_reason: FallbackReason
+        fallback_reason: FallbackReason,
+        chat_history: Optional[List[Dict[str, str]]] = None  # Bug #12: Add conversation history
     ) -> AsyncIterator[Dict[str, Any]]:
         """
         Generate response using general knowledge fallback mode.
@@ -119,6 +120,7 @@ class ChatService:
             query: User's question
             language: Response language ('en' or 'es')
             fallback_reason: Reason fallback was triggered
+            chat_history: Optional conversation history for context
 
         Yields:
             SSE events in same format as RAG responses (content, metadata, done)
@@ -130,13 +132,18 @@ class ChatService:
             extra={
                 "fallback_reason": fallback_reason.value,
                 "language": language,
-                "query_length": len(query)
+                "query_length": len(query),
+                "has_history": bool(chat_history)
             }
         )
 
         try:
-            # Step 1: Render general knowledge prompt
-            prompt_messages = GeneralKnowledgePrompt.render(query=query, language=language)
+            # Step 1: Render general knowledge prompt with conversation history
+            prompt_messages = GeneralKnowledgePrompt.render(
+                query=query,
+                language=language,
+                chat_history=chat_history  # Bug #12: Pass conversation history
+            )
 
             # Step 2: Yield metadata event (before content)
             yield {
@@ -492,7 +499,8 @@ class ChatService:
                 async for event in self._generate_fallback_response(
                     query=query_text,
                     language=language,
-                    fallback_reason=FallbackReason.NO_DOCUMENTS
+                    fallback_reason=FallbackReason.NO_DOCUMENTS,
+                    chat_history=chat_history  # Bug #12: Pass conversation history to fallback
                 ):
                     yield event
                 return
@@ -533,7 +541,8 @@ class ChatService:
                 async for event in self._generate_fallback_response(
                     query=query_text,
                     language=language,
-                    fallback_reason=FallbackReason.LOW_RELEVANCE
+                    fallback_reason=FallbackReason.LOW_RELEVANCE,
+                    chat_history=chat_history  # Bug #12: Pass conversation history to fallback
                 ):
                     yield event
                 return

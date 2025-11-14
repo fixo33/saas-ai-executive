@@ -6,7 +6,7 @@ Instructs LLM to respond using general knowledge with appropriate disclaimers.
 """
 
 import logging
-from typing import Dict, List, Any
+from typing import Dict, List, Any, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -57,13 +57,19 @@ Remember: Provide accurate, concise information. If you're uncertain, acknowledg
 Recuerda: Proporciona información precisa y concisa. Si no estás seguro, reconócelo."""
 
     @classmethod
-    def render(cls, query: str, language: str = "en") -> List[Dict[str, str]]:
+    def render(
+        cls,
+        query: str,
+        language: str = "en",
+        chat_history: Optional[List[Dict[str, str]]] = None  # Bug #12: Add conversation history support
+    ) -> Dict[str, Any]:
         """
         Render the prompt for general knowledge fallback mode.
 
         Args:
             query: User's question
             language: Response language ('en' or 'es')
+            chat_history: Optional conversation history for context
 
         Returns:
             List of message dicts for OpenAI chat completion API
@@ -83,7 +89,8 @@ Recuerda: Proporciona información precisa y concisa. Si no estás seguro, recon
             f"Rendering general knowledge prompt",
             extra={
                 "language": language_normalized,
-                "query_length": len(query)
+                "query_length": len(query),
+                "has_history": bool(chat_history)
             }
         )
 
@@ -93,16 +100,29 @@ Recuerda: Proporciona información precisa y concisa. Si no estás seguro, recon
         user_template = cls.USER_MESSAGE_TEMPLATE_ES if is_spanish else cls.USER_MESSAGE_TEMPLATE_EN
 
         messages = [
-            {"role": "system", "content": system_message},
-            {"role": "user", "content": user_template.format(query=query)}
+            {"role": "system", "content": system_message}
         ]
+
+        # Bug #12: Include conversation history if provided
+        if chat_history:
+            messages.extend(chat_history)
+            logger.info(
+                f"Added conversation history to general knowledge prompt",
+                extra={
+                    "history_count": len(chat_history)
+                }
+            )
+
+        # Add current query
+        messages.append({"role": "user", "content": user_template.format(query=query)})
 
         logger.info(
             f"Successfully rendered general knowledge prompt",
             extra={
                 "message_count": len(messages),
                 "system_prompt_length": len(system_message),
-                "language": language
+                "language": language,
+                "history_included": bool(chat_history)
             }
         )
 
