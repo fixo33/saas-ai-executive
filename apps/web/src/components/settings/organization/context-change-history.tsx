@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { AlertCircle, ChevronDown, ChevronUp, Undo2, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/lib/hooks/use-toast';
-import { env } from '@/lib/env';
+import * as contextService from '@/services/api/tenant-context.service';
 
 interface ContextChange {
   field: string;
@@ -51,28 +51,7 @@ export function ContextChangeHistory({ tenantId }: ContextChangeHistoryProps) {
     const fetchHistory = async () => {
       try {
         setIsLoading(true);
-        const response = await fetch(`${env.apiUrl}/api/tenant/context/history?limit=5&offset=0`, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-        });
-
-        if (!response.ok) {
-          const errorBody = await response.text();
-          console.error(`API Error: Status ${response.status}`, {
-            status: response.status,
-            statusText: response.statusText,
-            body: errorBody,
-          });
-          throw new Error(
-            response.status === 404
-              ? 'El endpoint de historial no está disponible'
-              : `Error ${response.status}: No se pudo cargar el historial`
-          );
-        }
-
-        const data = await response.json();
+        const data = await contextService.getContextHistory(5, 0);
         setHistory(data.data || []);
       } catch (error) {
         console.error('Error fetching context history:', error);
@@ -109,18 +88,7 @@ export function ContextChangeHistory({ tenantId }: ContextChangeHistoryProps) {
   const handleRevert = async (version: number) => {
     try {
       setIsReverting(true);
-      const response = await fetch(`${env.apiUrl}/api/tenant/context/revert/${version}`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to revert context');
-      }
-
-      const data = await response.json();
+      await contextService.revertContextToVersion(version);
 
       toast({
         title: 'Éxito',
@@ -128,8 +96,7 @@ export function ContextChangeHistory({ tenantId }: ContextChangeHistoryProps) {
       });
 
       // Refresh history
-      const historyResponse = await fetch(`${env.apiUrl}/api/tenant/context/history?limit=5&offset=0`);
-      const historyData = await historyResponse.json();
+      const historyData = await contextService.getContextHistory(5, 0);
       setHistory(historyData.data || []);
 
       setRevertConfirmation({ open: false });
@@ -137,7 +104,7 @@ export function ContextChangeHistory({ tenantId }: ContextChangeHistoryProps) {
       console.error('Error reverting context:', error);
       toast({
         title: 'Error',
-        description: 'No se pudo restaurar el contexto',
+        description: error instanceof Error ? error.message : 'No se pudo restaurar el contexto',
         variant: 'destructive',
       });
     } finally {

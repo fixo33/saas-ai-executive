@@ -79,3 +79,55 @@ export async function resetContext(): Promise<void> {
     throw new Error(error.userMessage || 'Failed to reset company context');
   }
 }
+
+/**
+ * Get context change history for a tenant
+ * GET /api/tenant/context/history
+ */
+export interface ContextHistoryResponse {
+  data: Array<{
+    version: number;
+    timestamp: string;
+    changes: Array<{
+      field: string;
+      oldValue: unknown;
+      newValue: unknown;
+    }>;
+    changedBy?: string;
+  }>;
+  total: number;
+}
+
+export async function getContextHistory(limit = 5, offset = 0): Promise<ContextHistoryResponse> {
+  try {
+    const response = await apiClient<ContextHistoryResponse>(
+      `/api/tenant/context/history?limit=${limit}&offset=${offset}`,
+      {
+        method: 'GET',
+      }
+    );
+    return response;
+  } catch (error: any) {
+    console.error('Failed to fetch context history:', error);
+    throw new Error(error.userMessage || 'Failed to fetch context history');
+  }
+}
+
+/**
+ * Revert company context to a previous version
+ * POST /api/tenant/context/revert/:version
+ */
+export async function revertContextToVersion(version: number): Promise<CompanyContext> {
+  try {
+    const response = await apiClient<CompanyContext>(
+      `/api/tenant/context/revert/${version}`,
+      {
+        method: 'POST',
+      }
+    );
+    return response;
+  } catch (error: any) {
+    console.error(`Failed to revert context to version ${version}:`, error);
+    throw new Error(error.userMessage || `Failed to revert context to version ${version}`);
+  }
+}
