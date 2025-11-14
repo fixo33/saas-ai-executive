@@ -579,7 +579,6 @@ export function ContextForm() {
                       <SelectValue placeholder={t('fields.preferredTone.placeholder')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="">{t('fields.preferredTone.placeholder')}</SelectItem>
                       {TONES.map((tone) => (
                         <SelectItem key={tone} value={tone}>
                           {tone}
