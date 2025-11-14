@@ -376,7 +376,7 @@ export function ContextForm() {
                   <Textarea
                     id="targetCustomers"
                     placeholder={t('fields.targetCustomers.placeholder')}
-                    value={context.targetCustomers}
+                    value={context.targetCustomers || ''}
                     onChange={(e) => handleFieldChange('targetCustomers', e.target.value)}
                     maxLength={300}
                     className={cn(
@@ -387,7 +387,7 @@ export function ContextForm() {
                   />
                   <div className="flex justify-between items-center">
                     <div className="text-xs text-muted-foreground">
-                      {context.targetCustomers.length} / 300
+                      {(context.targetCustomers || '').length} / 300
                     </div>
                     {validationErrors.targetCustomers && (
                       <p id="targetCustomers-error" className="text-xs text-red-500" role="alert">
@@ -403,7 +403,7 @@ export function ContextForm() {
                   <Textarea
                     id="businessModel"
                     placeholder={t('fields.businessModel.placeholder')}
-                    value={context.businessModel}
+                    value={context.businessModel || ''}
                     onChange={(e) => handleFieldChange('businessModel', e.target.value)}
                     maxLength={200}
                     className={cn(
@@ -414,7 +414,7 @@ export function ContextForm() {
                   />
                   <div className="flex justify-between items-center">
                     <div className="text-xs text-muted-foreground">
-                      {context.businessModel.length} / 200
+                      {(context.businessModel || '').length} / 200
                     </div>
                     {validationErrors.businessModel && (
                       <p id="businessModel-error" className="text-xs text-red-500" role="alert">
