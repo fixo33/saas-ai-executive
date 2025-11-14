@@ -58,7 +58,17 @@ export function ContextChangeHistory({ tenantId }: ContextChangeHistoryProps) {
         });
 
         if (!response.ok) {
-          throw new Error('Failed to fetch context history');
+          const errorBody = await response.text();
+          console.error(`API Error: Status ${response.status}`, {
+            status: response.status,
+            statusText: response.statusText,
+            body: errorBody,
+          });
+          throw new Error(
+            response.status === 404
+              ? 'El endpoint de historial no está disponible'
+              : `Error ${response.status}: No se pudo cargar el historial`
+          );
         }
 
         const data = await response.json();
@@ -67,9 +77,14 @@ export function ContextChangeHistory({ tenantId }: ContextChangeHistoryProps) {
         console.error('Error fetching context history:', error);
         toast({
           title: 'Error',
-          description: 'No se pudo cargar el historial de cambios',
+          description:
+            error instanceof Error
+              ? error.message
+              : 'No se pudo cargar el historial de cambios',
           variant: 'destructive',
         });
+        // Set empty history to allow page to render without crashing
+        setHistory([]);
       } finally {
         setIsLoading(false);
       }

@@ -229,7 +229,7 @@ export function ContextForm() {
                   <Textarea
                     id="description"
                     placeholder={t('fields.description.placeholder')}
-                    value={context.description}
+                    value={context.description || ''}
                     onChange={(e) => handleFieldChange('description', e.target.value)}
                     maxLength={500}
                     className={cn(
@@ -240,7 +240,7 @@ export function ContextForm() {
                   />
                   <div className="flex justify-between items-center">
                     <div className="text-xs text-muted-foreground">
-                      {context.description.length} / 500
+                      {(context.description || '').length} / 500
                     </div>
                     {validationErrors.description && (
                       <p id="description-error" className="text-xs text-red-500" role="alert">

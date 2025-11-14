@@ -23,6 +23,8 @@ describe('TenantContextController', () => {
     updateContext: jest.fn(),
     updateContextField: jest.fn(),
     resetContext: jest.fn(),
+    getContextHistory: jest.fn(),
+    revertContext: jest.fn(),
   }
 
   beforeEach(async () => {
@@ -206,6 +208,119 @@ describe('TenantContextController', () => {
       const result = await controller.resetContext(mockUser)
 
       expect(result).toBeUndefined()
+    })
+  })
+
+  describe('getContextHistory', () => {
+    it('should retrieve context change history for authenticated user', async () => {
+      const mockHistory = {
+        data: [
+          {
+            version: 2,
+            timestamp: '2024-01-15T10:30:00.000Z',
+            changes: [
+              {
+                field: 'description',
+                oldValue: 'Old description',
+                newValue: 'New description',
+              },
+            ],
+            changedBy: 'user-1',
+          },
+        ],
+        total: 1,
+      }
+
+      mockTenantContextService.getContextHistory.mockResolvedValue(
+        mockHistory,
+      )
+
+      const result = await controller.getContextHistory(mockUser, 5, 0)
+
+      expect(result).toEqual(mockHistory)
+      expect(mockTenantContextService.getContextHistory).toHaveBeenCalledWith(
+        'tenant-1',
+        5,
+        0,
+      )
+    })
+
+    it('should support pagination with limit and offset', async () => {
+      const mockHistory = {
+        data: [],
+        total: 0,
+      }
+
+      mockTenantContextService.getContextHistory.mockResolvedValue(
+        mockHistory,
+      )
+
+      await controller.getContextHistory(mockUser, 10, 5)
+
+      expect(mockTenantContextService.getContextHistory).toHaveBeenCalledWith(
+        'tenant-1',
+        10,
+        5,
+      )
+    })
+
+    it('should return empty history if no changes', async () => {
+      const mockHistory = {
+        data: [],
+        total: 0,
+      }
+
+      mockTenantContextService.getContextHistory.mockResolvedValue(
+        mockHistory,
+      )
+
+      const result = await controller.getContextHistory(mockUser, 5, 0)
+
+      expect(result.data).toEqual([])
+      expect(result.total).toBe(0)
+    })
+  })
+
+  describe('revertContext', () => {
+    it('should revert context to a previous version', async () => {
+      const revertedContext = {
+        description: 'Old description',
+        industry: 'Tech',
+      }
+
+      mockTenantContextService.revertContext.mockResolvedValue(
+        revertedContext,
+      )
+
+      const result = await controller.revertContext(mockUser, '2')
+
+      expect(result).toEqual(revertedContext)
+      expect(mockTenantContextService.revertContext).toHaveBeenCalledWith(
+        'tenant-1',
+        2,
+      )
+    })
+
+    it('should throw BadRequestException for invalid version number', async () => {
+      await expect(controller.revertContext(mockUser, 'invalid')).rejects.toThrow(
+        BadRequestException,
+      )
+    })
+
+    it('should throw BadRequestException for version less than 1', async () => {
+      await expect(controller.revertContext(mockUser, '0')).rejects.toThrow(
+        BadRequestException,
+      )
+    })
+
+    it('should throw error if version does not exist', async () => {
+      mockTenantContextService.revertContext.mockRejectedValue(
+        new BadRequestException('Version 999 not found'),
+      )
+
+      await expect(controller.revertContext(mockUser, '999')).rejects.toThrow(
+        BadRequestException,
+      )
     })
   })
 
