@@ -12,13 +12,13 @@ volumes:
     driver: local
   uploads_data:
     driver: local
+  redis_data:
+    driver: local
 
 services:
-  # PostgreSQL Database
+  # PostgreSQL Database with pgvector extension
   db:
-    build:
-      context: ./postgres
-      dockerfile: Dockerfile
+    image: pgvector/pgvector:pg15
     container_name: saas-db
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-saas_ai_executive}
@@ -27,6 +27,8 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5435:5432"
     networks:
       saas-network:
         ipv4_address: 172.28.1.4
@@ -38,6 +40,26 @@ services:
       retries: 5
       start_period: 30s
 
+  # Redis Cache & Queue
+  redis:
+    image: redis:7-alpine
+    container_name: saas-redis
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    networks:
+      saas-network:
+        ipv4_address: 172.28.1.1
+    ports:
+      - "6399:6379"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
   # Web Application (Next.js)
   web:
     build:
@@ -48,26 +70,22 @@ services:
       NODE_ENV: development
       PORT: 3000
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-saas_ai_executive}
-      NEXT_PUBLIC_API_URL: http://localhost:3001
-      NEXTAUTH_URL: http://localhost:3000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3001}
+      NEXTAUTH_URL: ${FRONTEND_URL:-http://localhost:3010}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-dev-secret-key}
     volumes:
-      - ../apps/web:/app/apps/web
-      - ../packages/shared:/app/packages/shared
-      - /app/apps/web/node_modules
-      - /app/packages/shared/node_modules
-      - /app/apps/web/.next
+      - ../apps/web/public:/app/public
     networks:
       saas-network:
         ipv4_address: 172.28.1.2
     ports:
-      - "3000:3000"
+      - "3010:3000"
     depends_on:
       db:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      test: ["CMD", "sh", "-c", "node -e \"require('http').get('http://localhost:3000', r => (r.statusCode >= 200 && r.statusCode < 400) ? process.exit(0) : process.exit(1))\""]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -79,12 +97,17 @@ services:
       context: ..
       dockerfile: docker/Dockerfile.api
     container_name: saas-api
+    env_file:
+      - ../apps/api/.env
     environment:
       NODE_ENV: development
       PORT: 3001
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-saas_ai_executive}
+      REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:-dev-jwt-secret}
       AI_WORKER_URL: http://worker:8000
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-sk-dummy-key-for-development}
+      # STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_dummy_key_for_development}
     volumes:
       - ../apps/api:/app/apps/api
       - ../packages/shared:/app/packages/shared
@@ -95,15 +118,17 @@ services:
       saas-network:
         ipv4_address: 172.28.1.3
     ports:
-      - "3001:3001"
+      - "3011:3001"
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       web:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      test: ["CMD", "sh", "-c", "node -e \"require('http').get('http://localhost:3001/v1/health', r => (r.statusCode >= 200 && r.statusCode < 400) ? process.exit(0) : process.exit(1))\""]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -115,11 +140,14 @@ services:
       context: ..
       dockerfile: docker/Dockerfile.worker
     container_name: saas-worker
+    env_file:
+      - ../apps/ai-worker/.env
     environment:
       PYTHONPATH: /app
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-saas_ai_executive}
+      REDIS_URL: redis://redis:6379
       OPENAI_API_KEY: ${OPENAI_API_KEY}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3010}
     volumes:
       - ../apps/ai-worker:/app
       - uploads_data:/app/uploads
@@ -127,15 +155,17 @@ services:
       saas-network:
         ipv4_address: 172.28.1.5
     ports:
-      - "8000:8000"
+      - "8010:8009"
     depends_on:
       db:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       api:
         condition: service_healthy
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8009/health').getcode()"]
       interval: 30s
       timeout: 10s
       retries: 3

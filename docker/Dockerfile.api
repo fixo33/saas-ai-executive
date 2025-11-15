@@ -42,6 +42,9 @@ COPY --from=builder /app/apps/api/prisma ./prisma
 # Install only production dependencies
 RUN npm install --frozen-lockfile=false --only=production && npm cache clean --force
 
+# Create temp directory with correct permissions
+RUN mkdir -p ./temp && chown -R nestjs:nodejs ./temp
+
 # Set correct permissions
 USER nestjs
 
@@ -53,4 +56,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
   CMD curl -f http://localhost:3001/health || exit 1
 
 # Start the application
-CMD ["node", "dist/main.js"]
+CMD ["node", "dist/src/main.js"]

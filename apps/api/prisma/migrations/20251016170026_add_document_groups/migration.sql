@@ -1,6 +1,6 @@
 -- Create Table: document_groups
 CREATE TABLE "document_groups" (
-    "id" TEXT NOT NULL,
+    "id" UUID NOT NULL DEFAULT gen_random_uuid(),
     "tenant_id" TEXT NOT NULL,
     "name" VARCHAR(100) NOT NULL,
     "description" TEXT,
@@ -14,9 +14,9 @@ CREATE TABLE "document_groups" (
 
 -- Create Table: document_group_memberships
 CREATE TABLE "document_group_memberships" (
-    "id" TEXT NOT NULL,
-    "document_id" TEXT NOT NULL,
-    "group_id" TEXT NOT NULL,
+    "id" UUID NOT NULL DEFAULT gen_random_uuid(),
+    "document_id" UUID NOT NULL,
+    "group_id" UUID NOT NULL,
     "added_at" TIMESTAMPTZ(6) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "document_group_memberships_pkey" PRIMARY KEY ("id")

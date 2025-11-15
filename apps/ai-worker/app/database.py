@@ -5,7 +5,6 @@ Manages async SQLAlchemy engine and session factory
 
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy import text
-from sqlalchemy.pool import QueuePool
 import os
 from dotenv import load_dotenv
 
@@ -24,9 +23,9 @@ ASYNC_DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+asyncpg:/
 
 # Create async SQLAlchemy engine with connection pooling
 # Pool size: 5 connections, max overflow: 10 additional connections
+# Note: Do NOT specify poolclass with async engine - it uses NullPool by default
 async_engine = create_async_engine(
     ASYNC_DATABASE_URL,
-    poolclass=QueuePool,
     pool_size=5,
     max_overflow=10,
     pool_pre_ping=True,  # Verify connections before using
@@ -73,9 +72,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 # Sync engine for legacy operations
+# Note: QueuePool is the default for sync engines, no need to specify
 engine = create_engine(
     DATABASE_URL,
-    poolclass=QueuePool,
     pool_size=5,
     max_overflow=10,
     pool_pre_ping=True,

@@ -12,7 +12,7 @@ import logging
 from datetime import datetime
 from typing import List, Dict, Any
 from langchain_community.document_loaders import PyPDFLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from sqlalchemy.orm import Session
 from sqlalchemy import update
 from app.models import Document, DocumentChunk

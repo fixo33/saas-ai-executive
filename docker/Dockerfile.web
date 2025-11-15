@@ -38,10 +38,14 @@ RUN addgroup --system --gid 1001 nodejs && \
 
 WORKDIR /app
 
-# Copy built application from builder stage
-COPY --from=builder /app/apps/web/public ./public
-COPY --from=builder /app/apps/web/.next/standalone ./
-COPY --from=builder /app/apps/web/.next/static ./.next/static
+# Copy standalone output (contains server.js in apps/web/)
+COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/standalone ./
+
+# Copy static assets
+COPY --from=builder --chown=nextjs:nodejs /app/apps/web/.next/static ./apps/web/.next/static
+
+# Copy public folder
+COPY --from=builder --chown=nextjs:nodejs /app/apps/web/public ./apps/web/public
 
 # Set correct permissions
 USER nextjs
@@ -49,9 +53,9 @@ USER nextjs
 # Expose port
 EXPOSE 3000
 
-# Health check
+# Health check - accept any 2xx or 3xx response
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-  CMD curl -f http://localhost:3000/api/health || exit 1
+  CMD node -e "require('http').get('http://localhost:3000', r => (r.statusCode >= 200 && r.statusCode < 400) ? process.exit(0) : process.exit(1))" || exit 1
 
 # Start the application
-CMD ["node", "server.js"]
+CMD ["node", "apps/web/server.js"]
