@@ -42,8 +42,8 @@ COPY --from=builder /app/apps/api/prisma ./prisma
 # Install only production dependencies
 RUN npm install --frozen-lockfile=false --only=production && npm cache clean --force
 
-# Create temp directory with correct permissions
-RUN mkdir -p ./temp && chown -R nestjs:nodejs ./temp
+# Create temp and uploads directories with correct permissions
+RUN mkdir -p ./temp ./uploads && chown -R nestjs:nodejs ./temp ./uploads
 
 # Set correct permissions
 USER nestjs
