@@ -38,8 +38,8 @@ export function useDocuments() {
     // This is the core of the real-time status update feature
     refetchInterval: (data) => {
       // Check if any document is currently processing to determine polling need
-      const hasProcessingDocs = data?.documents?.some(d => d.processingStatus === 'processing');
-      const processingCount = data?.documents?.filter(d => d.processingStatus === 'processing').length || 0;
+      const hasProcessingDocs = data?.state.data?.documents?.some(d => d.processing_status === 'processing');
+      const processingCount = data?.state.data?.documents?.filter(d => d.processing_status === 'processing').length || 0;
 
       // MONITORING: Log polling state changes for debugging and metrics
       if (typeof window !== 'undefined') {

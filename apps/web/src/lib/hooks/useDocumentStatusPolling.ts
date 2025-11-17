@@ -33,10 +33,10 @@ export function useDocumentStatusPolling(documents?: Document[]) {
   const pollingState = useMemo(() => {
     // Safely check if any document is currently processing
     // Handles undefined, null, or empty arrays gracefully
-    const hasProcessingDocs = documents?.some(d => d.processingStatus === 'processing') || false;
+    const hasProcessingDocs = documents?.some(d => d.processing_status === 'processing') || false;
 
     // Count processing documents for UI feedback (e.g., "Checking 2 documents...")
-    const processingCount = documents?.filter(d => d.processingStatus === 'processing').length || 0;
+    const processingCount = documents?.filter(d => d.processing_status === 'processing').length || 0;
 
     return {
       shouldPoll: hasProcessingDocs,        // Main flag for controlling polling
@@ -52,7 +52,7 @@ export function useDocumentStatusPolling(documents?: Document[]) {
       `[useDocumentStatusPolling] Polling ${pollingState.shouldPoll ? 'ACTIVE' : 'INACTIVE'} - Processing documents: ${pollingState.processingCount}`,
       {
         documentsCount: documents?.length || 0,
-        processingDocuments: documents?.filter(d => d.processingStatus === 'processing').map(d => ({ id: d.id, filename: d.filename })) || [],
+        processingDocuments: documents?.filter(d => d.processing_status === 'processing').map(d => ({ id: d.id, filename: d.filename })) || [],
       }
     );
   }
