@@ -428,14 +428,15 @@ class ChatService:
         correlation_id: Optional[str] = None,
         company_context: Optional[CompanyContext] = None,
         use_context: bool = True,
-        chat_history: Optional[List[Dict[str, str]]] = None  # Bug #12: Conversation history
+        chat_history: Optional[List[Dict[str, str]]] = None,  # Bug #12: Conversation history
+        group_ids: Optional[List[str]] = None  # 🆕 Epic 7: Selected document groups for RAG filtering
     ) -> AsyncIterator[Dict[str, Any]]:
         """
         Execute full RAG pipeline with streaming response.
 
         Steps:
         1. Generate query embedding
-        2. Retrieve top 5 chunks using semantic search
+        2. Retrieve top 5 chunks using semantic search (optionally filtered by groups)
         3. Format context using StrategicResponsePrompt.format_context()
         4. Construct prompt using StrategicResponsePrompt.render() with company context
         5. Call LLMService.generate_completion_stream (streaming mode)
@@ -452,6 +453,7 @@ class ChatService:
             correlation_id: Unique identifier for request tracking
             company_context: Optional company context for personalization
             use_context: Whether to include company context in prompt (default: True)
+            group_ids: Optional list of group UUIDs to filter chunks by document groups
 
         Yields:
             Streaming events: content deltas, citations, and completion signal
@@ -472,7 +474,8 @@ class ChatService:
                 "language": language,
                 "query_length": len(query_text),
                 "has_company_context": company_context is not None,
-                "use_context": use_context
+                "use_context": use_context,
+                "group_ids": group_ids
             }
         )
 
@@ -517,14 +520,16 @@ class ChatService:
                 "Step 3: Retrieving relevant document chunks with threshold filtering",
                 extra={
                     "correlation_id": correlation_id,
-                    "threshold": config.SIMILARITY_THRESHOLD
+                    "threshold": config.SIMILARITY_THRESHOLD,
+                    "group_ids": group_ids
                 }
             )
             search_results = await self.vector_store.semantic_search(
                 query_embedding=query_embedding,
                 tenant_id=tenant_id,
                 top_k=5,
-                threshold=config.SIMILARITY_THRESHOLD
+                threshold=config.SIMILARITY_THRESHOLD,
+                group_ids=group_ids  # 🆕 Epic 7: Pass group filtering
             )
 
             # Step 4: Check if we have results after filtering

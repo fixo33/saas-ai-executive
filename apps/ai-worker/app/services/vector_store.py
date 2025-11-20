@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from sqlalchemy.sql import text
 from pgvector.sqlalchemy import Vector
-from app.models import DocumentChunk, Document
+from app.models import DocumentChunk, Document, DocumentGroupMembership
 
 
 class SearchResult(TypedDict):
@@ -42,16 +42,18 @@ class VectorStore:
         query_embedding: List[float],
         tenant_id: str,
         top_k: int = 5,
-        threshold: Optional[float] = None
+        threshold: Optional[float] = None,
+        group_ids: Optional[List[str]] = None
     ) -> List[SearchResult]:
         """
-        Perform semantic search using cosine similarity with optional threshold filtering
+        Perform semantic search using cosine similarity with optional threshold and group filtering
 
         Args:
             query_embedding: 3072-dimensional embedding vector
             tenant_id: Tenant UUID for filtering results
             top_k: Number of results to return (default: 5, max: 20)
             threshold: Optional minimum similarity score (0.0-1.0) for filtering results
+            group_ids: Optional list of group UUIDs to filter chunks by document groups
 
         Returns:
             List of SearchResult dictionaries with similarity scores above threshold
@@ -75,7 +77,8 @@ class VectorStore:
 
         logger.info(
             f"Performing semantic search for tenant_id: {tenant_id}, "
-            f"top_k: {top_k}, threshold: {threshold}, embedding dimensions: {len(query_embedding)}"
+            f"top_k: {top_k}, threshold: {threshold}, group_ids: {group_ids}, "
+            f"embedding dimensions: {len(query_embedding)}"
         )
 
         try:
@@ -90,9 +93,23 @@ class VectorStore:
                 )
                 .join(Document, DocumentChunk.document_id == Document.id)
                 .where(DocumentChunk.tenant_id == tenant_id)
-                .order_by(DocumentChunk.embedding.cosine_distance(query_embedding).asc())
-                .limit(top_k)
             )
+
+            # Apply group filtering if group_ids provided
+            if group_ids and len(group_ids) > 0:
+                logger.info(
+                    f"Applying group filter for {len(group_ids)} groups: {group_ids}",
+                    extra={"tenant_id": tenant_id, "group_ids": group_ids}
+                )
+                # Join with DocumentGroupMembership to filter by groups
+                stmt = stmt.join(
+                    DocumentGroupMembership,
+                    DocumentGroupMembership.document_id == Document.id
+                ).where(DocumentGroupMembership.group_id.in_(group_ids))
+
+            stmt = stmt.order_by(
+                DocumentChunk.embedding.cosine_distance(query_embedding).asc()
+            ).limit(top_k)
 
             logger.info(f"Executing semantic search query for tenant: {tenant_id}")
 
