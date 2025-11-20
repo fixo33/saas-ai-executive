@@ -294,7 +294,7 @@ class ChatService:
             search_results = await self.vector_store.semantic_search(
                 query_embedding=query_embedding,
                 tenant_id=tenant_id,
-                top_k=5
+                top_k=20
             )
 
             if not search_results:
@@ -527,7 +527,7 @@ class ChatService:
             search_results = await self.vector_store.semantic_search(
                 query_embedding=query_embedding,
                 tenant_id=tenant_id,
-                top_k=5,
+                top_k=20,
                 threshold=config.SIMILARITY_THRESHOLD,
                 group_ids=group_ids  # 🆕 Epic 7: Pass group filtering
             )
