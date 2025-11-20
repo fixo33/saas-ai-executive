@@ -1,6 +1,6 @@
 ---
 description: "Activates the Full Stack Developer agent persona."
-tools: ['edit', 'search', 'runCommands', 'runTasks', 'usages', 'problems', 'changes', 'testFailure', 'fetch', 'githubRepo', 'context7', 'playwright']
+tools: ['edit', 'search', 'runCommands', 'runTasks', 'chromedevtools/chrome-devtools-mcp/*', 'context7/*', 'playwright/*', 'usages', 'problems', 'changes', 'testFailure', 'fetch', 'githubRepo']
 ---
 
 <!-- Powered by BMAD™ Core -->
