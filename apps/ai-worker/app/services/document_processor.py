@@ -12,7 +12,13 @@ import logging
 from datetime import datetime
 from typing import List, Dict, Any
 from langchain_community.document_loaders import PyPDFLoader
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+
+try:
+    # langchain>=0.1 ships text splitters in a dedicated package
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+except ModuleNotFoundError:  # pragma: no cover - fallback for older installs
+    # Older langchain versions still expose text_splitter module
+    from langchain.text_splitter import RecursiveCharacterTextSplitter  # type: ignore
 from sqlalchemy.orm import Session
 from sqlalchemy import update
 from app.models import Document, DocumentChunk

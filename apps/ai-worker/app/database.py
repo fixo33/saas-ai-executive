@@ -26,7 +26,6 @@ ASYNC_DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+asyncpg:/
 # Pool size: 5 connections, max overflow: 10 additional connections
 async_engine = create_async_engine(
     ASYNC_DATABASE_URL,
-    poolclass=QueuePool,
     pool_size=5,
     max_overflow=10,
     pool_pre_ping=True,  # Verify connections before using

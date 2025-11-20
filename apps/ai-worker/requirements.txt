@@ -1,7 +1,10 @@
 fastapi>=0.104.0
+starlette>=0.27.0,<0.28.0
+anyio>=3.7.1,<4.0.0
 uvicorn[standard]>=0.24.0
 langchain>=0.1.0
 langchain-community
+langchain-text-splitters>=0.0.1
 langchain-openai
 pypdf
 docx2txt

@@ -1,6 +1,7 @@
 from fastapi import FastAPI, Request, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.middleware.base import BaseHTTPMiddleware
 from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 import uuid
@@ -19,45 +20,47 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
-async def log_requests(request: Request, call_next):
+class RequestLoggingMiddleware(BaseHTTPMiddleware):
     """Middleware to log requests with correlation IDs"""
-    correlation_id = str(uuid.uuid4())
+    
+    async def dispatch(self, request: Request, call_next):
+        correlation_id = str(uuid.uuid4())
 
-    # Add correlation ID to request state for use in endpoints
-    request.state.correlation_id = correlation_id
+        # Add correlation ID to request state for use in endpoints
+        request.state.correlation_id = correlation_id
 
-    start_time = datetime.now(timezone.utc)
+        start_time = datetime.now(timezone.utc)
 
-    # Log incoming request
-    logger.info(
-        f"[{correlation_id}] {request.method} {request.url.path} - "
-        f"Client: {request.client.host if request.client else 'unknown'}"
-    )
-
-    try:
-        response = await call_next(request)
-        process_time = (datetime.now(timezone.utc) - start_time).total_seconds()
-
-        # Log response
+        # Log incoming request
         logger.info(
             f"[{correlation_id}] {request.method} {request.url.path} - "
-            f"Status: {response.status_code} - "
-            f"Duration: {process_time:.3f}s"
+            f"Client: {request.client.host if request.client else 'unknown'}"
         )
 
-        # Add correlation ID to response headers
-        response.headers["X-Correlation-ID"] = correlation_id
+        try:
+            response = await call_next(request)
+            process_time = (datetime.now(timezone.utc) - start_time).total_seconds()
 
-        return response
+            # Log response
+            logger.info(
+                f"[{correlation_id}] {request.method} {request.url.path} - "
+                f"Status: {response.status_code} - "
+                f"Duration: {process_time:.3f}s"
+            )
 
-    except Exception as e:
-        process_time = (datetime.now(timezone.utc) - start_time).total_seconds()
-        logger.error(
-            f"[{correlation_id}] {request.method} {request.url.path} - "
-            f"Error: {str(e)} - "
-            f"Duration: {process_time:.3f}s"
-        )
-        raise
+            # Add correlation ID to response headers
+            response.headers["X-Correlation-ID"] = correlation_id
+
+            return response
+
+        except Exception as e:
+            process_time = (datetime.now(timezone.utc) - start_time).total_seconds()
+            logger.error(
+                f"[{correlation_id}] {request.method} {request.url.path} - "
+                f"Error: {str(e)} - "
+                f"Duration: {process_time:.3f}s"
+            )
+            raise
 
 
 async def global_exception_handler(request: Request, exc: Exception):
@@ -97,21 +100,21 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Add request logging middleware
-app.middleware("http")(log_requests)
-
-# Add global exception handler
-app.add_exception_handler(Exception, global_exception_handler)
-
 # CORS middleware configuration to accept requests from NestJS API and Frontend
 # Configured via FRONTEND_URL environment variable for security
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[FRONTEND_URL, "http://localhost:3001"],  # Frontend + NestJS API
+    allow_origins=[FRONTEND_URL, "http://localhost:3003", "http://localhost:3003"],  # Frontend + NestJS API
     allow_credentials=True,
     allow_methods=["POST", "GET"],  # Restrict to needed methods only
     allow_headers=["*"],
 )
+
+# Add request logging middleware
+app.add_middleware(RequestLoggingMiddleware)
+
+# Add global exception handler
+app.add_exception_handler(Exception, global_exception_handler)
 
 # Include routers
 app.include_router(document_processing.router)
