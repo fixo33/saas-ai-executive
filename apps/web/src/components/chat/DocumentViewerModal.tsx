@@ -23,29 +23,22 @@ export function DocumentViewerModal({ isOpen, onClose, citation }: DocumentViewe
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-2xl max-h-[80vh] overflow-hidden">
+        <DialogTitle className="sr-only">
+          {citation?.document_name || 'Documento'}
+        </DialogTitle>
         <DialogHeader className="border-b pb-3 mb-4">
           <div className="flex items-start justify-between">
             <div className="flex-1">
-              <DialogTitle
+              <h2
                 id="modal-title"
                 className="text-lg font-semibold pr-8"
               >
                 {citation?.document_name || 'Documento'}
-              </DialogTitle>
+              </h2>
               <p className="text-sm text-muted-foreground mt-1">
                 Relevancia: {relevancePercentage}%
               </p>
             </div>
-            {/* Close button in top-right corner */}
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onClose}
-              className="absolute top-4 right-4"
-              aria-label="Cerrar visor de documentos"
-            >
-              ×
-            </Button>
           </div>
         </DialogHeader>
 

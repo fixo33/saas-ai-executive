@@ -653,11 +653,6 @@ export function ChatInterface({ sessionId, className }: ChatInterfaceProps) {
         />
       </div>
 
-      {/* Group selector for filtering documents */}
-      <div className="px-4 py-2 border-t border-border-glassmorphism/20">
-        <GroupSelector />
-      </div>
-
       {/* Message input with glassmorphism */}
       <div className="shadow-lg">
         <MessageInput
