@@ -13,7 +13,7 @@ import { promises as fs } from 'fs';
 import { join } from 'path';
 import { v4 as uuid } from 'uuid';
 
-const MAX_FILE_SIZE_MB = 10;
+const MAX_FILE_SIZE_MB = 50;
 const ALLOWED_MIME_TYPES = [
   'application/pdf',
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // DOCX

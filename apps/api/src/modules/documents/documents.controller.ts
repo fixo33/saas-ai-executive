@@ -57,7 +57,13 @@ export class DocumentsController {
   @Post('upload')
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(DocumentLimitGuard)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: 50 * 1024 * 1024, // 50MB
+      },
+    }),
+  )
   async uploadDocument(
     @UploadedFile() file: Express.Multer.File,
     @CurrentUser() user: UserFromJwt,

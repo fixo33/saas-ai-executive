@@ -13,7 +13,7 @@ import { formatFileSize, getFileExtension, getFileIcon } from '@/lib/utils/file-
 import { EnhancedApiError } from '@/lib/api/api-client';
 
 // Constants
-const MAX_FILE_SIZE_MB = 10;
+const MAX_FILE_SIZE_MB = 50;
 const ALLOWED_FILE_TYPES = ['.pdf', '.docx', '.xlsx'];
 const ALLOWED_MIME_TYPES = [
   'application/pdf',

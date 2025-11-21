@@ -67,6 +67,7 @@ async function bootstrap() {
   // Configure body-parser to preserve raw body for webhook signature verification
   app.use(
     bodyParser.json({
+      limit: '50mb',
       verify: (req: any, res, buf) => {
         // Preserve raw body for webhook verification
         if (req.url === '/v1/stripe/webhooks') {
@@ -75,6 +76,7 @@ async function bootstrap() {
       },
     }),
   );
+  app.use(bodyParser.urlencoded({ limit: '50mb', extended: true }));
 
   app.useGlobalPipes(
     new ValidationPipe({
