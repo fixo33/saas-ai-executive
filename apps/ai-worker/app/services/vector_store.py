@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from sqlalchemy.sql import text
 from pgvector.sqlalchemy import Vector
-from app.models import DocumentChunk, Document
+from app.models import DocumentChunk, Document, DocumentGroupMembership
 
 
 class SearchResult(TypedDict):
@@ -42,16 +42,18 @@ class VectorStore:
         query_embedding: List[float],
         tenant_id: str,
         top_k: int = 5,
-        threshold: Optional[float] = None
+        threshold: Optional[float] = 0.3,
+        group_ids: Optional[List[str]] = None
     ) -> List[SearchResult]:
         """
-        Perform semantic search using cosine similarity with optional threshold filtering
+        Perform semantic search using cosine similarity with optional threshold and group filtering
 
         Args:
             query_embedding: 3072-dimensional embedding vector
             tenant_id: Tenant UUID for filtering results
             top_k: Number of results to return (default: 5, max: 20)
             threshold: Optional minimum similarity score (0.0-1.0) for filtering results
+            group_ids: Optional list of group UUIDs to filter chunks by document groups
 
         Returns:
             List of SearchResult dictionaries with similarity scores above threshold
@@ -75,7 +77,8 @@ class VectorStore:
 
         logger.info(
             f"Performing semantic search for tenant_id: {tenant_id}, "
-            f"top_k: {top_k}, threshold: {threshold}, embedding dimensions: {len(query_embedding)}"
+            f"top_k: {top_k}, threshold: {threshold}, group_ids: {group_ids}, "
+            f"embedding dimensions: {len(query_embedding)}"
         )
 
         try:
@@ -90,15 +93,39 @@ class VectorStore:
                 )
                 .join(Document, DocumentChunk.document_id == Document.id)
                 .where(DocumentChunk.tenant_id == tenant_id)
-                .order_by(DocumentChunk.embedding.cosine_distance(query_embedding).asc())
-                .limit(top_k)
             )
+
+            # Apply group filtering if group_ids provided
+            if group_ids and len(group_ids) > 0:
+                logger.info(
+                    f"Applying group filter for {len(group_ids)} groups: {group_ids}",
+                    extra={"tenant_id": tenant_id, "group_ids": group_ids}
+                )
+                # Join with DocumentGroupMembership to filter by groups
+                stmt = stmt.join(
+                    DocumentGroupMembership,
+                    DocumentGroupMembership.document_id == Document.id
+                ).where(DocumentGroupMembership.group_id.in_(group_ids))
+
+            stmt = stmt.order_by(
+                DocumentChunk.embedding.cosine_distance(query_embedding).asc()
+            ).limit(top_k)
 
             logger.info(f"Executing semantic search query for tenant: {tenant_id}")
 
             # Execute query
             result = await self.db_session.execute(stmt)
             rows = result.all()
+
+            # Log similarity scores for debugging
+            if len(rows) > 0:
+                scores = [float(row.similarity_score) for row in rows]
+                logger.info(
+                    f"Similarity scores for tenant {tenant_id}: "
+                    f"min={min(scores):.4f}, max={max(scores):.4f}, "
+                    f"avg={sum(scores)/len(scores):.4f}, "
+                    f"threshold={threshold}"
+                )
 
             # Convert to list of SearchResult dictionaries with threshold filtering
             search_results = []
@@ -139,6 +166,67 @@ class VectorStore:
                 f"Semantic search failed for tenant {tenant_id}: {str(e)}"
             )
             raise
+
+    async def semantic_search_adaptive(
+        self,
+        query_embedding: List[float],
+        tenant_id: str,
+        top_k: int = 5,
+        min_results: int = 3,
+        max_threshold: float = 0.7,
+        min_threshold: float = 0.2,
+        group_ids: Optional[List[str]] = None
+    ) -> List[SearchResult]:
+        """
+        Búsqueda semántica con threshold adaptativo
+        
+        Primero intenta con max_threshold. Si no obtiene min_results,
+        reduce threshold progresivamente hasta min_threshold.
+        
+        Args:
+            query_embedding: Vector de embedding 3072-dim
+            tenant_id: UUID del tenant
+            top_k: Máximo de resultados a retornar
+            min_results: Mínimo de resultados deseados
+            max_threshold: Threshold inicial (más estricto)
+            min_threshold: Threshold mínimo (más permisivo)
+            group_ids: Filtro opcional por grupos
+            
+        Returns:
+            Lista de SearchResult con threshold óptimo aplicado
+        """
+        thresholds_to_try = [0.7, 0.6, 0.5, 0.4, 0.3, 0.2]
+        thresholds_to_try = [t for t in thresholds_to_try if min_threshold <= t <= max_threshold]
+        
+        for threshold in thresholds_to_try:
+            results = await self.semantic_search(
+                query_embedding=query_embedding,
+                tenant_id=tenant_id,
+                top_k=top_k,
+                threshold=threshold,
+                group_ids=group_ids
+            )
+            
+            if len(results) >= min_results:
+                logger.info(
+                    f"Adaptive threshold found optimal value: {threshold} "
+                    f"(returned {len(results)} results)"
+                )
+                return results
+        
+        # Si no se alcanza min_results, devolver lo mejor que tengamos
+        logger.warning(
+            f"Adaptive threshold could not find {min_results} results, "
+            f"returning results with minimum threshold {min_threshold}"
+        )
+        
+        return await self.semantic_search(
+            query_embedding=query_embedding,
+            tenant_id=tenant_id,
+            top_k=top_k,
+            threshold=min_threshold,
+            group_ids=group_ids
+        )
 
     async def check_pgvector_extension(self) -> bool:
         """

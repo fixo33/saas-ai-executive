@@ -148,7 +148,7 @@ export function AssignToGroupModal({
 
               {/* Groups list */}
               <div className="group-list-container border rounded-lg bg-gray-50/50 flex-1 min-h-0">
-                <ScrollArea className="h-full w-full max-h-[50vh]">
+                <ScrollArea className="h-full w-full max-h-[50vh] overflow-y-auto">
                   <div className="p-2 space-y-2">
                   {groupsData.groups.map((group) => {
                     const isSelected = selectedGroupIds.includes(group.id);

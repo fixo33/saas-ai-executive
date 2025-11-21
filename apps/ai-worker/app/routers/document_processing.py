@@ -142,8 +142,18 @@ async def process_document(
     )
 
     try:
-        # Initialize document processor
-        processor = DocumentProcessor(db)
+        # First, get the document to extract filename
+        from app.models import Document
+        document = db.query(Document).filter(Document.id == request.document_id).first()
+        
+        if not document:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Document not found: {request.document_id}"
+            )
+        
+        # Initialize document processor with filename for chunking strategy
+        processor = DocumentProcessor(db, filename=document.filename)
 
         # Process the document
         result = await processor.process_document(

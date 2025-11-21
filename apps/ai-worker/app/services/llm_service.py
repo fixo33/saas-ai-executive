@@ -296,15 +296,16 @@ class LLMService:
 
         try:
             start_time = asyncio.get_event_loop().time()
-
+            # temperature or 
             stream = await self.client.chat.completions.create(
                 model=self.model,
                 messages=messages,
-                temperature=temperature or self.temperature,
-                max_completion_tokens=self.max_tokens,
                 timeout=self.timeout,
                 stream=True  # Enable streaming
             )
+
+            # temperature=self.temperature,
+            # max_completion_tokens=self.max_tokens,
 
             end_time = asyncio.get_event_loop().time()
             connection_latency = end_time - start_time

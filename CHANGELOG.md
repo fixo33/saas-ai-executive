@@ -39,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Mobile navigation now uses collapsible sidebar
 - Updated authentication flows for new navigation pattern
 - Enhanced document management with group organization
+- Updated strategic response prompt to adaptively handle factual vs strategic queries
 
 ### Fixed
 - Resolved TypeScript compilation errors in Stripe integration
@@ -287,4 +288,4 @@ For questions, bug reports, or feature requests, please:
 
 ---
 
-*Last Updated: 2025-10-18*
+*Last Updated: 2025-11-21*

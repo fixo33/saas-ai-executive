@@ -9,10 +9,17 @@ This module handles:
 
 import os
 import logging
+import unicodedata
 from datetime import datetime
 from typing import List, Dict, Any
 from langchain_community.document_loaders import PyPDFLoader
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+try:
+    # langchain>=0.1 ships text splitters in a dedicated package
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+except ModuleNotFoundError:  # pragma: no cover - fallback for older installs
+    # Older langchain versions still expose text_splitter module
+    from langchain.text_splitter import RecursiveCharacterTextSplitter  # type: ignore
 from sqlalchemy.orm import Session
 from sqlalchemy import update
 from app.models import Document, DocumentChunk
@@ -22,6 +29,86 @@ import openai
 
 # Configure logging
 logger = logging.getLogger(__name__)
+
+
+def normalize_text(text: str) -> str:
+    """
+    Normaliza texto extraído de PDFs para corregir problemas de encoding
+    
+    Args:
+        text: Texto original extraído
+        
+    Returns:
+        Texto normalizado y limpio
+    """
+    # Normalización Unicode NFD -> NFC
+    text = unicodedata.normalize('NFC', text)
+    
+    # Eliminar caracteres de control excepto saltos de línea y tabs
+    text = ''.join(char for char in text if char == '\n' or char == '\t' or not unicodedata.category(char).startswith('C'))
+    
+    # Normalizar espacios múltiples
+    text = ' '.join(text.split())
+    
+    # Restaurar saltos de línea dobles (párrafos)
+    text = text.replace(' \n ', '\n\n')
+    
+    return text.strip()
+
+
+class ChunkingStrategy:
+    """Estrategias de chunking según tipo de documento"""
+    
+    LEGAL = {
+        "chunk_size": 3000,
+        "chunk_overlap": 600,
+        "separators": ["\n\n\n", "\n\n", "\n", ". ", " ", ""]
+    }
+    
+    TECHNICAL = {
+        "chunk_size": 2500,
+        "chunk_overlap": 500,
+        "separators": ["\n\n", "\n", ". ", " ", ""]
+    }
+    
+    GENERAL = {
+        "chunk_size": 2000,
+        "chunk_overlap": 400,
+        "separators": ["\n\n", "\n", " ", ""]
+    }
+    
+    @staticmethod
+    def get_strategy(filename: str) -> dict:
+        """
+        Determina estrategia de chunking basada en nombre de archivo
+        
+        Args:
+            filename: Nombre del archivo a procesar
+            
+        Returns:
+            Dict con configuración de chunking
+        """
+        filename_lower = filename.lower()
+        
+        # Documentos legales
+        legal_keywords = [
+            'contrato', 'acuerdo', 'política', 'privacidad', 
+            'términos', 'condiciones', 'legal', 'ley',
+            'reglamento', 'normativa', 'decreto'
+        ]
+        if any(keyword in filename_lower for keyword in legal_keywords):
+            return ChunkingStrategy.LEGAL
+        
+        # Documentos técnicos
+        technical_keywords = [
+            'manual', 'especificación', 'arquitectura',
+            'documentación', 'técnico', 'api'
+        ]
+        if any(keyword in filename_lower for keyword in technical_keywords):
+            return ChunkingStrategy.TECHNICAL
+        
+        # Por defecto
+        return ChunkingStrategy.GENERAL
 
 
 class DocumentProcessingError(Exception):
@@ -35,14 +122,28 @@ class DocumentProcessor:
     Handles text extraction, chunking, and storage
     """
 
-    def __init__(self, db: Session):
+    def __init__(self, db: Session, filename: str = None):
         self.db = db
+        
+        # Determinar estrategia de chunking
+        if filename:
+            strategy = ChunkingStrategy.get_strategy(filename)
+        else:
+            strategy = ChunkingStrategy.GENERAL
+        
         self.text_splitter = RecursiveCharacterTextSplitter(
-            chunk_size=1000,
-            chunk_overlap=200,
+            chunk_size=strategy["chunk_size"],
+            chunk_overlap=strategy["chunk_overlap"],
             length_function=len,
-            separators=["\n\n", "\n", " ", ""]
+            separators=strategy["separators"]
         )
+        
+        logger.info(
+            f"DocumentProcessor initialized with chunking strategy: "
+            f"chunk_size={strategy['chunk_size']}, "
+            f"overlap={strategy['chunk_overlap']}"
+        )
+        
         # Initialize embedding service with OpenAI API key
         self.embedding_service = EmbeddingService(api_key=OPENAI_API_KEY)
 
@@ -133,8 +234,15 @@ class DocumentProcessor:
         """
         try:
             logger.info(f"Loading PDF: {file_path}")
-            loader = PyPDFLoader(file_path)
+            loader = PyPDFLoader(
+                file_path,
+                extract_images=False  # Optimización: no extraer imágenes
+            )
             pages = loader.load()
+            
+            # Normalizar texto de cada documento
+            for doc in pages:
+                doc.page_content = normalize_text(doc.page_content)
 
             logger.info(f"Extracted {len(pages)} pages from PDF")
             return pages

@@ -138,9 +138,9 @@ class TestDocumentProcessor:
         assert len(chunks) > 0
         assert all(hasattr(chunk, 'page_content') for chunk in chunks)
 
-        # Verify chunk size constraint
+        # Verify chunk size constraint (2000 for GENERAL strategy by default)
         for chunk in chunks:
-            assert len(chunk.page_content) <= 1000  # chunk_size parameter
+            assert len(chunk.page_content) <= 2000  # chunk_size parameter for GENERAL
 
     def test_chunk_text_preserves_metadata(self, db_session, mock_langchain_pages):
         """Test that chunking preserves metadata from original pages"""

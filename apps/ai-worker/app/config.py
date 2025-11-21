@@ -39,12 +39,25 @@ class Config:
         self.LLM_MAX_RETRIES: int = int(os.getenv('LLM_MAX_RETRIES', '3'))
 
         # RAG Settings
-        self._raw_similarity_threshold = os.getenv('SIMILARITY_THRESHOLD', '0.7')
+        self._raw_similarity_threshold = os.getenv('SIMILARITY_THRESHOLD', '0.3')
         try:
             self.SIMILARITY_THRESHOLD: float = float(self._raw_similarity_threshold)
         except (ValueError, TypeError):
             # If invalid value, set default but preserve raw value for error reporting
-            self.SIMILARITY_THRESHOLD: float = 0.7
+            self.SIMILARITY_THRESHOLD: float = 0.3
+
+        # Adaptive Threshold Settings
+        self._raw_similarity_threshold_max = os.getenv('SIMILARITY_THRESHOLD_MAX', '0.7')
+        try:
+            self.SIMILARITY_THRESHOLD_MAX: float = float(self._raw_similarity_threshold_max)
+        except (ValueError, TypeError):
+            self.SIMILARITY_THRESHOLD_MAX: float = 0.7
+
+        self._raw_similarity_threshold_min = os.getenv('SIMILARITY_THRESHOLD_MIN', '0.2')
+        try:
+            self.SIMILARITY_THRESHOLD_MIN: float = float(self._raw_similarity_threshold_min)
+        except (ValueError, TypeError):
+            self.SIMILARITY_THRESHOLD_MIN: float = 0.2
 
     def validate(self) -> None:
         """
@@ -89,7 +102,64 @@ class Config:
                 f"\n\nInvalid SIMILARITY_THRESHOLD value: {self._raw_similarity_threshold}\n\n"
                 f"SIMILARITY_THRESHOLD must be between 0.0 and 1.0\n"
                 f"Current value: {self._raw_similarity_threshold}\n"
+                f"Please update your .env file with a valid threshold value (default: 0.3)\n"
+            )
+
+        # Validate SIMILARITY_THRESHOLD_MAX
+        if hasattr(self, '_raw_similarity_threshold_max'):
+            try:
+                float(self._raw_similarity_threshold_max)
+            except (ValueError, TypeError):
+                raise ValueError(
+                    f"\n\nInvalid SIMILARITY_THRESHOLD_MAX value: {self._raw_similarity_threshold_max}\n\n"
+                    f"SIMILARITY_THRESHOLD_MAX must be a number between 0.0 and 1.0\n"
+                    f"Current value: {self._raw_similarity_threshold_max}\n"
+                    f"Please update your .env file with a valid threshold value (default: 0.7)\n"
+                )
+
+        if not 0.0 <= self.SIMILARITY_THRESHOLD_MAX <= 1.0:
+            raise ValueError(
+                f"\n\nInvalid SIMILARITY_THRESHOLD_MAX value: {self._raw_similarity_threshold_max}\n\n"
+                f"SIMILARITY_THRESHOLD_MAX must be between 0.0 and 1.0\n"
+                f"Current value: {self._raw_similarity_threshold_max}\n"
                 f"Please update your .env file with a valid threshold value (default: 0.7)\n"
+            )
+
+        # Validate SIMILARITY_THRESHOLD_MIN
+        if hasattr(self, '_raw_similarity_threshold_min'):
+            try:
+                float(self._raw_similarity_threshold_min)
+            except (ValueError, TypeError):
+                raise ValueError(
+                    f"\n\nInvalid SIMILARITY_THRESHOLD_MIN value: {self._raw_similarity_threshold_min}\n\n"
+                    f"SIMILARITY_THRESHOLD_MIN must be a number between 0.0 and 1.0\n"
+                    f"Current value: {self._raw_similarity_threshold_min}\n"
+                    f"Please update your .env file with a valid threshold value (default: 0.2)\n"
+                )
+
+        if not 0.0 <= self.SIMILARITY_THRESHOLD_MIN <= 1.0:
+            raise ValueError(
+                f"\n\nInvalid SIMILARITY_THRESHOLD_MIN value: {self._raw_similarity_threshold_min}\n\n"
+                f"SIMILARITY_THRESHOLD_MIN must be between 0.0 and 1.0\n"
+                f"Current value: {self._raw_similarity_threshold_min}\n"
+                f"Please update your .env file with a valid threshold value (default: 0.2)\n"
+            )
+
+        # Validate logical relationship: MIN <= THRESHOLD <= MAX
+        if self.SIMILARITY_THRESHOLD_MIN > self.SIMILARITY_THRESHOLD_MAX:
+            raise ValueError(
+                f"\n\nInvalid threshold configuration:\n"
+                f"SIMILARITY_THRESHOLD_MIN ({self.SIMILARITY_THRESHOLD_MIN}) cannot be greater than "
+                f"SIMILARITY_THRESHOLD_MAX ({self.SIMILARITY_THRESHOLD_MAX})\n\n"
+                f"Please update your .env file with valid threshold values\n"
+            )
+
+        if not (self.SIMILARITY_THRESHOLD_MIN <= self.SIMILARITY_THRESHOLD <= self.SIMILARITY_THRESHOLD_MAX):
+            raise ValueError(
+                f"\n\nInvalid threshold configuration:\n"
+                f"SIMILARITY_THRESHOLD ({self.SIMILARITY_THRESHOLD}) must be between "
+                f"MIN ({self.SIMILARITY_THRESHOLD_MIN}) and MAX ({self.SIMILARITY_THRESHOLD_MAX})\n\n"
+                f"Please update your .env file with valid threshold values\n"
             )
 
 

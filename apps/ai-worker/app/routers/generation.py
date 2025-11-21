@@ -44,6 +44,10 @@ class GenerateRequest(BaseModel):
     language: str = Field(default='es', pattern="^(es|en)$", description="Language code: 'es' or 'en' (defaults to 'es')")
     session_id: str = Field(..., description="Chat session UUID")
     stream: bool = Field(False, description="Enable streaming response mode")
+    group_ids: Optional[List[str]] = Field(
+        default=None,
+        description="Optional list of group UUIDs to filter RAG by document groups (Epic 7)"
+    )
     company_context: Optional[CompanyContext] = Field(
         default=None,
         description="Optional company context for personalized responses"
@@ -158,7 +162,8 @@ async def stream_generator(
             correlation_id=correlation_id,
             company_context=request.company_context,
             use_context=request.use_context,
-            chat_history=request.chat_history  # Bug #12: Pass conversation history
+            chat_history=request.chat_history,  # Bug #12: Pass conversation history
+            group_ids=request.group_ids  # 🆕 Epic 7: Pass group filtering
         ):
             event_count += 1
             event_type = event.get("type", "unknown")
