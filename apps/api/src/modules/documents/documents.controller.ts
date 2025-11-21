@@ -17,6 +17,7 @@ import {
   ForbiddenException,
   Res,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { DocumentsService } from './documents.service';
@@ -34,6 +35,7 @@ export class DocumentsController {
   constructor(private readonly documentsService: DocumentsService) {}
 
   @Get()
+  @Throttle('documents-polling', { limit: 60, ttl: 60000 })
   @HttpCode(HttpStatus.OK)
   async getDocuments(
     @CurrentUser() user: UserFromJwt,

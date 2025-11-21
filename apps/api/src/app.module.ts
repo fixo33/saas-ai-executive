@@ -52,6 +52,13 @@ import { CacheService } from './common/services/cache.service';
         ttl: 3600000, // Time window: 1 hour (3600 seconds)
         limit: 10, // Max 10 context updates per hour per tenant
       },
+      {
+        name: 'documents-polling',
+        ttl: 60000, // Time window: 60 seconds (1 minute)
+        limit: 60, // Max 60 requests per minute - allows polling every 1-2 seconds for document status
+        // Justification: Frontend polls GET /documents every 2s while processing documents
+        // 30 requests/min from polling + 30 for user actions = ~60 requests/min is reasonable
+      },
     ]),
     HttpModule.register({
       timeout: 300000, // 5 minutes
