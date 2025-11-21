@@ -286,15 +286,22 @@ class ChatService:
             )
             query_embedding = await self.embedding_service.generate_embedding(query_text)
 
-            # Step 2: Retrieve top 5 chunks using semantic search
+            # Step 2: Retrieve top 5 chunks using adaptive semantic search
             logger.info(
-                "Step 2: Retrieving relevant document chunks",
-                extra={"correlation_id": correlation_id}
+                "Step 2: Retrieving relevant document chunks with adaptive threshold",
+                extra={
+                    "correlation_id": correlation_id,
+                    "max_threshold": config.SIMILARITY_THRESHOLD_MAX,
+                    "min_threshold": config.SIMILARITY_THRESHOLD_MIN
+                }
             )
-            search_results = await self.vector_store.semantic_search(
+            search_results = await self.vector_store.semantic_search_adaptive(
                 query_embedding=query_embedding,
                 tenant_id=tenant_id,
-                top_k=20
+                top_k=20,
+                min_results=3,
+                max_threshold=config.SIMILARITY_THRESHOLD_MAX,
+                min_threshold=config.SIMILARITY_THRESHOLD_MIN
             )
 
             if not search_results:
@@ -515,20 +522,23 @@ class ChatService:
             )
             query_embedding = await self.embedding_service.generate_embedding(query_text)
 
-            # Step 3: Search with threshold filtering
+            # Step 3: Search with adaptive threshold filtering
             logger.info(
-                "Step 3: Retrieving relevant document chunks with threshold filtering",
+                "Step 3: Retrieving relevant document chunks with adaptive threshold filtering",
                 extra={
                     "correlation_id": correlation_id,
-                    "threshold": config.SIMILARITY_THRESHOLD,
+                    "max_threshold": config.SIMILARITY_THRESHOLD_MAX,
+                    "min_threshold": config.SIMILARITY_THRESHOLD_MIN,
                     "group_ids": group_ids
                 }
             )
-            search_results = await self.vector_store.semantic_search(
+            search_results = await self.vector_store.semantic_search_adaptive(
                 query_embedding=query_embedding,
                 tenant_id=tenant_id,
                 top_k=20,
-                threshold=config.SIMILARITY_THRESHOLD,
+                min_results=3,
+                max_threshold=config.SIMILARITY_THRESHOLD_MAX,
+                min_threshold=config.SIMILARITY_THRESHOLD_MIN,
                 group_ids=group_ids  # 🆕 Epic 7: Pass group filtering
             )
 

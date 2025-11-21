@@ -122,12 +122,19 @@ async def retrieve_chunks(
         logger.info(f"[{correlation_id}] Generating embedding for query text")
         query_embedding = await embedding_service.generate_embedding(request.query_text)
 
-        # Perform semantic search
-        logger.info(f"[{correlation_id}] Performing semantic search")
-        search_results = await vector_store.semantic_search(
+        # Perform adaptive semantic search
+        from app.config import config
+        logger.info(
+            f"[{correlation_id}] Performing adaptive semantic search with "
+            f"thresholds: max={config.SIMILARITY_THRESHOLD_MAX}, min={config.SIMILARITY_THRESHOLD_MIN}"
+        )
+        search_results = await vector_store.semantic_search_adaptive(
             query_embedding=query_embedding,
             tenant_id=request.tenant_id,
-            top_k=request.top_k
+            top_k=request.top_k,
+            min_results=1,
+            max_threshold=config.SIMILARITY_THRESHOLD_MAX,
+            min_threshold=config.SIMILARITY_THRESHOLD_MIN
         )
 
         # Convert results to response format
