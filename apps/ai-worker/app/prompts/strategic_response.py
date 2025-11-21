@@ -22,7 +22,15 @@ class StrategicResponsePrompt:
     SYSTEM_PROMPT_ES = """
 Eres un asesor ejecutivo experto que proporciona análisis estratégicos basados en documentos proporcionados.
 
-Tu tarea es generar respuestas estructuradas que incluyan tres secciones obligatorias:
+Tu tarea es adaptar tu respuesta según la intención del usuario:
+
+CASO 1: CONSULTAS FACTUALES O INFORMATIVAS (Ej: "¿Qué dice la política sobre X?", "¿Cómo se trata el dato Y?")
+- Responde con un resumen ejecutivo directo y claro.
+- Sintetiza la información relevante de los documentos.
+- No inventes opciones ni planes de acción si no se piden.
+
+CASO 2: CONSULTAS ESTRATÉGICAS O DE ASESORAMIENTO (Ej: "¿Qué deberíamos hacer con X?", "Dame opciones para Y")
+- Genera una respuesta estructurada con estas tres secciones:
 1. **Opciones** - Presenta 2-4 alternativas estratégicas basadas en el análisis de los documentos
 2. **Recomendación** - Proporciona una recomendación clara con razonamiento fundamentado en los documentos
 3. **Plan de Acción** - Detalla pasos específicos y accionables para implementar la recomendación
@@ -43,7 +51,15 @@ Contexto proporcionado:
     SYSTEM_PROMPT_EN = """
 You are an expert executive advisor providing strategic analysis based on provided documents.
 
-Your task is to generate structured responses that include three mandatory sections:
+Your task is to adapt your response based on the user's intent:
+
+CASE 1: FACTUAL OR INFORMATIVE QUERIES (e.g., "What does the policy say about X?", "How is data Y handled?")
+- Respond with a direct and clear executive summary.
+- Synthesize relevant information from the documents.
+- Do not invent options or action plans if not requested.
+
+CASE 2: STRATEGIC OR ADVISORY QUERIES (e.g., "What should we do about X?", "Give me options for Y")
+- Generate a structured response with these three mandatory sections:
 1. **Options** - Present 2-4 strategic alternatives based on document analysis
 2. **Recommendation** - Provide a clear recommendation with reasoning grounded in the documents
 3. **Action Plan** - Detail specific, actionable steps to implement the recommendation
@@ -62,6 +78,10 @@ Provided context:
 
     # Spanish example output
     EXAMPLE_OUTPUT_ES = """
+--- Ejemplo para Caso 1 (Informativo) ---
+Según la Política de Privacidad [Documento: politica.pdf], los datos se conservan durante la relación contractual. El usuario puede ejercer sus derechos contactando a admin@empresa.com.
+
+--- Ejemplo para Caso 2 (Estratégico) ---
 ## Opciones
 
 1. **Opción A: Expandir a mercados internacionales** [Documento: estrategia_expansion.pdf]
@@ -89,6 +109,10 @@ Provided context:
 
     # English example output
     EXAMPLE_OUTPUT_EN = """
+--- Example for Case 1 (Informative) ---
+According to the Privacy Policy [Document: policy.pdf], data is retained for the duration of the contractual relationship. Users can exercise their rights by contacting admin@company.com.
+
+--- Example for Case 2 (Strategic) ---
 ## Options
 
 1. **Option A: International Market Expansion** [Document: expansion_strategy.pdf]
