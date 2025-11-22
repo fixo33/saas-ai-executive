@@ -35,7 +35,7 @@ import {
 } from '@/components/ui/dialog';
 import { useChatSessions, useDeleteSession } from '@/lib/api/chat';
 import { formatDistanceToNow } from 'date-fns';
-import type { ChatSession } from '@/lib/stores/chatStore';
+import type { ChatSessionWithStats } from '@saas-ai-executive/shared';
 
 import { useNavigation } from '@/lib/hooks/useNavigation';
 import { useResponsiveSidebar } from '@/lib/hooks/useResponsiveSidebar';
@@ -50,7 +50,7 @@ const ChatSessionItem = memo(({
   isActive,
   isCollapsed
 }: {
-  session: ChatSession;
+  session: ChatSessionWithStats;
   isActive: boolean;
   isCollapsed: boolean;
 }) => {
@@ -493,7 +493,7 @@ export function DashboardSidebar() {
                 ))
               ) : recentSessions.length > 0 ? (
                 <>
-                  {recentSessions.map((session: ChatSession) => (
+                  {recentSessions.map((session: ChatSessionWithStats) => (
                     <ChatSessionItem
                       key={session.id}
                       session={session}
