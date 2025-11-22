@@ -2,7 +2,8 @@
 
 import { useEffect, memo, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { useLocale } from 'next-intl';
 import {
   MessageSquarePlus,
   FileText,
@@ -35,7 +36,7 @@ import {
 } from '@/components/ui/dialog';
 import { useChatSessions, useDeleteSession } from '@/lib/api/chat';
 import { formatDistanceToNow } from 'date-fns';
-import type { ChatSession } from '@/lib/stores/chatStore';
+import type { ChatSessionWithStats } from '@saas-ai-executive/shared';
 
 import { useNavigation } from '@/lib/hooks/useNavigation';
 import { useResponsiveSidebar } from '@/lib/hooks/useResponsiveSidebar';
@@ -50,7 +51,7 @@ const ChatSessionItem = memo(({
   isActive,
   isCollapsed
 }: {
-  session: ChatSession;
+  session: ChatSessionWithStats;
   isActive: boolean;
   isCollapsed: boolean;
 }) => {
@@ -59,6 +60,8 @@ const ChatSessionItem = memo(({
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const deleteSession = useDeleteSession();
   const pathname = usePathname();
+  const router = useRouter();
+  const locale = useLocale();
   const { toast } = useToast();
 
   const truncateText = (text: string, maxLength: number) => {
@@ -89,6 +92,9 @@ const ChatSessionItem = memo(({
 
   const handleDeleteSession = async () => {
     try {
+      // Check if we're deleting the current session
+      const isDeletingCurrentSession = pathname === `/${locale}/chat/${session.id}`;
+      
       await deleteSession.mutateAsync(session.id);
       setShowDeleteDialog(false);
       setIsMenuOpen(false);
@@ -101,9 +107,10 @@ const ChatSessionItem = memo(({
         variant: 'default',
       });
 
-      // If deleted session was current, redirect to chat
-      if (pathname === `/chat/${session.id}`) {
-        window.location.href = '/chat';
+      // If deleted session was current, redirect to new chat
+      if (isDeletingCurrentSession) {
+        router.push(`/${locale}/chat`);
+        router.refresh(); // Force a refresh to clear any cached data
       }
     } catch (error) {
       console.error('Failed to delete session:', error);
@@ -122,8 +129,9 @@ const ChatSessionItem = memo(({
           variant: 'default',
         });
 
-        if (pathname === `/chat/${session.id}`) {
-          window.location.href = '/chat';
+        if (pathname === `/${locale}/chat/${session.id}`) {
+          router.push(`/${locale}/chat`);
+          router.refresh();
         }
       } else {
         // Show error toast for other errors
@@ -148,7 +156,7 @@ const ChatSessionItem = memo(({
       role="listitem"
     >
       <Link
-        href={`/chat/${session.id}`}
+        href={`/${locale}/chat/${session.id}`}
         className="block"
       >
         {isCollapsed ? (
@@ -321,6 +329,7 @@ NavigationLinkItem.displayName = 'NavigationLinkItem';
 
 export function DashboardSidebar() {
   const pathname = usePathname();
+  const locale = useLocale();
   const { data: sessionsData, isLoading } = useChatSessions();
   const sessions = sessionsData?.sessions || [];
   const { isSidebarOpen, closeSidebar, isCollapsed, toggleCollapse } = useNavigation();
@@ -354,19 +363,19 @@ export function DashboardSidebar() {
 
   // Memoize navigation links to prevent recreation on every render
   const navigationLinks = useMemo(() => [
-    { href: '/documents', label: 'Documents', icon: FileText },
-    { href: '/usage', label: 'Usage & Limits', icon: BarChart3 },
-  ], []);
+    { href: `/${locale}/documents`, label: 'Documents', icon: FileText },
+    { href: `/${locale}/usage`, label: 'Usage & Limits', icon: BarChart3 },
+  ], [locale]);
 
   // Memoize active link check
   const isActiveLink = useMemo(() => {
     return (href: string) => {
-      if (href === '/chat') {
-        return pathname === href || pathname.startsWith('/chat/');
+      if (href === `/${locale}/chat`) {
+        return pathname === href || pathname.startsWith(`/${locale}/chat/`);
       }
       return pathname === href;
     };
-  }, [pathname]);
+  }, [pathname, locale]);
 
   // Memoize user data from auth context
   const userData = useMemo(() => ({
@@ -460,7 +469,7 @@ export function DashboardSidebar() {
       {/* New Chat Button - Only show when expanded */}
       {!isCollapsed && (
         <div className="p-4">
-          <Link href="/chat">
+          <Link href={`/${locale}/chat`}>
             <Button
               className="w-full justify-center"
               size="lg"
@@ -493,11 +502,11 @@ export function DashboardSidebar() {
                 ))
               ) : recentSessions.length > 0 ? (
                 <>
-                  {recentSessions.map((session: ChatSession) => (
+                  {recentSessions.map((session: ChatSessionWithStats) => (
                     <ChatSessionItem
                       key={session.id}
                       session={session}
-                      isActive={pathname === `/chat/${session.id}`}
+                      isActive={pathname === `/${locale}/chat/${session.id}`}
                       isCollapsed={isCollapsed}
                     />
                   ))}
@@ -531,7 +540,7 @@ export function DashboardSidebar() {
       {/* Collapsed state - Show new chat and search buttons */}
       {isCollapsed && (
         <div className="flex-1 flex flex-col items-center py-4 space-y-2">
-          <Link href="/chat">
+          <Link href={`/${locale}/chat`}>
             <Button
               variant="ghost"
               size="sm"
