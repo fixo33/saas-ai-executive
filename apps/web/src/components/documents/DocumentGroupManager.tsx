@@ -126,7 +126,7 @@ export function DocumentGroupManager({
   const hasChanges = useMemo(() => {
     if (mode === 'create') {
       return formData.name.trim().length > 0 ||
-             formData.description.trim().length > 0 ||
+             (formData.description || '').trim().length > 0 ||
              formData.color !== '#3B82F6' ||
              formData.icon !== 'folder';
     }
@@ -214,15 +214,6 @@ export function DocumentGroupManager({
             {title}
           </DialogTitle>
           <DialogClose asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none"
-              onClick={onClose}
-              aria-label="Close dialog"
-            >
-              
-            </Button>
           </DialogClose>
         </DialogHeader>
 
