@@ -46,6 +46,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed E2E test environment configuration
 - Updated API version compatibility for Stripe SDK
 
+## [0.2.1] - 2025-11-22
+
+### Fixed
+- Corrección: Al eliminar una conversación activa en el sidebar, ahora se redirige correctamente a la ruta de nueva conversación respetando el locale (por ejemplo, `/es/chat`).
+- Se corrigieron todos los enlaces y redirecciones del sidebar para que incluyan el locale actual, evitando quedarse en una conversación eliminada o rutas inconsistentes.
+- Mejor manejo de rutas activas y navegación internacionalizada en el sidebar y navegación principal.
+
 ## [0.2.0] - 2025-10-18
 
 ### Added
