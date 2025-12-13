@@ -1,4 +1,5 @@
 import { env } from '../env';
+import { handleSessionExpired, isSessionExpired } from './session-handler';
 
 const API_BASE_URL = env.apiUrl;
 
@@ -6,6 +7,7 @@ const API_BASE_URL = env.apiUrl;
 const ERROR_MESSAGES: Record<string, string> = {
   'VALIDATION_ERROR': 'Invalid input provided. Please check your data and try again.',
   'UNAUTHORIZED': 'Authentication required. Please log in.', // Fallback only if backend message is not specific
+  'SESSION_EXPIRED': 'Your session has expired. Please log in again.',
   'FORBIDDEN': 'You do not have permission to perform this action.',
   'NOT_FOUND': 'The requested resource was not found.',
   'RATE_LIMIT_EXCEEDED': 'Too many requests. Please wait a moment and try again.',
@@ -111,6 +113,13 @@ export async function apiClient<T>(
             request_id: correlationId,
           }
         };
+      }
+
+      // Check for session expiration (401 Unauthorized)
+      if (isSessionExpired(response.status)) {
+        handleSessionExpired();
+        errorCode = 'SESSION_EXPIRED';
+        errorMessage = 'Your session has expired. Please log in again.';
       }
 
       // For authentication errors, prefer backend message if it's specific and security-conscious

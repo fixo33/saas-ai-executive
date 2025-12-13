@@ -53,9 +53,19 @@ export default function LoginPage() {
     return true;
   };
 
+  const clearStaleTokens = () => {
+    // Clear any stale tokens from previous sessions
+    localStorage.removeItem('auth_token');
+    localStorage.removeItem('user');
+    document.cookie = 'auth_token=; path=/; max-age=0';
+  };
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+
+    // Clear stale tokens before attempting new login
+    clearStaleTokens();
 
     // Validate fields
     const isEmailValid = validateEmail(email);

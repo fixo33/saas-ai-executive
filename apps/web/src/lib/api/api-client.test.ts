@@ -21,12 +21,10 @@ Object.defineProperty(document, 'cookie', {
 });
 
 // Mock environment
-const mockEnv = {
-  apiUrl: 'http://localhost:3001',
-};
-
 jest.mock('../env', () => ({
-  env: mockEnv,
+  env: {
+    apiUrl: 'http://localhost:3001',
+  },
 }));
 
 describe('apiClient', () => {

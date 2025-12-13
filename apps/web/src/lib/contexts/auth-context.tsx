@@ -10,12 +10,14 @@ interface AuthContextType {
   register: (data: RegisterRequest) => Promise<void>;
   logout: () => void;
   isAuthenticated: boolean;
+  sessionExpired: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserResponse | null>(null);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   // Initialize user from localStorage on mount
   useEffect(() => {
@@ -36,6 +38,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         document.cookie = 'auth_token=; path=/; max-age=0';
       }
     }
+  }, []);
+
+  // Listen for session expiration events
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const handleLogout = () => {
+      setUser(null);
+      setSessionExpired(true);
+    };
+
+    window.addEventListener('logout', handleLogout);
+    return () => window.removeEventListener('logout', handleLogout);
   }, []);
 
   const setAuthToken = (token: string) => {
@@ -69,6 +84,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     clearAuthToken();
     localStorage.removeItem('user');
     setUser(null);
+    setSessionExpired(false);
   };
 
   const value: AuthContextType = {
@@ -77,6 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     register,
     logout,
     isAuthenticated: !!user,
+    sessionExpired,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
